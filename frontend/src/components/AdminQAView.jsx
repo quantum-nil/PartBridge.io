@@ -6,7 +6,7 @@ import {
 import { api, formatDateShort, formatINR } from '../lib/api';
 
 export default function AdminQAView({ organisations, audit, onRefresh }) {
-  const [tab, setTab] = useState('qa'); // qa | kyb | ai | billing | alerts
+  const [tab, setTab] = useState('qa'); // qa | kyb | ai | billing | alerts | integrations
   const [testResult, setTestResult] = useState(null);
   const [running, setRunning] = useState(false);
 
@@ -15,6 +15,7 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
   const [billing, setBilling] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [forecast, setForecast] = useState([]);
+  const [integrations, setIntegrations] = useState(null);
   const [uploadMsg, setUploadMsg] = useState('');
 
   useEffect(() => {
@@ -25,6 +26,7 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
       api.getNotifications('all').then(setNotifications).catch(() => {});
       api.getForecast().then((r) => setForecast(r.items || [])).catch(() => {});
     }
+    if (tab === 'integrations') api.getIntegrations().then(setIntegrations).catch(() => {});
   }, [tab]);
 
   async function handleRunTests() {
@@ -70,6 +72,7 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
           { id: 'ai', label: 'AI Logs (Sec. 5.6)', icon: Cpu },
           { id: 'billing', label: 'SaaS Billing', icon: CreditCard },
           { id: 'alerts', label: 'Alerts & Forecast', icon: Bell },
+          { id: 'integrations', label: 'Env Readiness', icon: ShieldCheck },
         ].map((t) => {
           const Icon = t.icon;
           return (
@@ -296,6 +299,63 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
             </div>
           </section>
         </div>
+      )}
+
+      {/* TAB 6: Env Integration Readiness Matrix */}
+      {tab === 'integrations' && (
+        <section className="surface-card p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-bold text-[#1D1B18] flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-[#7D5A3B]" /> Live Provider & .env Readiness Matrix
+              </h3>
+              <p className="text-xs text-[#6E6254]">
+                Secret-free status of every external adapter. Copy <span className="font-mono">.env.example</span> to <span className="font-mono">.env</span> and paste credentials to switch any module live.
+              </p>
+            </div>
+            <button
+              onClick={() => api.getIntegrations().then(setIntegrations).catch(() => {})}
+              className="px-4 py-1.5 rounded-full bg-[#24211D] hover:bg-[#7D5A3B] text-[#F6F3EE] text-xs font-bold cursor-pointer"
+            >
+              Refresh Status
+            </button>
+          </div>
+          {!integrations ? (
+            <div className="text-xs text-[#6E6254] py-6 text-center">Loading readiness matrix...</div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
+              {Object.entries(integrations).map(([key, info]) => {
+                const isLive = info.status === 'live' || info.status === 'configured' || info.enforce_auth === true;
+                return (
+                  <div key={key} className="kpi-card p-4 space-y-2 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-[#1D1B18] capitalize">{key.replace(/_/g, ' ')}</span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold uppercase ${
+                          isLive
+                            ? 'bg-[#24211D] text-[#F6F3EE]'
+                            : 'bg-[#7D5A3B]/15 text-[#5E4126]'
+                        }`}
+                      >
+                        {info.status || (info.enforce_auth ? 'enforced' : 'demo')}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-[#5C5347]">
+                      Active mode: <span className="font-mono font-bold text-[#24211D]">{info.provider || (info.jwt_secret_custom ? 'custom_secret' : 'dev_default')}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1 pt-1">
+                      {(info.env_keys || []).map((ek) => (
+                        <span key={ek} className="font-mono text-[9.5px] px-1.5 py-0.5 rounded bg-white/80 border border-[#1D1B18]/10 text-[#4C453C]">
+                          {ek}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
       )}
     </div>
   );

@@ -178,6 +178,12 @@ export const api = {
   getMetrics: () => request('/admin/metrics'),
   getAudit: (limit = 40) => request(`/admin/audit?limit=${limit}`),
   runTests: () => request('/admin/run-tests', { method: 'POST' }),
+  getIntegrations: () => request('/system/integrations'),
+  saveAICorrection: (logId, corrections) =>
+    request(`/ai/logs/${logId}/correction`, {
+      method: 'PATCH',
+      body: JSON.stringify({ corrections }),
+    }),
 };
 
 export function formatINR(value) {
