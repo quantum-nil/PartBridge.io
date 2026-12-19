@@ -14,6 +14,7 @@ jobs:
         working-directory: backend
     steps:
       - name: Match checkout object format
+        working-directory: .
         shell: bash
         run: |
           if [ "${#GITHUB_SHA}" -eq 64 ]; then
@@ -35,6 +36,7 @@ jobs:
         working-directory: frontend
     steps:
       - name: Match checkout object format
+        working-directory: .
         shell: bash
         run: |
           if [ "${#GITHUB_SHA}" -eq 64 ]; then
