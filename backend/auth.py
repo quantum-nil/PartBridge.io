@@ -96,3 +96,23 @@ def require_roles(user: dict[str, Any] | None, allowed_roles: tuple[str, ...]) -
             status_code=403,
             detail=f"Forbidden: role '{user.get('role')}' is not authorized for this action",
         )
+
+
+def is_auth_enforced() -> bool:
+    val = os.environ.get("PARTBRIDGE_ENFORCE_AUTH", "").strip().lower()
+    return val in ("1", "true", "yes", "on")
+
+
+def enforce_roles_if_enabled(
+    user: dict[str, Any] | None,
+    allowed_roles: tuple[str, ...],
+) -> None:
+    """Enforce Bearer JWT + role check strictly when PARTBRIDGE_ENFORCE_AUTH=true."""
+    if not is_auth_enforced():
+        return
+    if user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required (PARTBRIDGE_ENFORCE_AUTH=true)",
+        )
+    require_roles(user, allowed_roles)

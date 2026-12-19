@@ -2,7 +2,7 @@ import { useWorkspace } from '../lib/WorkspaceContext';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   CheckSquare, Plus, Search, LayoutGrid, List, Trash2, CheckCircle2,
-  Clock, Filter, User, Tag, X, Users, Repeat, Download, Zap, MessageSquare, Send
+  Clock, Filter, User, Tag, X, Users, Repeat, Download, Zap, MessageSquare, Send, Calendar
 } from 'lucide-react';
 import { PRIORITY_STYLES, timeUntil } from '../lib/api';
 
@@ -198,6 +198,7 @@ export default function TaskBoardView({ tasks, onRefresh }) {
             {[
               { id: 'kanban', label: 'Board', icon: LayoutGrid },
               { id: 'list', label: 'Table', icon: List },
+              { id: 'schedule', label: 'Schedule', icon: Calendar },
               { id: 'workload', label: 'Workload', icon: Users },
               { id: 'recurring', label: 'Recurring PM', icon: Repeat },
             ].map((v) => {
@@ -326,6 +327,66 @@ export default function TaskBoardView({ tasks, onRefresh }) {
           </table>
         </div>
       )}
+
+      {/* SCHEDULE / DUE-DATE AGENDA VIEW */}
+      {viewMode === 'schedule' && (() => {
+        const now = Date.now();
+        const dayMs = 86400000;
+        const groups = [
+          { key: 'overdue', label: 'Overdue', accent: 'border-t-[#7A2E2E]', items: [] },
+          { key: 'today', label: 'Due Within 24 Hours', accent: 'border-t-[#7D5A3B]', items: [] },
+          { key: 'week', label: 'Next 7 Days', accent: 'border-t-[#A38362]', items: [] },
+          { key: 'later', label: 'Later / Scheduled', accent: 'border-t-[#24211D]', items: [] },
+        ];
+        filtered
+          .filter((t) => t.status !== 'done')
+          .forEach((t) => {
+            const dueMs = new Date(t.due_date).getTime();
+            if (dueMs < now) groups[0].items.push(t);
+            else if (dueMs - now <= dayMs) groups[1].items.push(t);
+            else if (dueMs - now <= 7 * dayMs) groups[2].items.push(t);
+            else groups[3].items.push(t);
+          });
+        return (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+            {groups.map((g) => (
+              <div key={g.key} className={`surface-card border-t-[3px] ${g.accent} p-4 space-y-2.5`}>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-[#1D1B18]">{g.label}</span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1D1B18]/[0.06] text-[#24211D] tabular-nums">
+                    {g.items.length}
+                  </span>
+                </div>
+                {g.items.length === 0 ? (
+                  <div className="text-[11px] text-[#6E6254] py-4 text-center">No open tasks in this window</div>
+                ) : (
+                  g.items.map((t) => {
+                    const p = PRIORITY_STYLES[t.priority] || PRIORITY_STYLES.medium;
+                    return (
+                      <div key={t.id} className="p-3 rounded-2xl bg-white/80 border border-white flex items-center justify-between gap-3 text-xs">
+                        <div className="min-w-0">
+                          <div className="font-bold text-[#1D1B18] truncate">{t.title}</div>
+                          <div className="text-[10.5px] text-[#6E6254] flex items-center gap-2 mt-0.5">
+                            <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold border ${p.cls}`}>{p.label}</span>
+                            <span>{t.assignee_name}</span>
+                            <span className="tabular-nums">{timeUntil(t.due_date)}</span>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => handleStatusChange(t, 'done')}
+                          className="px-3 py-1 rounded-full bg-[#24211D] hover:bg-[#7D5A3B] text-[#F6F3EE] text-[10px] font-bold shrink-0 cursor-pointer"
+                        >
+                          Done
+                        </button>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            ))}
+          </div>
+        );
+      })()}
 
       {/* WORKLOAD VIEW */}
       {viewMode === 'workload' && (

@@ -29,6 +29,15 @@ export function createDemoApi() {
   const now = () => new Date().toISOString();
   const copy = (value) => structuredClone(value);
   const read = (key) => async () => copy(data[key]);
+  const exportCsv = (key) => {
+    const rows = data[key];
+    const fields = [...new Set(rows.flatMap((row) => Object.keys(row)))].filter((field) =>
+      rows.some((row) => ['string', 'number', 'boolean'].includes(typeof row[field])));
+    const cell = (value) => '"' + String(value ?? '').replaceAll('"', '""') + '"';
+    const csv = [fields.map(cell).join(','), ...rows.map((row) => fields.map((field) =>
+      cell(typeof row[field] === 'object' ? JSON.stringify(row[field]) : row[field])).join(','))].join('\n');
+    return 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  };
   const add = (key, prefix, payload) => {
     const item = { ...payload, id: id(prefix), created_at: now(), updated_at: now() };
     data[key].unshift(item);
@@ -57,6 +66,19 @@ export function createDemoApi() {
     getRecurringTasks: read('recurring'), getTaskWorkload: read('workload'),
     getBilling: read('billing'), getForecast: read('forecast'), getAILogs: async () => [],
     getAttachments: read('attachments'),
+    getIntegrations: async () => ({
+      gemini: { status: 'demo', provider: 'simulation', env_keys: [] },
+      inventory: { status: 'demo', provider: 'bundled sample data', env_keys: [] },
+    }),
+    createSupplier: async (p) => add('organisations', 'demo-org', { verification_status: 'pending', ...p }),
+    saveAICorrection: async () => ({ saved: true, simulated: true }),
+    confirmAllStale: async (days = 14) => {
+      const stale = data.inventory.filter((row) => row.age_days > days);
+      stale.forEach((row) => Object.assign(row, { age_days: 0, freshness_status: 'fresh', confirmed_at: now() }));
+      return { confirmed_count: stale.length };
+    },
+    inventoryExportUrl: () => exportCsv('inventory'), auditExportUrl: () => exportCsv('audit'),
+    requestsExportUrl: () => exportCsv('requests'), offersExportUrl: () => exportCsv('offers'),
     parseText: async (text, specs) => parse(text, specs),
     ocrExtract: async (text) => ({
       draft_count: 1, drafts: [{ row: 1, raw_line: text, mpn: '6205-2RS', canonical_name: 'Sample bearing',

@@ -30,6 +30,7 @@ from pydantic import BaseModel, Field
 from ai_services import parse_ocr_catalogue_text, suggest_candidates_from_image_meta
 from auth import (
     create_access_token,
+    enforce_roles_if_enabled,
     get_optional_user,
     hash_password,
     require_user,
@@ -521,7 +522,8 @@ def task_workload():
 
 
 @router.post("/api/tasks/escalate")
-def escalate_overdue_tasks():
+def escalate_overdue_tasks(user: dict[str, Any] | None = Depends(get_optional_user)):
+    enforce_roles_if_enabled(user, ("admin", "buyer"))
     now_dt = datetime.now(timezone.utc)
     now_iso = now_dt.isoformat()
     escalated: list[str] = []
@@ -560,6 +562,139 @@ def export_tasks_csv():
         iter([buf.getvalue()]),
         media_type="text/csv",
         headers={"Content-Disposition": "attachment; filename=partbridge-industrial-tasks.csv"},
+    )
+
+
+@router.post("/api/inventory/confirm-stale")
+def confirm_all_stale_inventory(max_age_days: float = Query(default=14.0, ge=0)):
+    """Bulk-confirm all inventory listings older than `max_age_days` in one audited action."""
+    now_dt = datetime.now(timezone.utc)
+    now_iso = now_dt.isoformat()
+    confirmed_ids: list[str] = []
+    with db_session() as conn:
+        rows = conn.execute("SELECT id, confirmed_at FROM inventory_listings WHERE status != 'sold_out'").fetchall()
+        for r in rows:
+            try:
+                cdt = datetime.fromisoformat(r["confirmed_at"].replace("Z", "+00:00"))
+                if cdt.tzinfo is None:
+                    cdt = cdt.replace(tzinfo=timezone.utc)
+                age_days = (now_dt - cdt).total_seconds() / 86400.0
+            except Exception:
+                age_days = 999.0
+            if age_days > max_age_days:
+                conn.execute(
+                    "UPDATE inventory_listings SET confirmed_at = ?, updated_at = ? WHERE id = ?",
+                    (now_iso, now_iso, r["id"]),
+                )
+                confirmed_ids.append(r["id"])
+        log_audit(conn, "usr-sup-1", "supplier", "inventory_listing", "bulk_stale", "stale_stock_bulk_confirmed", {
+            "count": len(confirmed_ids),
+            "max_age_days": max_age_days,
+        })
+    return {"confirmed_count": len(confirmed_ids), "confirmed_ids": confirmed_ids}
+
+
+@router.get("/api/inventory/export.csv")
+def export_inventory_csv():
+    from main import _load_enriched_listings
+
+    with db_session() as conn:
+        items = _load_enriched_listings(conn, include_sold=True)
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["id", "mpn", "canonical_name", "category", "manufacturer", "supplier_name", "cluster", "quantity", "unit_price", "condition", "status", "bin_location", "freshness_status", "is_private", "confirmed_at"])
+    for it in items:
+        writer.writerow([
+            it.get("id", ""),
+            it.get("mpn", ""),
+            it.get("canonical_name", ""),
+            it.get("category", ""),
+            it.get("manufacturer", ""),
+            it.get("supplier_name", ""),
+            it.get("cluster", ""),
+            it.get("quantity", 0),
+            it.get("unit_price", ""),
+            it.get("condition", ""),
+            it.get("status", ""),
+            it.get("bin_location", ""),
+            it.get("freshness_status", ""),
+            bool(it.get("is_private", False)),
+            it.get("confirmed_at", ""),
+        ])
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=partbridge-inventory.csv"},
+    )
+
+
+@router.get("/api/admin/audit/export.csv")
+def export_audit_csv():
+    with db_session() as conn:
+        rows = conn.execute(
+            "SELECT id, actor_id, actor_role, entity_type, entity_id, action, details_json, timestamp FROM audit_events ORDER BY id DESC LIMIT 1000"
+        ).fetchall()
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["id", "actor_id", "actor_role", "entity_type", "entity_id", "action", "details_json", "timestamp"])
+    for r in rows:
+        writer.writerow([r[k] for k in ("id", "actor_id", "actor_role", "entity_type", "entity_id", "action", "details_json", "timestamp")])
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=partbridge-audit-log.csv"},
+    )
+
+
+@router.get("/api/requests/export.csv")
+def export_requests_csv():
+    with db_session() as conn:
+        rows = conn.execute(
+            """SELECT r.id, r.title, r.category, r.mpn, r.manufacturer, r.quantity, r.urgency, r.status,
+                      r.delivery_cluster, r.needed_by, o.legal_name AS buyer_name, r.created_at
+               FROM requests r
+               JOIN organisations o ON r.buyer_org_id = o.id
+               ORDER BY r.created_at DESC"""
+        ).fetchall()
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["id", "title", "category", "mpn", "manufacturer", "quantity", "urgency", "status", "delivery_cluster", "needed_by", "buyer_name", "created_at"])
+    for r in rows:
+        writer.writerow([r[k] for k in ("id", "title", "category", "mpn", "manufacturer", "quantity", "urgency", "status", "delivery_cluster", "needed_by", "buyer_name", "created_at")])
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=partbridge-requests.csv"},
+    )
+
+
+@router.get("/api/offers/export.csv")
+def export_offers_csv():
+    with db_session() as conn:
+        rows = conn.execute(
+            """SELECT off.id, off.request_id, r.title AS request_title, p.mpn, p.canonical_name,
+                      so.legal_name AS supplier_name, off.quantity_offered, off.price_optional,
+                      off.currency, off.lead_time_hours, off.status, off.updated_at
+               FROM offers off
+               JOIN requests r ON off.request_id = r.id
+               JOIN organisations so ON off.supplier_org_id = so.id
+               JOIN inventory_listings l ON off.listing_id = l.id
+               JOIN parts p ON l.part_id = p.id
+               ORDER BY off.updated_at DESC"""
+        ).fetchall()
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["id", "request_id", "request_title", "mpn", "canonical_name", "supplier_name", "quantity_offered", "price_optional", "currency", "lead_time_hours", "status", "updated_at"])
+    for r in rows:
+        writer.writerow([r[k] for k in ("id", "request_id", "request_title", "mpn", "canonical_name", "supplier_name", "quantity_offered", "price_optional", "currency", "lead_time_hours", "status", "updated_at")])
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=partbridge-offers.csv"},
     )
 
 
@@ -736,7 +871,11 @@ def get_billing_overview():
 
 
 @router.post("/api/billing/upgrade")
-def upgrade_subscription(payload: BillingUpgradePayload):
+def upgrade_subscription(
+    payload: BillingUpgradePayload,
+    user: dict[str, Any] | None = Depends(get_optional_user),
+):
+    enforce_roles_if_enabled(user, ("admin",))
     if payload.plan_tier not in PLAN_CATALOG:
         raise HTTPException(status_code=400, detail="Unknown plan tier")
     plan = PLAN_CATALOG[payload.plan_tier]
@@ -752,7 +891,11 @@ def upgrade_subscription(payload: BillingUpgradePayload):
 
 
 @router.post("/api/billing/checkout")
-def billing_checkout(payload: BillingUpgradePayload):
+def billing_checkout(
+    payload: BillingUpgradePayload,
+    user: dict[str, Any] | None = Depends(get_optional_user),
+):
+    enforce_roles_if_enabled(user, ("admin", "buyer", "supplier"))
     if payload.plan_tier not in PLAN_CATALOG:
         raise HTTPException(status_code=400, detail="Unknown plan tier")
     plan = PLAN_CATALOG[payload.plan_tier]

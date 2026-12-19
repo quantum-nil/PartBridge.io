@@ -8,16 +8,29 @@ import { formatDateShort, formatINR } from '../lib/api';
 
 export default function AdminQAView({ organisations, audit, onRefresh }) {
   const { api } = useWorkspace();
-  const [tab, setTab] = useState('qa'); // qa | kyb | ai | billing | alerts
+  const [tab, setTab] = useState('qa'); // qa | kyb | ai | billing | alerts | integrations
   const [testResult, setTestResult] = useState(null);
   const [running, setRunning] = useState(false);
 
   const [attachments, setAttachments] = useState([]);
   const [aiLogs, setAiLogs] = useState([]);
+  const [editingLogId, setEditingLogId] = useState(null);
+  const [correctionText, setCorrectionText] = useState('');
+  const [correctionMsg, setCorrectionMsg] = useState('');
   const [billing, setBilling] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [forecast, setForecast] = useState([]);
+  const [integrations, setIntegrations] = useState(null);
   const [uploadMsg, setUploadMsg] = useState('');
+  const [showOnboard, setShowOnboard] = useState(false);
+  const [newOrg, setNewOrg] = useState({
+    legal_name: '',
+    type: 'supplier_dealer',
+    cluster: 'MIDC Hingna',
+    address: '',
+    contact_email: '',
+    gst_code: '',
+  });
 
   useEffect(() => {
     if (tab === 'kyb') api.getAttachments().then(setAttachments).catch(() => {});
@@ -27,6 +40,7 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
       api.getNotifications('all').then(setNotifications).catch(() => {});
       api.getForecast().then((r) => setForecast(r.items || [])).catch(() => {});
     }
+    if (tab === 'integrations') api.getIntegrations().then(setIntegrations).catch(() => {});
   }, [tab]);
 
   async function handleRunTests() {
@@ -62,6 +76,24 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
     setNotifications(await api.getNotifications('all'));
   }
 
+  async function handleSaveCorrection(logId) {
+    if (!correctionText.trim()) return;
+    await api.saveAICorrection(logId, { note: correctionText.trim() });
+    setEditingLogId(null);
+    setCorrectionText('');
+    setCorrectionMsg(`Saved human correction for log #${logId}.`);
+    setAiLogs(await api.getAILogs(30));
+  }
+
+  async function handleCreateSupplier(e) {
+    e.preventDefault();
+    if (!newOrg.legal_name.trim() || !newOrg.address.trim()) return;
+    await api.createSupplier(newOrg);
+    setShowOnboard(false);
+    setNewOrg({ legal_name: '', type: 'supplier_dealer', cluster: 'MIDC Hingna', address: '', contact_email: '', gst_code: '' });
+    onRefresh();
+  }
+
   return (
     <div className="space-y-5">
       {/* Sub-navigation Pill Strip */}
@@ -72,6 +104,7 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
           { id: 'ai', label: 'AI Logs (Sec. 5.6)', icon: Cpu },
           { id: 'billing', label: 'SaaS Billing', icon: CreditCard },
           { id: 'alerts', label: 'Alerts & Forecast', icon: Bell },
+          { id: 'integrations', label: 'Env Readiness', icon: ShieldCheck },
         ].map((t) => {
           const Icon = t.icon;
           return (
@@ -126,7 +159,15 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
 
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-stretch">
             <section className="surface-card p-5 space-y-3">
-              <h3 className="text-sm font-bold text-[#1D1B18] flex items-center gap-2"><Building2 className="w-4 h-4 text-[#7D5A3B]" /> Organisation KYB Verification</h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-[#1D1B18] flex items-center gap-2"><Building2 className="w-4 h-4 text-[#7D5A3B]" /> Organisation KYB Verification</h3>
+                <button
+                  onClick={() => setShowOnboard(true)}
+                  className="px-3 py-1 rounded-full bg-[#24211D] hover:bg-[#7D5A3B] text-[#F6F3EE] text-[10.5px] font-bold transition cursor-pointer"
+                >
+                  + Onboard Supplier
+                </button>
+              </div>
               <div className="space-y-2.5">
                 {organisations.map((o) => (
                   <div key={o.id} className="p-3 rounded-2xl bg-white/70 border border-white flex items-center justify-between gap-3 text-xs">
@@ -144,7 +185,16 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
             </section>
 
             <section className="surface-card p-5 space-y-3">
-              <h3 className="text-sm font-bold text-[#1D1B18] flex items-center gap-2"><FileText className="w-4 h-4 text-[#7D5A3B]" /> Immutable Audit Trail</h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-[#1D1B18] flex items-center gap-2"><FileText className="w-4 h-4 text-[#7D5A3B]" /> Immutable Audit Trail</h3>
+                <a
+                  href={api.auditExportUrl()}
+                  download
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-[#1D1B18]/15 bg-white/75 hover:bg-white text-[10.5px] font-bold text-[#24211D]"
+                >
+                  <Download className="w-3 h-3 text-[#7D5A3B]" /> Export CSV
+                </a>
+              </div>
               <div className="max-h-[380px] overflow-y-auto space-y-2 pr-1">
                 {audit.map((ev) => (
                   <div key={ev.id} className="p-2.5 rounded-xl bg-white/70 border border-white text-[11px] flex items-start justify-between gap-2">
@@ -200,19 +250,45 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
         <section className="surface-card p-6 space-y-4">
           <div>
             <h3 className="text-base font-bold text-[#1D1B18]">AI Extraction Audit Logs (Section 5.6)</h3>
-            <p className="text-xs text-[#6E6254]">Tracks model version, engine fallback state, sanitized inputs & extracted structured JSON.</p>
+            <p className="text-xs text-[#6E6254]">Tracks model version, engine fallback state, sanitized inputs & human corrections.</p>
           </div>
+          {correctionMsg && <div className="text-xs font-bold text-[#7D5A3B]">{correctionMsg}</div>}
           <div className="space-y-2.5 max-h-[440px] overflow-y-auto">
             {aiLogs.length === 0 ? (
               <div className="text-xs text-[#6E6254] py-8 text-center">Run "Extract Structured Fields" in AI Part Finder to record model logs here.</div>
             ) : aiLogs.map((l) => (
-              <div key={l.id} className="p-3.5 rounded-2xl bg-white/75 border border-white text-xs space-y-1">
+              <div key={l.id} className="p-3.5 rounded-2xl bg-white/75 border border-white text-xs space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono font-bold text-[#7D5A3B]">{l.model_version} ({l.engine})</span>
-                  <span className="text-[10px] text-[#6E6254]">{formatDateShort(l.created_at)}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] text-[#6E6254]">{formatDateShort(l.created_at)}</span>
+                    <button
+                      onClick={() => { setEditingLogId(l.id); setCorrectionText(l.user_correction?.note || ''); }}
+                      className="px-2.5 py-0.5 rounded-full bg-[#1D1B18]/[0.06] hover:bg-[#24211D] hover:text-white text-[10px] font-bold transition cursor-pointer"
+                    >
+                      {l.user_correction?.note ? 'Edit Correction' : 'Add Correction'}
+                    </button>
+                  </div>
                 </div>
                 <div className="text-[#1D1B18] truncate">{l.raw_input}</div>
                 <div className="text-[10px] font-mono text-[#5C5347] truncate">{JSON.stringify(l.output)}</div>
+                {l.user_correction?.note && editingLogId !== l.id && (
+                  <div className="text-[11px] px-2.5 py-1.5 rounded-xl bg-[#7D5A3B]/10 border border-[#7D5A3B]/25 text-[#5E4126]">
+                    <strong>Human Correction:</strong> {l.user_correction.note}
+                  </div>
+                )}
+                {editingLogId === l.id && (
+                  <div className="flex gap-2 pt-1">
+                    <input
+                      value={correctionText}
+                      onChange={(e) => setCorrectionText(e.target.value)}
+                      placeholder="e.g., MPN should be 6205-2RS (rubber sealed), not ZZ"
+                      className="flex-1 rounded-full border border-[#1D1B18]/15 bg-white px-3 py-1.5 text-[11px]"
+                    />
+                    <button onClick={() => handleSaveCorrection(l.id)} className="px-3.5 py-1.5 rounded-full bg-[#24211D] text-white text-[11px] font-bold cursor-pointer">Save</button>
+                    <button onClick={() => setEditingLogId(null)} className="px-2.5 py-1.5 rounded-full border border-[#1D1B18]/15 text-[11px] cursor-pointer">Cancel</button>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -297,6 +373,97 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
               ))}
             </div>
           </section>
+        </div>
+      )}
+
+      {/* TAB 6: Env Integration Readiness Matrix */}
+      {tab === 'integrations' && (
+        <section className="surface-card p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-bold text-[#1D1B18] flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-[#7D5A3B]" /> Live Provider & .env Readiness Matrix
+              </h3>
+              <p className="text-xs text-[#6E6254]">
+                Secret-free status of every external adapter. Copy <span className="font-mono">.env.example</span> to <span className="font-mono">.env</span> and paste credentials to switch any module live.
+              </p>
+            </div>
+            <button
+              onClick={() => api.getIntegrations().then(setIntegrations).catch(() => {})}
+              className="px-4 py-1.5 rounded-full bg-[#24211D] hover:bg-[#7D5A3B] text-[#F6F3EE] text-xs font-bold cursor-pointer"
+            >
+              Refresh Status
+            </button>
+          </div>
+          {!integrations ? (
+            <div className="text-xs text-[#6E6254] py-6 text-center">Loading readiness matrix...</div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
+              {Object.entries(integrations).map(([key, info]) => {
+                const isLive = info.status === 'live' || info.status === 'configured' || info.enforce_auth === true;
+                return (
+                  <div key={key} className="kpi-card p-4 space-y-2 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-[#1D1B18] capitalize">{key.replace(/_/g, ' ')}</span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold uppercase ${
+                          isLive
+                            ? 'bg-[#24211D] text-[#F6F3EE]'
+                            : 'bg-[#7D5A3B]/15 text-[#5E4126]'
+                        }`}
+                      >
+                        {info.status || (info.enforce_auth ? 'enforced' : 'demo')}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-[#5C5347]">
+                      Active mode: <span className="font-mono font-bold text-[#24211D]">{info.provider || (info.jwt_secret_custom ? 'custom_secret' : 'dev_default')}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1 pt-1">
+                      {(info.env_keys || []).map((ek) => (
+                        <span key={ek} className="font-mono text-[9.5px] px-1.5 py-0.5 rounded bg-white/80 border border-[#1D1B18]/10 text-[#4C453C]">
+                          {ek}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Supplier Onboarding Modal */}
+      {showOnboard && (
+        <div className="fixed inset-0 bg-[#1D1B18]/45 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <form onSubmit={handleCreateSupplier} className="luxury-glass-strong rounded-3xl max-w-md w-full p-5 space-y-3.5 text-xs">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#1D1B18] flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-[#7D5A3B]" /> Onboard New Supplier Organisation
+              </h3>
+              <button type="button" onClick={() => setShowOnboard(false)} className="text-[#6E6254] cursor-pointer">Close</button>
+            </div>
+            <input required value={newOrg.legal_name} onChange={(e) => setNewOrg({ ...newOrg, legal_name: e.target.value })} placeholder="Legal Business Name *" className="w-full rounded-xl border border-[#1D1B18]/15 bg-white px-3 py-2" />
+            <div className="grid grid-cols-2 gap-2.5">
+              <select value={newOrg.type} onChange={(e) => setNewOrg({ ...newOrg, type: e.target.value })} className="rounded-xl border border-[#1D1B18]/15 bg-white px-2.5 py-2">
+                <option value="supplier_dealer">Supplier / Dealer</option>
+                <option value="repair_shop">Repair / Refurb Shop</option>
+              </select>
+              <select value={newOrg.cluster} onChange={(e) => setNewOrg({ ...newOrg, cluster: e.target.value })} className="rounded-xl border border-[#1D1B18]/15 bg-white px-2.5 py-2">
+                <option>MIDC Hingna</option><option>MIDC Butibori</option><option>Wadi Estate</option>
+                <option>Kalmeshwar MIDC</option><option>Kamptee Road</option><option>Sitabuldi</option>
+              </select>
+            </div>
+            <input required value={newOrg.address} onChange={(e) => setNewOrg({ ...newOrg, address: e.target.value })} placeholder="Warehouse / Plot Address *" className="w-full rounded-xl border border-[#1D1B18]/15 bg-white px-3 py-2" />
+            <div className="grid grid-cols-2 gap-2.5">
+              <input value={newOrg.contact_email} onChange={(e) => setNewOrg({ ...newOrg, contact_email: e.target.value })} placeholder="Contact Email" className="rounded-xl border border-[#1D1B18]/15 bg-white px-3 py-2" />
+              <input value={newOrg.gst_code} onChange={(e) => setNewOrg({ ...newOrg, gst_code: e.target.value })} placeholder="GSTIN (optional)" className="rounded-xl border border-[#1D1B18]/15 bg-white px-3 py-2 font-mono" />
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <button type="button" onClick={() => setShowOnboard(false)} className="px-4 py-2 rounded-full border border-[#1D1B18]/15 font-bold cursor-pointer">Cancel</button>
+              <button type="submit" className="px-5 py-2 rounded-full bg-[#24211D] hover:bg-[#7D5A3B] text-[#F6F3EE] font-bold cursor-pointer">Submit for KYB</button>
+            </div>
+          </form>
         </div>
       )}
     </div>

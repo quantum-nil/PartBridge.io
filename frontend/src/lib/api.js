@@ -64,6 +64,8 @@ export const api = {
     request(`/inventory/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   confirmInventory: (id) =>
     request(`/inventory/${id}/confirm`, { method: 'POST' }),
+  confirmAllStale: (maxAgeDays = 14) =>
+    request(`/inventory/confirm-stale?max_age_days=${maxAgeDays}`, { method: 'POST' }),
   importInventoryCSV: (csv_text, supplier_org_id = 'org-sup-1') =>
     request('/inventory/csv', {
       method: 'POST',
@@ -166,6 +168,10 @@ export const api = {
   addTaskComment: (id, payload) =>
     request(`/tasks/${id}/comments`, { method: 'POST', body: JSON.stringify(payload) }),
   tasksExportUrl: () => `${API_BASE}/tasks/export.csv`,
+  inventoryExportUrl: () => `${API_BASE}/inventory/export.csv`,
+  auditExportUrl: () => `${API_BASE}/admin/audit/export.csv`,
+  requestsExportUrl: () => `${API_BASE}/requests/export.csv`,
+  offersExportUrl: () => `${API_BASE}/offers/export.csv`,
 
   // Notifications, Billing & Forecast
   getNotifications: (role = 'all') => request(`/notifications?role=${role}`),
@@ -180,6 +186,12 @@ export const api = {
   getMetrics: () => request('/admin/metrics'),
   getAudit: (limit = 40) => request(`/admin/audit?limit=${limit}`),
   runTests: () => request('/admin/run-tests', { method: 'POST' }),
+  getIntegrations: () => request('/system/integrations'),
+  saveAICorrection: (logId, corrections) =>
+    request(`/ai/logs/${logId}/correction`, {
+      method: 'PATCH',
+      body: JSON.stringify({ corrections }),
+    }),
 };
 
 export function formatINR(value) {

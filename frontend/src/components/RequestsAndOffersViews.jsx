@@ -1,7 +1,7 @@
 import { useWorkspace } from '../lib/WorkspaceContext';
 import React from 'react';
 import {
-  ClipboardList, MessageSquare, CheckCircle2, XCircle, ArrowRight, Clock, MapPin
+  ClipboardList, MessageSquare, CheckCircle2, XCircle, ArrowRight, Clock, MapPin, Download, Search
 } from 'lucide-react';
 import { formatINR, formatDateShort } from '../lib/api';
 
@@ -14,10 +14,26 @@ const URGENCY_LUXURY = {
 
 export function RequestsView({ requests, onSelectRequest, onRefresh }) {
   const { api } = useWorkspace();
+  const [search, setSearch] = React.useState('');
+  const [urgencyFilter, setUrgencyFilter] = React.useState('');
+  const [statusFilter, setStatusFilter] = React.useState('');
   async function updateStatus(id, status) {
     await api.updateRequestStatus(id, status);
     onRefresh();
   }
+
+  const filteredRequests = React.useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return (requests || []).filter((r) => {
+      if (urgencyFilter && r.urgency !== urgencyFilter) return false;
+      if (statusFilter && r.status !== statusFilter) return false;
+      if (q) {
+        const hay = `${r.title} ${r.mpn || ''} ${r.free_text || ''} ${r.delivery_cluster || ''} ${r.buyer_name || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [requests, search, urgencyFilter, statusFilter]);
 
   return (
     <div className="space-y-5">
@@ -31,13 +47,59 @@ export function RequestsView({ requests, onSelectRequest, onRefresh }) {
             <p className="text-xs text-[#6E6254]">Ordered by operational urgency (production-stopped prioritized)</p>
           </div>
         </div>
-        <span className="text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#1D1B18]/[0.06] text-[#24211D] tabular-nums">
-          {requests.length} total requests
-        </span>
+        <div className="flex items-center gap-2">
+          <a
+            href={api.requestsExportUrl()}
+            download
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#1D1B18]/15 bg-white/75 hover:bg-white text-[11px] font-bold text-[#24211D]"
+          >
+            <Download className="w-3.5 h-3.5 text-[#7D5A3B]" /> Export CSV
+          </a>
+          <span className="text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#1D1B18]/[0.06] text-[#24211D] tabular-nums">
+            {filteredRequests.length} / {requests.length} requests
+          </span>
+        </div>
+      </div>
+
+      {/* Filter Bar */}
+      <div className="surface-card p-3.5 flex flex-wrap items-center gap-2.5">
+        <div className="relative flex-1 min-w-[200px] max-w-sm">
+          <Search className="w-3.5 h-3.5 text-[#6E6254] absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search request, MPN, cluster, buyer..."
+            className="w-full pl-8 pr-3 py-2 rounded-full border border-[#1D1B18]/12 bg-white/75 text-xs focus:outline-none focus:border-[#7D5A3B]"
+          />
+        </div>
+        <select
+          value={urgencyFilter}
+          onChange={(e) => setUrgencyFilter(e.target.value)}
+          className="px-3 py-2 rounded-full border border-[#1D1B18]/12 text-xs bg-white/75 font-bold text-[#2E2923]"
+        >
+          <option value="">All Urgencies</option>
+          <option value="production_stopped">Production Stopped</option>
+          <option value="high">High Priority</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="px-3 py-2 rounded-full border border-[#1D1B18]/12 text-xs bg-white/75 font-bold text-[#2E2923]"
+        >
+          <option value="">All Statuses</option>
+          <option value="open">Open</option>
+          <option value="matched">Matched</option>
+          <option value="enquired">Enquired</option>
+          <option value="progressing">Progressing</option>
+          <option value="fulfilled">Fulfilled</option>
+          <option value="closed">Closed</option>
+        </select>
       </div>
 
       <div className="space-y-3.5">
-        {requests.map((r) => {
+        {filteredRequests.map((r) => {
           const u = URGENCY_LUXURY[r.urgency] || URGENCY_LUXURY.medium;
           return (
             <div key={r.id} className="kpi-card p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -88,10 +150,16 @@ export function RequestsView({ requests, onSelectRequest, onRefresh }) {
 export function OffersView({ offers, role, onRefresh }) {
   const { api } = useWorkspace();
   const [shipments, setShipments] = React.useState([]);
+  const [statusFilter, setStatusFilter] = React.useState('');
 
   React.useEffect(() => {
     api.getShipments().then(setShipments).catch(() => {});
   }, [offers]);
+
+  const filteredOffers = React.useMemo(() => {
+    if (!statusFilter) return offers || [];
+    return (offers || []).filter((o) => o.status === statusFilter);
+  }, [offers, statusFilter]);
 
   async function handleAction(id, status) {
     await api.updateOffer(id, {
@@ -127,13 +195,34 @@ export function OffersView({ offers, role, onRefresh }) {
             <p className="text-xs text-[#6E6254]">End-to-end offer lifecycle from enquiry to dispatch completion</p>
           </div>
         </div>
-        <span className="text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#1D1B18]/[0.06] text-[#24211D] tabular-nums">
-          {offers.length} records
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3 py-1.5 rounded-full border border-[#1D1B18]/15 bg-white/75 text-[11px] font-bold text-[#24211D]"
+          >
+            <option value="">All Stages</option>
+            <option value="enquiry_sent">Enquiry Sent</option>
+            <option value="quoted">Quoted</option>
+            <option value="accepted">Accepted</option>
+            <option value="completed">Completed</option>
+            <option value="rejected">Rejected</option>
+          </select>
+          <a
+            href={api.offersExportUrl()}
+            download
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#1D1B18]/15 bg-white/75 hover:bg-white text-[11px] font-bold text-[#24211D]"
+          >
+            <Download className="w-3.5 h-3.5 text-[#7D5A3B]" /> Export CSV
+          </a>
+          <span className="text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#1D1B18]/[0.06] text-[#24211D] tabular-nums">
+            {filteredOffers.length} / {offers.length}
+          </span>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3.5">
-        {offers.map((o) => (
+        {filteredOffers.map((o) => (
           <div key={o.id} className="kpi-card p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
