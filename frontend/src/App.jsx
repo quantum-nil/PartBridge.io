@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import Layout from './components/Layout';
+import OperationsStudio from './components/OperationsStudio';
 import DashboardView from './components/DashboardView';
 import PartFinderView from './components/PartFinderView';
 import MatchResultsView from './components/MatchResultsView';
@@ -243,6 +244,8 @@ export default function App() {
         onSignOut={handleSignOut}
         onQuickAction={{ refresh: () => { refreshAll(); notify('Live metrics synced'); } }}
       >
+        {activeTab === 'studio' && <OperationsStudio inventory={inventory} requests={requests} offers={offers} tasks={tasks} navigate={setActiveTab} onRefresh={refreshAll} />}
+
         {activeTab === 'scanner' && (
           <VisionScannerView
             inventory={inventory}
