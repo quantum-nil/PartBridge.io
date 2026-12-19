@@ -520,7 +520,7 @@ export default function CadViewer3D({
   const mountRef = useRef(null);
   const controlsRef = useRef(null);
   const cameraRef = useRef(null);
-  const [autoRotate, setAutoRotate] = useState(autoRotateDefault => autoRotateDefault ?? true);
+  const [autoRotate, setAutoRotate] = useState(autoRotateDefault => autoRotateDefault ?? !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [webglError, setWebglError] = useState(false);
   const autoRef = useRef(autoRotate);
 
@@ -548,7 +548,9 @@ export default function CadViewer3D({
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       renderer.setSize(width, height);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      let quality='auto';
+      try {quality=localStorage.getItem('partbridge_cad_quality')||'auto';} catch {}
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality==='low'?1:quality==='high'?2:1.5));
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.25;
       container.innerHTML = '';
@@ -593,11 +595,19 @@ export default function CadViewer3D({
     const model = buildPartGroup(part.shape || part.heroShape || 'bearing', part.color, part.accent);
     scene.add(model);
 
-    let rafId;
+    let rafId, visible=true, dirty=true;
+    const markDirty=()=>{dirty=true;};
+    controls.addEventListener('change',markDirty);
+    const visibilityObserver=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;dirty=true;});
+    visibilityObserver.observe(container);
     const animate = () => {
       rafId = requestAnimationFrame(animate);
+      if (!visible || document.hidden) return;
       controls.update();
-      renderer.render(scene, camera);
+      if (dirty || controls.autoRotate) {
+        renderer.render(scene, camera);
+        dirty=false;
+      }
     };
     animate();
 
@@ -608,11 +618,17 @@ export default function CadViewer3D({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      dirty=true;
     };
     window.addEventListener('resize', onResize);
+    const resizeObserver=new ResizeObserver(onResize);
+    resizeObserver.observe(container);
 
     return () => {
       cancelAnimationFrame(rafId);
+      visibilityObserver.disconnect();
+      resizeObserver.disconnect();
+      controls.removeEventListener('change',markDirty);
       window.removeEventListener('resize', onResize);
       controls.dispose();
       model.traverse((obj) => {
@@ -622,6 +638,9 @@ export default function CadViewer3D({
           else obj.material.dispose();
         }
       });
+      grid.geometry.dispose();
+      if (Array.isArray(grid.material)) grid.material.forEach(m=>m.dispose());
+      else grid.material.dispose();
       renderer.dispose();
     };
   }, [part?.shape, part?.heroShape, part?.id, part?.color, part?.accent]);
