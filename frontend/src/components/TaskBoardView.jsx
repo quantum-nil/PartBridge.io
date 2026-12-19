@@ -182,7 +182,7 @@ export default function TaskBoardView({ tasks, onRefresh }) {
           </div>
           <button
             onClick={() => setShowCreate(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm transition"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#24211D] hover:bg-[#7D5A3B] text-[#F6F3EE] text-xs font-bold shadow-sm transition cursor-pointer"
           >
             <Plus className="w-4 h-4" /> New Task
           </button>
@@ -191,12 +191,12 @@ export default function TaskBoardView({ tasks, onRefresh }) {
 
       {/* Bulk Action Bar */}
       {selectedIds.length > 0 && (
-        <div className="bg-[#141022] text-white rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs shadow">
+        <div className="luxury-dark-glass rounded-full px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs shadow">
           <span className="font-bold">{selectedIds.length} industrial task(s) selected</span>
           <div className="flex items-center gap-2">
-            <button onClick={() => handleBulkStatus('in_progress')} className="px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 font-bold">Move In Progress</button>
-            <button onClick={() => handleBulkStatus('done')} className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-bold">Mark Completed</button>
-            <button onClick={() => setSelectedIds([])} className="px-2 py-1 text-slate-300 hover:text-white">Clear</button>
+            <button onClick={() => handleBulkStatus('in_progress')} className="px-3.5 py-1 rounded-full bg-[#7D5A3B] hover:bg-[#9B7550] text-white font-bold cursor-pointer">Move In Progress</button>
+            <button onClick={() => handleBulkStatus('done')} className="px-3.5 py-1 rounded-full bg-[#F6F3EE] text-[#1D1B18] hover:bg-white font-bold cursor-pointer">Mark Completed</button>
+            <button onClick={() => setSelectedIds([])} className="px-2 py-1 text-[#D8CBB8] hover:text-white cursor-pointer">Clear</button>
           </div>
         </div>
       )}
@@ -285,7 +285,7 @@ export default function TaskBoardView({ tasks, onRefresh }) {
         </div>
       ) : (
         /* LIST / TABLE VIEW */
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-x-auto">
+        <div className="surface-card overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">

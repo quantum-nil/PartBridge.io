@@ -51,20 +51,20 @@ export default function MatchResultsView({
   return (
     <div className="space-y-5">
       {/* Request Selector Bar */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="surface-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0 flex-1">
-          <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-700 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-full bg-[#24211D] text-[#D8CBB8] flex items-center justify-center shrink-0">
             <GitCompare className="w-5 h-5" />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Active Matching Request</div>
+            <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#6E6254]">Active Matching Request</div>
             <select
               value={selectedRequest?.id || ''}
               onChange={(e) => {
                 const found = requests.find((r) => r.id === e.target.value);
                 if (found) onSelectRequest(found);
               }}
-              className="w-full md:w-auto font-bold text-sm text-slate-900 bg-transparent focus:outline-none truncate cursor-pointer"
+              className="w-full md:w-auto font-bold text-sm text-[#1D1B18] bg-transparent focus:outline-none truncate cursor-pointer"
             >
               {requests.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -75,11 +75,11 @@ export default function MatchResultsView({
           </div>
         </div>
         {matchData && (
-          <div className="flex items-center gap-2 shrink-0 text-xs font-bold">
-            <span className="px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <div className="flex items-center gap-2 shrink-0 text-xs font-bold tabular-nums">
+            <span className="px-3.5 py-1.5 rounded-full bg-[#24211D] text-[#F6F3EE]">
               {matchData.eligible_count} Eligible
             </span>
-            <span className="px-3 py-1.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+            <span className="px-3.5 py-1.5 rounded-full bg-[#7A2E2E]/10 text-[#6B2323] border border-[#7A2E2E]/25">
               {matchData.excluded_count} Blocked / Review
             </span>
           </div>
@@ -87,11 +87,11 @@ export default function MatchResultsView({
       </div>
 
       {/* Formula & Safety Strip */}
-      <div className="rounded-xl bg-slate-900 text-slate-100 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <div className="font-mono">
-          <span className="text-emerald-400 font-bold">RankScore</span> = 0.40·attr + 0.20·stock + 0.15·verify + 0.15·prox + 0.10·resp
+      <div className="luxury-dark-glass rounded-full px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div className="font-mono text-[#F6F3EE]">
+          <span className="text-[#D8CBB8] font-bold">RankScore</span> = 0.40·attr + 0.20·stock + 0.15·verify + 0.15·prox + 0.10·resp
         </div>
-        <div className="flex items-center gap-1.5 text-amber-300 font-bold">
+        <div className="flex items-center gap-1.5 text-[#D8CBB8] font-bold">
           <ShieldAlert className="w-3.5 h-3.5" />
           Human engineer approval required for non-exact or critical replacements
         </div>
@@ -111,7 +111,7 @@ export default function MatchResultsView({
               return (
                 <div
                   key={item.listing_id}
-                  className="bg-white border border-slate-200 hover:border-emerald-300 rounded-2xl p-4 shadow-sm transition"
+                  className="kpi-card p-5 transition"
                 >
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div className="flex items-start gap-3 min-w-0">
@@ -146,9 +146,9 @@ export default function MatchResultsView({
 
                     <div className="flex flex-wrap items-center gap-4 shrink-0">
                       <div className="text-right">
-                        <div className="text-[10px] uppercase font-bold text-slate-400">RankScore</div>
-                        <div className="text-2xl font-bold text-emerald-700 leading-none">
-                          {(item.rank_score * 100).toFixed(0)}<span className="text-xs text-slate-400">/100</span>
+                        <div className="text-[10px] uppercase font-bold text-[#6E6254]">RankScore</div>
+                        <div className="text-2xl font-bold text-[#7D5A3B] leading-none tabular-nums">
+                          {(item.rank_score * 100).toFixed(0)}<span className="text-xs text-[#8E8070]">/100</span>
                         </div>
                       </div>
                       <div className="text-right">
@@ -169,7 +169,7 @@ export default function MatchResultsView({
                             setEnquiryTarget(item);
                             setEnqQty(selectedRequest?.quantity || 1);
                           }}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition shadow-sm"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#24211D] hover:bg-[#7D5A3B] text-[#F6F3EE] text-xs font-bold transition shadow-sm cursor-pointer"
                         >
                           <Send className="w-3.5 h-3.5" /> Send Enquiry
                         </button>

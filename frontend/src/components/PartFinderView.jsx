@@ -110,18 +110,18 @@ export default function PartFinderView({ onRequestCreatedAndMatch }) {
   return (
     <div className="space-y-5">
       {/* Safety Principle Banner */}
-      <div className="rounded-2xl bg-gradient-to-r from-[#141022] to-[#0F4C44] text-white p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow">
+      <div className="luxury-dark-glass rounded-[24px] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-emerald-300">
+          <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#D8CBB8]">
             <Cpu className="w-3.5 h-3.5" /> 7-Stage Hybrid Matching Engine
           </div>
-          <h2 className="text-xl font-bold">Describe your spare part in plain language or MPN</h2>
-          <p className="text-xs text-slate-200/85">
+          <h2 className="text-xl font-bold text-[#F6F3EE]">Describe your spare part in plain language or MPN</h2>
+          <p className="text-xs text-[#D8CBB8]/85">
             AI extracts structured attributes with provenance tracking and deterministic unit normalization. Core search always works even without an external LLM.
           </p>
         </div>
-        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-[11px] text-amber-200 shrink-0">
-          <ShieldAlert className="w-4 h-4 shrink-0" />
+        <div className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/10 border border-white/15 text-[11px] text-[#E9DFCE] shrink-0">
+          <ShieldAlert className="w-4 h-4 shrink-0 text-[#D8CBB8]" />
           <span>Discovery ≠ Engineering Approval</span>
         </div>
       </div>
@@ -185,7 +185,7 @@ export default function PartFinderView({ onRequestCreatedAndMatch }) {
                 type="button"
                 onClick={handleParse}
                 disabled={parsing}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#7D5A3B] hover:bg-[#24211D] text-[#F6F3EE] text-xs font-bold transition disabled:opacity-60 cursor-pointer"
               >
                 {parsing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                 Extract Structured Fields
@@ -287,9 +287,9 @@ export default function PartFinderView({ onRequestCreatedAndMatch }) {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold transition shadow-md disabled:opacity-60"
+              className="luxury-dark-glass inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-sm font-bold transition hover:scale-[1.02] disabled:opacity-60 cursor-pointer"
             >
-              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
+              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4 text-[#D8CBB8]" />}
               Submit & Run Matching Engine
             </button>
           </div>

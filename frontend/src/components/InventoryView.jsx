@@ -130,17 +130,17 @@ export default function InventoryView({ inventory, globalSearch, onRefresh }) {
           </select>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={() => { setShowCSV(true); setCsvResult(null); }} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold">
-            <UploadCloud className="w-4 h-4 text-violet-600" /> Bulk CSV Import
+          <button onClick={() => { setShowCSV(true); setCsvResult(null); }} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#1D1B18]/15 bg-white/75 hover:bg-white text-[#24211D] text-xs font-bold cursor-pointer">
+            <UploadCloud className="w-4 h-4 text-[#7D5A3B]" /> Bulk CSV Import
           </button>
-          <button onClick={() => setShowAdd(true)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm">
+          <button onClick={() => setShowAdd(true)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#24211D] hover:bg-[#7D5A3B] text-[#F6F3EE] text-xs font-bold shadow-sm transition cursor-pointer">
             <Plus className="w-4 h-4" /> Add Listing
           </button>
         </div>
       </div>
 
       {/* Inventory Table */}
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-x-auto">
+      <div className="surface-card overflow-x-auto">
         <table className="w-full text-xs text-left">
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">

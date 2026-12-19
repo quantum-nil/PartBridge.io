@@ -26,18 +26,18 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
   return (
     <div className="space-y-5">
       {/* Live 8-Point Functional QA Test Suite */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+      <section className="surface-card p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-emerald-700" /> Section 16.1 Live Functional Test Suite
+            <h3 className="text-base font-bold text-[#1D1B18] flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-[#7D5A3B]" /> Section 16.1 Live Functional Test Suite
             </h3>
-            <p className="text-xs text-slate-500">Executes all 8 safety, matching, freshness, and fallback assertions against live database state</p>
+            <p className="text-xs text-[#6E6254]">Executes all 8 safety, matching, freshness, and fallback assertions against live database state</p>
           </div>
           <button
             onClick={handleRunTests}
             disabled={running}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm transition disabled:opacity-60"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#24211D] hover:bg-[#7D5A3B] text-[#F6F3EE] text-xs font-bold shadow-sm transition disabled:opacity-60 cursor-pointer"
           >
             {running ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
             Run 8-Point QA Benchmark
@@ -46,17 +46,17 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
 
         {testResult && (
           <div className="space-y-3">
-            <div className="p-3 rounded-xl bg-slate-900 text-white flex items-center justify-between text-xs font-bold">
+            <div className="luxury-dark-glass px-5 py-3.5 rounded-full flex items-center justify-between text-xs font-bold">
               <span>Benchmark Result</span>
-              <span className="text-emerald-400 text-sm">{testResult.passed} / {testResult.total} Passed ({testResult.score_pct}%)</span>
+              <span className="text-[#D8CBB8] text-sm tabular-nums">{testResult.passed} / {testResult.total} Passed ({testResult.score_pct}%)</span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
               {testResult.tests.map((t) => (
-                <div key={t.id} className={`p-3 rounded-xl border text-xs flex items-start gap-2.5 ${t.passed ? 'bg-emerald-50/70 border-emerald-200' : 'bg-rose-50 border-rose-200'}`}>
-                  {t.passed ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" /> : <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />}
+                <div key={t.id} className={`p-3.5 rounded-2xl border text-xs flex items-start gap-2.5 ${t.passed ? 'bg-white/75 border-[#7D5A3B]/25' : 'bg-[#7A2E2E]/10 border-[#7A2E2E]/30'}`}>
+                  {t.passed ? <CheckCircle2 className="w-4 h-4 text-[#7D5A3B] shrink-0 mt-0.5" /> : <XCircle className="w-4 h-4 text-[#7A2E2E] shrink-0 mt-0.5" />}
                   <div>
-                    <div className="font-bold text-slate-900">{t.id}: {t.name}</div>
-                    <div className="text-[11px] text-slate-600 mt-0.5">{t.detail}</div>
+                    <div className="font-bold text-[#1D1B18]">{t.id}: {t.name}</div>
+                    <div className="text-[11px] text-[#5C5347] mt-0.5">{t.detail}</div>
                   </div>
                 </div>
               ))}

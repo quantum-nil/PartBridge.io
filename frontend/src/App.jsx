@@ -106,10 +106,12 @@ export default function App() {
 
   if (initialLoading) {
     return (
-      <div className="min-h-screen bg-[#141022] text-white flex flex-col items-center justify-center gap-3">
-        <Loader2 className="w-8 h-8 text-emerald-400 animate-spin" />
-        <div className="text-lg font-bold tracking-wide">PartBridge.io</div>
-        <div className="text-xs text-slate-400">Connecting to industrial network & matching engine...</div>
+      <div className="luxury-backdrop flex flex-col items-center justify-center gap-3 text-[#1D1B18]">
+        <div className="luxury-glass-strong px-8 py-7 rounded-3xl flex flex-col items-center gap-3">
+          <Loader2 className="w-7 h-7 text-[#7D5A3B] animate-spin" />
+          <div className="text-lg font-bold tracking-[0.18em] uppercase">PartBridge</div>
+          <div className="text-xs text-[#6E6254]">Connecting to industrial network & matching engine...</div>
+        </div>
       </div>
     );
   }
@@ -216,13 +218,13 @@ export default function App() {
       {/* Toast Notification */}
       {toast && (
         <div
-          className={`fixed top-5 right-5 z-50 px-4 py-3 rounded-xl shadow-xl border text-xs font-bold flex items-center gap-2 transition ${
+          className={`fixed top-5 right-5 z-50 px-4 py-3 rounded-full shadow-2xl border text-xs font-bold flex items-center gap-2 transition backdrop-blur-xl ${
             toast.type === 'error'
-              ? 'bg-rose-600 text-white border-rose-500'
-              : 'bg-[#141022] text-white border-emerald-500/40'
+              ? 'bg-rose-700/95 text-white border-rose-400/50'
+              : 'bg-[#24211D]/95 text-[#F6F3EE] border-[#D8CBB8]/30'
           }`}
         >
-          {toast.type === 'error' ? <AlertTriangle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
+          {toast.type === 'error' ? <AlertTriangle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4 text-[#D8CBB8]" />}
           <span>{toast.msg}</span>
         </div>
       )}

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Sansation Local Font Family (loaded from attached Sansation folder) */
+/* Sansation Local Font Family (from attached Sansation folder) */
 @font-face {
   font-family: "Sansation";
   src: url("/fonts/Sansation-Light.ttf") format("truetype");
@@ -8,7 +8,6 @@
   font-style: normal;
   font-display: swap;
 }
-
 @font-face {
   font-family: "Sansation";
   src: url("/fonts/Sansation-LightItalic.ttf") format("truetype");
@@ -16,7 +15,6 @@
   font-style: italic;
   font-display: swap;
 }
-
 @font-face {
   font-family: "Sansation";
   src: url("/fonts/Sansation-Regular.ttf") format("truetype");
@@ -24,7 +22,6 @@
   font-style: normal;
   font-display: swap;
 }
-
 @font-face {
   font-family: "Sansation";
   src: url("/fonts/Sansation-Italic.ttf") format("truetype");
@@ -32,7 +29,6 @@
   font-style: italic;
   font-display: swap;
 }
-
 @font-face {
   font-family: "Sansation";
   src: url("/fonts/Sansation-Bold.ttf") format("truetype");
@@ -40,7 +36,6 @@
   font-style: normal;
   font-display: swap;
 }
-
 @font-face {
   font-family: "Sansation";
   src: url("/fonts/Sansation-BoldItalic.ttf") format("truetype");
@@ -51,10 +46,11 @@
 
 @theme {
   --font-sans: "Sansation", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --color-obsidian: #141022;
-  --color-obsidian-light: #1e1834;
-  --color-brand-emerald: #0f766e;
-  --color-brand-violet: #6d28d9;
+  --color-espresso: #1D1B18;
+  --color-obsidian: #24211D;
+  --color-bronze: #7D5A3B;
+  --color-champagne: #D8CBB8;
+  --color-alabaster: #F6F3EE;
 }
 
 :root {
@@ -64,8 +60,8 @@
 
 html, body {
   font-family: "Sansation", ui-sans-serif, system-ui, sans-serif;
-  background-color: #f3f5f9;
-  color: #0f172a;
+  background-color: #C9C1B4;
+  color: #1D1B18;
   margin: 0;
   padding: 0;
   text-rendering: optimizeLegibility;
@@ -80,77 +76,156 @@ button, input, select, textarea {
   font-variant-numeric: tabular-nums;
 }
 
-/* Smooth subtle view entrance */
-@keyframes fadeSlideIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+/* Full-bleed atmospheric backdrop matching luxury reference framing */
+.luxury-backdrop {
+  position: relative;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(255, 249, 238, 0.55) 0%, transparent 45%),
+    radial-gradient(circle at 82% 88%, rgba(84, 67, 50, 0.42) 0%, transparent 50%),
+    linear-gradient(145deg, #D5CEC2 0%, #B9AFA0 48%, #8F8474 100%);
 }
 
-.view-enter {
-  animation: fadeSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+/* Floating Master Glass Shell */
+.luxury-shell {
+  position: relative;
+  background: linear-gradient(145deg, rgba(247, 244, 238, 0.88) 0%, rgba(235, 229, 219, 0.82) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 32px 90px -24px rgba(29, 24, 18, 0.42),
+    0 12px 32px -12px rgba(29, 24, 18, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(26px) saturate(135%);
 }
 
-/* Crisp custom scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.26);
-  border-radius: 999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.45);
+/* Subtle WebGL-style animated shader lighting wash */
+@keyframes shaderDrift {
+  0%   { transform: translate3d(-2%, -1%, 0) scale(1); opacity: 0.48; }
+  50%  { transform: translate3d(2%, 1.5%, 0) scale(1.06); opacity: 0.68; }
+  100% { transform: translate3d(-2%, -1%, 0) scale(1); opacity: 0.48; }
 }
 
-/* Dark sidebar scrollbar */
-.sidebar-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
-}
-.sidebar-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.28);
+.shader-wash {
+  position: absolute;
+  inset: -10%;
+  pointer-events: none;
+  background:
+    radial-gradient(45% 40% at 22% 28%, rgba(255, 250, 240, 0.80) 0%, rgba(255, 250, 240, 0) 70%),
+    radial-gradient(38% 36% at 76% 62%, rgba(196, 152, 102, 0.28) 0%, rgba(196, 152, 102, 0) 72%),
+    radial-gradient(32% 30% at 88% 18%, rgba(255, 238, 214, 0.35) 0%, rgba(255, 238, 214, 0) 70%);
+  mix-blend-mode: soft-light;
+  animation: shaderDrift 18s ease-in-out infinite;
 }
 
-/* Consistent elevated surface cards */
+/* Ultra-fine film grain noise texture */
+.grain-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+/* Luxury Frosted Ivory Glass Cards */
+.luxury-glass {
+  background: linear-gradient(155deg, rgba(255, 253, 250, 0.78) 0%, rgba(244, 239, 231, 0.64) 100%);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    0 10px 30px -14px rgba(29, 25, 20, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.luxury-glass-strong {
+  background: linear-gradient(155deg, rgba(255, 254, 252, 0.88) 0%, rgba(246, 242, 235, 0.78) 100%);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  box-shadow:
+    0 18px 42px -18px rgba(29, 25, 20, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+/* Obsidian Dark Glass Card (Right Hero Card & Primary Pills) */
+.luxury-dark-glass {
+  background:
+    radial-gradient(120% 90% at 85% 0%, rgba(168, 128, 86, 0.24) 0%, transparent 55%),
+    linear-gradient(160deg, rgba(38, 34, 29, 0.94) 0%, rgba(22, 20, 17, 0.96) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 20px 44px -18px rgba(15, 13, 10, 0.50),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  color: #F6F3EE;
+}
+
+/* Pill Navigation Capsule */
+.luxury-nav-pill {
+  background: rgba(255, 253, 249, 0.58);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 8px 24px -12px rgba(29, 25, 20, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* Left Floating Vertical Rail */
+.luxury-rail {
+  background: linear-gradient(180deg, rgba(255, 253, 249, 0.76) 0%, rgba(240, 235, 226, 0.68) 100%);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    0 16px 36px -14px rgba(29, 25, 20, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+/* Reuse compatible utility classes for inner views so every component matches seamlessly */
 .surface-card {
-  background: #ffffff;
-  border: 1px solid #e5e9f2;
-  border-radius: 16px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 16px -8px rgba(15, 23, 42, 0.06);
+  background: linear-gradient(155deg, rgba(255, 253, 250, 0.84) 0%, rgba(245, 240, 233, 0.72) 100%);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  border-radius: 22px;
+  box-shadow:
+    0 12px 32px -16px rgba(29, 25, 20, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
 
-/* Subtle KPI card elevation matching reference Image 1 */
 .kpi-card {
-  background: #ffffff;
-  border: 1px solid #e5e9f2;
-  border-radius: 16px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 14px -8px rgba(15, 23, 42, 0.06);
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  background: linear-gradient(155deg, rgba(255, 253, 250, 0.82) 0%, rgba(243, 238, 230, 0.70) 100%);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  border-radius: 20px;
+  box-shadow:
+    0 10px 26px -14px rgba(29, 25, 20, 0.13),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
 }
 .kpi-card:hover {
   transform: translateY(-2px);
-  border-color: #d4dce8;
-  box-shadow: 0 12px 26px -12px rgba(15, 23, 42, 0.12);
+  border-color: rgba(125, 90, 59, 0.35);
+  box-shadow:
+    0 16px 34px -16px rgba(29, 25, 20, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
 }
 
-/* Floating quick-action dock from reference Image 1 */
-.action-dock {
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(14px);
-  border: 1px solid rgba(226, 232, 240, 0.95);
-  box-shadow: 0 14px 36px -12px rgba(20, 16, 34, 0.22), 0 2px 6px rgba(15, 23, 42, 0.05);
+/* Smooth page enter */
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.view-enter {
+  animation: fadeSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-dialog::backdrop {
-  background: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(3px);
-}
+/* Minimal luxury scrollbars */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(74, 65, 54, 0.22); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(74, 65, 54, 0.38); }

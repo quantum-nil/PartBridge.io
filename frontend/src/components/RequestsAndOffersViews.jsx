@@ -2,7 +2,14 @@ import React from 'react';
 import {
   ClipboardList, MessageSquare, CheckCircle2, XCircle, ArrowRight, Clock, MapPin
 } from 'lucide-react';
-import { api, formatINR, URGENCY_STYLES, formatDateShort } from '../lib/api';
+import { api, formatINR, formatDateShort } from '../lib/api';
+
+const URGENCY_LUXURY = {
+  production_stopped: { label: 'Production Stopped', cls: 'bg-[#7A2E2E]/10 text-[#6B2323] border-[#7A2E2E]/25' },
+  high: { label: 'High Priority', cls: 'bg-[#7D5A3B]/12 text-[#6B4A2E] border-[#7D5A3B]/30' },
+  medium: { label: 'Medium', cls: 'bg-[#1D1B18]/[0.06] text-[#3A352E] border-[#1D1B18]/12' },
+  low: { label: 'Low', cls: 'bg-white/60 text-[#6E6254] border-[#1D1B18]/10' },
+};
 
 export function RequestsView({ requests, onSelectRequest, onRefresh }) {
   async function updateStatus(id, status) {
@@ -11,44 +18,48 @@ export function RequestsView({ requests, onSelectRequest, onRefresh }) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <ClipboardList className="w-5 h-5 text-emerald-700" />
+    <div className="space-y-5">
+      <div className="surface-card p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-[#24211D] text-[#D8CBB8] flex items-center justify-center shrink-0">
+            <ClipboardList className="w-5 h-5" />
+          </div>
           <div>
-            <h3 className="text-sm font-bold text-slate-900">Buyer Request Queue</h3>
-            <p className="text-[11px] text-slate-500">Ordered by urgency (production-stopped first)</p>
+            <h3 className="text-[15px] font-bold text-[#1D1B18]">Buyer Request Queue</h3>
+            <p className="text-xs text-[#6E6254]">Ordered by operational urgency (production-stopped prioritized)</p>
           </div>
         </div>
-        <span className="text-xs font-bold text-slate-500">{requests.length} total requests</span>
+        <span className="text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#1D1B18]/[0.06] text-[#24211D] tabular-nums">
+          {requests.length} total requests
+        </span>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-3.5">
         {requests.map((r) => {
-          const u = URGENCY_STYLES[r.urgency] || URGENCY_STYLES.medium;
+          const u = URGENCY_LUXURY[r.urgency] || URGENCY_LUXURY.medium;
           return (
-            <div key={r.id} className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div key={r.id} className="kpi-card p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="space-y-1.5 min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${u.cls}`}>{u.label}</span>
-                  <span className="text-[10px] font-mono font-bold text-slate-500">{r.id}</span>
-                  <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">{r.status}</span>
+                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${u.cls}`}>{u.label}</span>
+                  <span className="text-[10px] font-mono font-bold text-[#6E6254]">{r.id}</span>
+                  <span className="text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full bg-[#1D1B18]/[0.06] text-[#2E2923]">{r.status}</span>
                 </div>
-                <h4 className="text-sm font-bold text-slate-900">{r.title}</h4>
-                <p className="text-xs text-slate-500 line-clamp-2">{r.free_text}</p>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500 pt-1">
-                  <span className="font-mono font-bold text-slate-700">MPN: {r.mpn || 'Unknown'}</span>
-                  <span>Qty: <strong>{r.quantity}</strong></span>
-                  <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3 text-emerald-600" /> {r.delivery_cluster}</span>
-                  <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" /> Needed: {formatDateShort(r.needed_by)}</span>
-                  <span className="text-violet-700 font-bold">{r.offer_count || 0} offer(s)</span>
+                <h4 className="text-[15px] font-bold text-[#1D1B18]">{r.title}</h4>
+                <p className="text-xs text-[#5C5347] line-clamp-2 leading-relaxed">{r.free_text}</p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#6E6254] pt-1">
+                  <span className="font-mono font-bold text-[#24211D]">MPN: {r.mpn || 'Unknown'}</span>
+                  <span>Qty: <strong className="text-[#1D1B18] tabular-nums">{r.quantity}</strong></span>
+                  <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3 text-[#7D5A3B]" /> {r.delivery_cluster}</span>
+                  <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3 text-[#7D5A3B]" /> Needed: {formatDateShort(r.needed_by)}</span>
+                  <span className="text-[#7D5A3B] font-bold">{r.offer_count || 0} offer(s)</span>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <select
                   value={r.status}
                   onChange={(e) => updateStatus(r.id, e.target.value)}
-                  className="text-xs font-bold border border-slate-200 rounded-xl px-2.5 py-2 bg-slate-50"
+                  className="text-xs font-bold border border-[#1D1B18]/15 rounded-full px-3.5 py-2 bg-white/75 text-[#24211D] focus:outline-none focus:border-[#7D5A3B] cursor-pointer"
                 >
                   <option value="open">Open</option>
                   <option value="matched">Matched</option>
@@ -59,9 +70,9 @@ export function RequestsView({ requests, onSelectRequest, onRefresh }) {
                 </select>
                 <button
                   onClick={() => onSelectRequest(r)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition"
+                  className="luxury-dark-glass inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold hover:scale-[1.02] transition cursor-pointer"
                 >
-                  Match Engine <ArrowRight className="w-3.5 h-3.5" />
+                  Match Engine <ArrowRight className="w-3.5 h-3.5 text-[#D8CBB8]" />
                 </button>
               </div>
             </div>
@@ -84,64 +95,70 @@ export function OffersView({ offers, role, onRefresh }) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <MessageSquare className="w-5 h-5 text-violet-600" />
+    <div className="space-y-5">
+      <div className="surface-card p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-[#24211D] text-[#D8CBB8] flex items-center justify-center shrink-0">
+            <MessageSquare className="w-5 h-5" />
+          </div>
           <div>
-            <h3 className="text-sm font-bold text-slate-900">Enquiries & Supplier Quotes</h3>
-            <p className="text-[11px] text-slate-500">End-to-end offer lifecycle from enquiry to dispatch completion</p>
+            <h3 className="text-[15px] font-bold text-[#1D1B18]">Enquiries & Supplier Quotes</h3>
+            <p className="text-xs text-[#6E6254]">End-to-end offer lifecycle from enquiry to dispatch completion</p>
           </div>
         </div>
-        <span className="text-xs font-bold text-slate-500">{offers.length} records</span>
+        <span className="text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#1D1B18]/[0.06] text-[#24211D] tabular-nums">
+          {offers.length} records
+        </span>
       </div>
 
-      <div className="grid grid-cols-1 gap-3">
+      <div className="grid grid-cols-1 gap-3.5">
         {offers.map((o) => (
-          <div key={o.id} className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="space-y-1">
+          <div key={o.id} className="kpi-card p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[10px] font-mono font-bold text-slate-400">{o.id}</span>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
+                <span className="text-[10px] font-mono font-bold text-[#6E6254]">{o.id}</span>
+                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
                   o.status === 'accepted' || o.status === 'completed'
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    ? 'bg-[#24211D] text-[#F6F3EE] border-[#24211D]'
                     : o.status === 'rejected'
-                    ? 'bg-rose-50 text-rose-700 border-rose-200'
+                    ? 'bg-[#7A2E2E]/10 text-[#6B2323] border-[#7A2E2E]/25'
                     : o.status === 'quoted'
-                    ? 'bg-sky-50 text-sky-700 border-sky-200'
-                    : 'bg-amber-50 text-amber-700 border-amber-200'
+                    ? 'bg-[#7D5A3B]/15 text-[#5E4126] border-[#7D5A3B]/30'
+                    : 'bg-white/75 text-[#3A352E] border-[#1D1B18]/15'
                 }`}>
                   {o.status.replace('_', ' ')}
                 </span>
               </div>
-              <div className="text-sm font-bold text-slate-900">{o.canonical_name} <span className="font-mono text-xs text-slate-500">({o.mpn})</span></div>
-              <div className="text-xs text-slate-500">
-                Request: <strong>{o.request_title}</strong> • Supplier: <strong>{o.supplier_name}</strong> ({o.cluster})
+              <div className="text-[15px] font-bold text-[#1D1B18]">
+                {o.canonical_name} <span className="font-mono text-xs text-[#6E6254]">({o.mpn})</span>
               </div>
-              <div className="text-xs text-slate-700 pt-1">
+              <div className="text-xs text-[#5C5347]">
+                Request: <strong className="text-[#1D1B18]">{o.request_title}</strong> • Supplier: <strong className="text-[#1D1B18]">{o.supplier_name}</strong> ({o.cluster})
+              </div>
+              <div className="text-xs text-[#3D372F] pt-0.5 tabular-nums">
                 Qty: <strong>{o.quantity_offered}</strong> • Quote: <strong>{formatINR(o.price_optional)}/unit</strong> • Lead time: <strong>{o.lead_time_hours}h</strong>
               </div>
-              {o.message && <div className="text-[11px] text-slate-500 italic">"{o.message}"</div>}
+              {o.message && <div className="text-[11px] text-[#6E6254] italic">"{o.message}"</div>}
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               {o.status === 'enquiry_sent' && (
                 <>
-                  <button onClick={() => handleAction(o.id, 'quoted')} className="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">
+                  <button onClick={() => handleAction(o.id, 'quoted')} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#24211D] hover:bg-[#7D5A3B] text-[#F6F3EE] text-xs font-bold transition cursor-pointer">
                     <CheckCircle2 className="w-3.5 h-3.5" /> Confirm & Quote
                   </button>
-                  <button onClick={() => handleAction(o.id, 'rejected')} className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-bold">
+                  <button onClick={() => handleAction(o.id, 'rejected')} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#7A2E2E]/30 text-[#6B2323] hover:bg-[#7A2E2E]/10 text-xs font-bold transition cursor-pointer">
                     <XCircle className="w-3.5 h-3.5" /> Reject
                   </button>
                 </>
               )}
               {o.status === 'quoted' && (
-                <button onClick={() => handleAction(o.id, 'accepted')} className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">
+                <button onClick={() => handleAction(o.id, 'accepted')} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#24211D] hover:bg-[#7D5A3B] text-[#F6F3EE] text-xs font-bold transition cursor-pointer">
                   <CheckCircle2 className="w-3.5 h-3.5" /> Accept Offer
                 </button>
               )}
               {o.status === 'accepted' && (
-                <button onClick={() => handleAction(o.id, 'completed')} className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold">
+                <button onClick={() => handleAction(o.id, 'completed')} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#7D5A3B] hover:bg-[#24211D] text-[#F6F3EE] text-xs font-bold transition cursor-pointer">
                   Mark Fulfilled
                 </button>
               )}
