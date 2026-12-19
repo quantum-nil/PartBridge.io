@@ -65,9 +65,9 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
         )}
       </section>
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-stretch">
         {/* Organisation Verification */}
-        <section className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+        <section className="surface-card p-5 space-y-3 flex flex-col">
           <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <Building2 className="w-4 h-4 text-violet-600" /> Organisation KYB Verification
           </h3>
@@ -100,7 +100,7 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
         </section>
 
         {/* Audit Events Log */}
-        <section className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+        <section className="surface-card p-5 space-y-3 flex flex-col">
           <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <FileText className="w-4 h-4 text-sky-600" /> Immutable Audit Trail
           </h3>

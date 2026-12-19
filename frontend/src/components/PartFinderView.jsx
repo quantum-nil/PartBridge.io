@@ -147,11 +147,14 @@ export default function PartFinderView({ onRequestCreatedAndMatch }) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 items-stretch">
         {/* Left: Request Form */}
-        <form onSubmit={handleSubmit} className="lg:col-span-3 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <form onSubmit={handleSubmit} className="lg:col-span-3 surface-card p-5 space-y-4 flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900">1. Natural-Language Request & Specs</h3>
+            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <span className="w-5 h-5 rounded-full bg-violet-600 text-white text-[10px] font-bold flex items-center justify-center">1</span>
+              Natural-Language Request & Specs
+            </h3>
             <button
               type="button"
               onClick={handleVoice}
@@ -293,9 +296,12 @@ export default function PartFinderView({ onRequestCreatedAndMatch }) {
         </form>
 
         {/* Right: AI Extraction Preview Panel */}
-        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <div className="lg:col-span-2 surface-card p-5 space-y-4 flex flex-col">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900">2. Structured Extraction Preview</h3>
+            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <span className="w-5 h-5 rounded-full bg-emerald-700 text-white text-[10px] font-bold flex items-center justify-center">2</span>
+              Structured Extraction Preview
+            </h3>
             {parsed && (
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                 {Math.round(parsed.overall_confidence * 100)}% conf

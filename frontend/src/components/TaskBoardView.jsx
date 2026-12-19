@@ -96,10 +96,39 @@ export default function TaskBoardView({ tasks, onRefresh }) {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   }
 
+  const openCount = (tasks || []).filter((t) => t.status !== 'done').length;
+  const critCount = (tasks || []).filter((t) => t.priority === 'critical' && t.status !== 'done').length;
+  const blockedCount = (tasks || []).filter((t) => t.status === 'blocked').length;
+  const doneCountAll = (tasks || []).filter((t) => t.status === 'done').length;
+
   return (
     <div className="space-y-5">
+      {/* Task KPI Summary Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="kpi-card border-t-[3px] border-t-sky-500 px-4 py-3.5">
+          <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Open Tasks</div>
+          <div className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">{openCount}</div>
+          <div className="text-[11px] text-slate-500">Across {COLUMNS.length - 1} active stages</div>
+        </div>
+        <div className="kpi-card border-t-[3px] border-t-rose-500 px-4 py-3.5">
+          <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Critical Priority</div>
+          <div className="text-2xl font-bold text-rose-600 mt-1 tabular-nums">{critCount}</div>
+          <div className="text-[11px] text-slate-500">Immediate SLA attention</div>
+        </div>
+        <div className="kpi-card border-t-[3px] border-t-amber-500 px-4 py-3.5">
+          <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Blocked Items</div>
+          <div className="text-2xl font-bold text-amber-700 mt-1 tabular-nums">{blockedCount}</div>
+          <div className="text-[11px] text-slate-500">Waiting on stock/approval</div>
+        </div>
+        <div className="kpi-card border-t-[3px] border-t-emerald-500 px-4 py-3.5">
+          <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Completed</div>
+          <div className="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">{doneCountAll}</div>
+          <div className="text-[11px] text-slate-500">Logged to audit trail</div>
+        </div>
+      </div>
+
       {/* Header Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="surface-card p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5 flex-1">
           <div className="relative flex-1 min-w-[200px] max-w-xs">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />

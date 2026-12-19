@@ -81,10 +81,39 @@ export default function InventoryView({ inventory, globalSearch, onRefresh }) {
     URL.revokeObjectURL(url);
   }
 
+  const totalUnits = useMemo(() => (inventory || []).reduce((acc, i) => acc + (Number(i.quantity) || 0), 0), [inventory]);
+  const freshCount = useMemo(() => (inventory || []).filter((i) => i.freshness_status === 'fresh' || i.freshness_status === 'recent').length, [inventory]);
+  const staleCount = useMemo(() => (inventory || []).filter((i) => i.freshness_status === 'stale').length, [inventory]);
+  const outCount = useMemo(() => (inventory || []).filter((i) => i.quantity === 0 || i.status === 'sold_out').length, [inventory]);
+
   return (
     <div className="space-y-5">
+      {/* Inventory Summary Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="kpi-card border-t-[3px] border-t-violet-500 px-4 py-3.5">
+          <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Catalogued SKUs</div>
+          <div className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">{(inventory || []).length}</div>
+          <div className="text-[11px] text-slate-500">{categories.length} industrial categories</div>
+        </div>
+        <div className="kpi-card border-t-[3px] border-t-emerald-500 px-4 py-3.5">
+          <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Available Units</div>
+          <div className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">{totalUnits}</div>
+          <div className="text-[11px] text-emerald-700 font-bold">{freshCount} fresh/recent listings</div>
+        </div>
+        <div className="kpi-card border-t-[3px] border-t-amber-500 px-4 py-3.5">
+          <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Stale Listings</div>
+          <div className="text-2xl font-bold text-amber-700 mt-1 tabular-nums">{staleCount}</div>
+          <div className="text-[11px] text-slate-500">Older than 14 days</div>
+        </div>
+        <div className="kpi-card border-t-[3px] border-t-rose-500 px-4 py-3.5">
+          <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Zero Stock</div>
+          <div className="text-2xl font-bold text-rose-600 mt-1 tabular-nums">{outCount}</div>
+          <div className="text-[11px] text-slate-500">Auto-excluded from matching</div>
+        </div>
+      </div>
+
       {/* Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="surface-card p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5 flex-1">
           <div className="relative flex-1 min-w-[200px] max-w-xs">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
