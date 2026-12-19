@@ -296,7 +296,7 @@ async function getClipPipeline(onProgress) {
   return clipPipelinePromise;
 }
 
-async function runOCR(imageUrl, onProgress) {
+export async function runOCR(imageUrl, onProgress) {
   try {
     onProgress?.({ stage: 'ocr', pct: 78, text: 'Reading stamped MPN markings with Tesseract OCR...' });
     const { createWorker } = await import(
