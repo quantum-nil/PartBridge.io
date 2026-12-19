@@ -12,6 +12,9 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
 
   const [attachments, setAttachments] = useState([]);
   const [aiLogs, setAiLogs] = useState([]);
+  const [editingLogId, setEditingLogId] = useState(null);
+  const [correctionText, setCorrectionText] = useState('');
+  const [correctionMsg, setCorrectionMsg] = useState('');
   const [billing, setBilling] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [forecast, setForecast] = useState([]);
@@ -60,6 +63,15 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
   async function handleWebhookTest() {
     await api.testWebhook({ channel: 'email+webhook', target: 'ops@partbridge.demo', message: 'Production-stopped SLA check triggered.' });
     setNotifications(await api.getNotifications('all'));
+  }
+
+  async function handleSaveCorrection(logId) {
+    if (!correctionText.trim()) return;
+    await api.saveAICorrection(logId, { note: correctionText.trim() });
+    setEditingLogId(null);
+    setCorrectionText('');
+    setCorrectionMsg(`Saved human correction for log #${logId}.`);
+    setAiLogs(await api.getAILogs(30));
   }
 
   return (
@@ -201,19 +213,45 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
         <section className="surface-card p-6 space-y-4">
           <div>
             <h3 className="text-base font-bold text-[#1D1B18]">AI Extraction Audit Logs (Section 5.6)</h3>
-            <p className="text-xs text-[#6E6254]">Tracks model version, engine fallback state, sanitized inputs & extracted structured JSON.</p>
+            <p className="text-xs text-[#6E6254]">Tracks model version, engine fallback state, sanitized inputs & human corrections.</p>
           </div>
+          {correctionMsg && <div className="text-xs font-bold text-[#7D5A3B]">{correctionMsg}</div>}
           <div className="space-y-2.5 max-h-[440px] overflow-y-auto">
             {aiLogs.length === 0 ? (
               <div className="text-xs text-[#6E6254] py-8 text-center">Run "Extract Structured Fields" in AI Part Finder to record model logs here.</div>
             ) : aiLogs.map((l) => (
-              <div key={l.id} className="p-3.5 rounded-2xl bg-white/75 border border-white text-xs space-y-1">
+              <div key={l.id} className="p-3.5 rounded-2xl bg-white/75 border border-white text-xs space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono font-bold text-[#7D5A3B]">{l.model_version} ({l.engine})</span>
-                  <span className="text-[10px] text-[#6E6254]">{formatDateShort(l.created_at)}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] text-[#6E6254]">{formatDateShort(l.created_at)}</span>
+                    <button
+                      onClick={() => { setEditingLogId(l.id); setCorrectionText(l.user_correction?.note || ''); }}
+                      className="px-2.5 py-0.5 rounded-full bg-[#1D1B18]/[0.06] hover:bg-[#24211D] hover:text-white text-[10px] font-bold transition cursor-pointer"
+                    >
+                      {l.user_correction?.note ? 'Edit Correction' : 'Add Correction'}
+                    </button>
+                  </div>
                 </div>
                 <div className="text-[#1D1B18] truncate">{l.raw_input}</div>
                 <div className="text-[10px] font-mono text-[#5C5347] truncate">{JSON.stringify(l.output)}</div>
+                {l.user_correction?.note && editingLogId !== l.id && (
+                  <div className="text-[11px] px-2.5 py-1.5 rounded-xl bg-[#7D5A3B]/10 border border-[#7D5A3B]/25 text-[#5E4126]">
+                    <strong>Human Correction:</strong> {l.user_correction.note}
+                  </div>
+                )}
+                {editingLogId === l.id && (
+                  <div className="flex gap-2 pt-1">
+                    <input
+                      value={correctionText}
+                      onChange={(e) => setCorrectionText(e.target.value)}
+                      placeholder="e.g., MPN should be 6205-2RS (rubber sealed), not ZZ"
+                      className="flex-1 rounded-full border border-[#1D1B18]/15 bg-white px-3 py-1.5 text-[11px]"
+                    />
+                    <button onClick={() => handleSaveCorrection(l.id)} className="px-3.5 py-1.5 rounded-full bg-[#24211D] text-white text-[11px] font-bold cursor-pointer">Save</button>
+                    <button onClick={() => setEditingLogId(null)} className="px-2.5 py-1.5 rounded-full border border-[#1D1B18]/15 text-[11px] cursor-pointer">Cancel</button>
+                  </div>
+                )}
               </div>
             ))}
           </div>
