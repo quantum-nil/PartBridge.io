@@ -64,6 +64,8 @@ export const api = {
     request(`/inventory/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   confirmInventory: (id) =>
     request(`/inventory/${id}/confirm`, { method: 'POST' }),
+  confirmAllStale: (maxAgeDays = 14) =>
+    request(`/inventory/confirm-stale?max_age_days=${maxAgeDays}`, { method: 'POST' }),
   importInventoryCSV: (csv_text, supplier_org_id = 'org-sup-1') =>
     request('/inventory/csv', {
       method: 'POST',

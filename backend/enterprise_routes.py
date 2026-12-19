@@ -552,6 +552,35 @@ def export_tasks_csv():
     )
 
 
+@router.post("/api/inventory/confirm-stale")
+def confirm_all_stale_inventory(max_age_days: float = Query(default=14.0, ge=0)):
+    """Bulk-confirm all inventory listings older than `max_age_days` in one audited action."""
+    now_dt = datetime.now(timezone.utc)
+    now_iso = now_dt.isoformat()
+    confirmed_ids: list[str] = []
+    with db_session() as conn:
+        rows = conn.execute("SELECT id, confirmed_at FROM inventory_listings WHERE status != 'sold_out'").fetchall()
+        for r in rows:
+            try:
+                cdt = datetime.fromisoformat(r["confirmed_at"].replace("Z", "+00:00"))
+                if cdt.tzinfo is None:
+                    cdt = cdt.replace(tzinfo=timezone.utc)
+                age_days = (now_dt - cdt).total_seconds() / 86400.0
+            except Exception:
+                age_days = 999.0
+            if age_days > max_age_days:
+                conn.execute(
+                    "UPDATE inventory_listings SET confirmed_at = ?, updated_at = ? WHERE id = ?",
+                    (now_iso, now_iso, r["id"]),
+                )
+                confirmed_ids.append(r["id"])
+        log_audit(conn, "usr-sup-1", "supplier", "inventory_listing", "bulk_stale", "stale_stock_bulk_confirmed", {
+            "count": len(confirmed_ids),
+            "max_age_days": max_age_days,
+        })
+    return {"confirmed_count": len(confirmed_ids), "confirmed_ids": confirmed_ids}
+
+
 @router.get("/api/inventory/export.csv")
 def export_inventory_csv():
     from main import _load_enriched_listings

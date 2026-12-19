@@ -42,6 +42,11 @@ export default function InventoryView({ inventory, globalSearch, onRefresh }) {
     onRefresh();
   }
 
+  async function handleConfirmAllStale() {
+    await api.confirmAllStale(14);
+    onRefresh();
+  }
+
   async function handleQtyDelta(item, delta) {
     const next = Math.max(0, item.quantity + delta);
     await api.updateInventory(item.id, { quantity: next });
@@ -130,6 +135,15 @@ export default function InventoryView({ inventory, globalSearch, onRefresh }) {
           </select>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {staleCount > 0 && (
+            <button
+              onClick={handleConfirmAllStale}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#7D5A3B] hover:bg-[#24211D] text-[#F6F3EE] text-xs font-bold transition cursor-pointer"
+              title="Re-confirm all listings older than 14 days"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" /> Confirm Stale ({staleCount})
+            </button>
+          )}
           <a
             href={api.inventoryExportUrl()}
             download
