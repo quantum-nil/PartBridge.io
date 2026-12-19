@@ -169,6 +169,7 @@ export const api = {
   inventoryExportUrl: () => `${API_BASE}/inventory/export.csv`,
   auditExportUrl: () => `${API_BASE}/admin/audit/export.csv`,
   requestsExportUrl: () => `${API_BASE}/requests/export.csv`,
+  offersExportUrl: () => `${API_BASE}/offers/export.csv`,
 
   // Notifications, Billing & Forecast
   getNotifications: (role = 'all') => request(`/notifications?role=${role}`),

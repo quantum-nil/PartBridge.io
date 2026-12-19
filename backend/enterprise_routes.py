@@ -658,6 +658,33 @@ def export_requests_csv():
     )
 
 
+@router.get("/api/offers/export.csv")
+def export_offers_csv():
+    with db_session() as conn:
+        rows = conn.execute(
+            """SELECT off.id, off.request_id, r.title AS request_title, p.mpn, p.canonical_name,
+                      so.legal_name AS supplier_name, off.quantity_offered, off.price_optional,
+                      off.currency, off.lead_time_hours, off.status, off.updated_at
+               FROM offers off
+               JOIN requests r ON off.request_id = r.id
+               JOIN organisations so ON off.supplier_org_id = so.id
+               JOIN inventory_listings l ON off.listing_id = l.id
+               JOIN parts p ON l.part_id = p.id
+               ORDER BY off.updated_at DESC"""
+        ).fetchall()
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["id", "request_id", "request_title", "mpn", "canonical_name", "supplier_name", "quantity_offered", "price_optional", "currency", "lead_time_hours", "status", "updated_at"])
+    for r in rows:
+        writer.writerow([r[k] for k in ("id", "request_id", "request_title", "mpn", "canonical_name", "supplier_name", "quantity_offered", "price_optional", "currency", "lead_time_hours", "status", "updated_at")])
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=partbridge-offers.csv"},
+    )
+
+
 @router.get("/api/tasks/recurring")
 def list_recurring_templates():
     with db_session() as conn:

@@ -148,10 +148,16 @@ export function RequestsView({ requests, onSelectRequest, onRefresh }) {
 
 export function OffersView({ offers, role, onRefresh }) {
   const [shipments, setShipments] = React.useState([]);
+  const [statusFilter, setStatusFilter] = React.useState('');
 
   React.useEffect(() => {
     api.getShipments().then(setShipments).catch(() => {});
   }, [offers]);
+
+  const filteredOffers = React.useMemo(() => {
+    if (!statusFilter) return offers || [];
+    return (offers || []).filter((o) => o.status === statusFilter);
+  }, [offers, statusFilter]);
 
   async function handleAction(id, status) {
     await api.updateOffer(id, {
@@ -187,13 +193,34 @@ export function OffersView({ offers, role, onRefresh }) {
             <p className="text-xs text-[#6E6254]">End-to-end offer lifecycle from enquiry to dispatch completion</p>
           </div>
         </div>
-        <span className="text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#1D1B18]/[0.06] text-[#24211D] tabular-nums">
-          {offers.length} records
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3 py-1.5 rounded-full border border-[#1D1B18]/15 bg-white/75 text-[11px] font-bold text-[#24211D]"
+          >
+            <option value="">All Stages</option>
+            <option value="enquiry_sent">Enquiry Sent</option>
+            <option value="quoted">Quoted</option>
+            <option value="accepted">Accepted</option>
+            <option value="completed">Completed</option>
+            <option value="rejected">Rejected</option>
+          </select>
+          <a
+            href={api.offersExportUrl()}
+            download
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#1D1B18]/15 bg-white/75 hover:bg-white text-[11px] font-bold text-[#24211D]"
+          >
+            <Download className="w-3.5 h-3.5 text-[#7D5A3B]" /> Export CSV
+          </a>
+          <span className="text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#1D1B18]/[0.06] text-[#24211D] tabular-nums">
+            {filteredOffers.length} / {offers.length}
+          </span>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3.5">
-        {offers.map((o) => (
+        {filteredOffers.map((o) => (
           <div key={o.id} className="kpi-card p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
