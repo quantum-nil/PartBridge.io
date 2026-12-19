@@ -73,7 +73,18 @@ async def rate_limit_middleware(request: Request, call_next):
         return JSONResponse(status_code=429, content={"detail": "Rate limit exceeded. Try again shortly."})
     bucket.append(now)
     _rate_buckets[client_ip] = bucket
-    return await call_next(request)
+
+    req_id = request.headers.get("x-request-id") or f"pb-{uuid.uuid4().hex[:10]}"
+    t0 = time.perf_counter()
+    response = await call_next(request)
+    elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+
+    response.headers["X-Request-ID"] = req_id
+    response.headers["X-Response-Time-Ms"] = str(elapsed_ms)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
 
 
 app.include_router(enterprise_router)
