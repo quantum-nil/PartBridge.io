@@ -164,6 +164,7 @@ export const api = {
   addTaskComment: (id, payload) =>
     request(`/tasks/${id}/comments`, { method: 'POST', body: JSON.stringify(payload) }),
   tasksExportUrl: () => `${API_BASE}/tasks/export.csv`,
+  inventoryExportUrl: () => `${API_BASE}/inventory/export.csv`,
 
   // Notifications, Billing & Forecast
   getNotifications: (role = 'all') => request(`/notifications?role=${role}`),

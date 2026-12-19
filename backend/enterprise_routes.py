@@ -552,6 +552,41 @@ def export_tasks_csv():
     )
 
 
+@router.get("/api/inventory/export.csv")
+def export_inventory_csv():
+    from main import _load_enriched_listings
+
+    with db_session() as conn:
+        items = _load_enriched_listings(conn, include_sold=True)
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["id", "mpn", "canonical_name", "category", "manufacturer", "supplier_name", "cluster", "quantity", "unit_price", "condition", "status", "bin_location", "freshness_status", "is_private", "confirmed_at"])
+    for it in items:
+        writer.writerow([
+            it.get("id", ""),
+            it.get("mpn", ""),
+            it.get("canonical_name", ""),
+            it.get("category", ""),
+            it.get("manufacturer", ""),
+            it.get("supplier_name", ""),
+            it.get("cluster", ""),
+            it.get("quantity", 0),
+            it.get("unit_price", ""),
+            it.get("condition", ""),
+            it.get("status", ""),
+            it.get("bin_location", ""),
+            it.get("freshness_status", ""),
+            bool(it.get("is_private", False)),
+            it.get("confirmed_at", ""),
+        ])
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=partbridge-inventory.csv"},
+    )
+
+
 @router.get("/api/tasks/recurring")
 def list_recurring_templates():
     with db_session() as conn:

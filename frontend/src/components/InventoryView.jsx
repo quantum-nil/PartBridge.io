@@ -130,6 +130,13 @@ export default function InventoryView({ inventory, globalSearch, onRefresh }) {
           </select>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={api.inventoryExportUrl()}
+            download
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#1D1B18]/15 bg-white/75 hover:bg-white text-[#24211D] text-xs font-bold"
+          >
+            <Download className="w-4 h-4 text-[#7D5A3B]" /> Export CSV
+          </a>
           <button onClick={() => { setShowCSV(true); setCsvResult(null); }} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#1D1B18]/15 bg-white/75 hover:bg-white text-[#24211D] text-xs font-bold cursor-pointer">
             <UploadCloud className="w-4 h-4 text-[#7D5A3B]" /> Bulk CSV Import
           </button>
