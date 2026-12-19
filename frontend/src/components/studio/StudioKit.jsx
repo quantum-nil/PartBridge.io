@@ -4,6 +4,9 @@ export const money = value => Number.isFinite(Number(value)) && value !== null &
 export const numeric = v => v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v);
 export const uid = () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 export const today = () => new Date().toISOString().slice(0,10);
+export function readRecords(key) {
+  try {const value=JSON.parse(localStorage.getItem('partbridge_studio_v1_'+key));return Array.isArray(value)?value:[];} catch {return [];}
+}
 export function useRecords(key, initial=[]) {
   const storageKey = 'partbridge_studio_v1_'+key;
   const [records,setRecords] = useState(()=>{
