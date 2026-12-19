@@ -239,3 +239,23 @@ button, input, select, textarea {
   .luxury-shell main input, .luxury-shell main textarea { max-width: 100%; }
   .luxury-shell main .studio-grid { grid-template-columns: 1fr; }
 }
+
+html[data-workspace-theme="dark"] .luxury-backdrop {
+  color-scheme: dark; background: #211d19; color: #f3e8da;
+}
+html[data-workspace-theme="dark"] .luxury-backdrop .luxury-shell {
+  background: #28231e; color: #f3e8da;
+}
+html[data-workspace-theme="dark"] .luxury-backdrop .luxury-shell > .absolute.inset-0 {
+  opacity: 0 !important;
+}
+html[data-workspace-theme="dark"] .luxury-backdrop :is(.surface-card,.kpi-card,.luxury-glass-strong,.luxury-nav-pill,.luxury-rail,.studio-heading,.studio-content,.studio-nav,.studio-panel) {
+  background: #322b24 !important; color: #f3e8da !important; border-color: #625446 !important;
+}
+html[data-workspace-theme="dark"] .luxury-backdrop :is(.surface-card,.kpi-card,.luxury-glass-strong,.studio,.luxury-shell header) :is(h1,h2,h3,h4,p,small,label,td,th) { color: #f3e8da; }
+html[data-workspace-theme="dark"] .luxury-backdrop :is(.surface-card,.kpi-card,.luxury-glass-strong,.studio,.luxury-shell header) [class*="text-[#1D1B18]"],
+html[data-workspace-theme="dark"] .luxury-backdrop :is(.surface-card,.kpi-card,.luxury-glass-strong,.studio,.luxury-shell header) [class*="text-[#6E6254]"],
+html[data-workspace-theme="dark"] .luxury-backdrop :is(.surface-card,.kpi-card,.studio) [class*="text-slate-"] { color: #e1d2c0 !important; }
+html[data-workspace-theme="dark"] .luxury-backdrop :is(input,select,textarea) { background: #29231e !important; color: #f3e8da !important; border-color: #625446 !important; }
+html[data-workspace-theme="dark"] .studio :is(.studio-empty,.studio-notice) { background:#44382c; color:#f3e8da; }
+html[data-workspace-theme="dark"] .studio p { color:#e1d2c0; }
