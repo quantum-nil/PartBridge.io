@@ -108,6 +108,37 @@ def test_env_readiness_and_adapters():
     assert not verify_stripe_signature(body, f"t={ts},v1=bad", secret)
 
 
+def test_rbac_enforcement_toggle():
+    import os
+    from fastapi import HTTPException
+    from auth import enforce_roles_if_enabled
+
+    prev = os.environ.get("PARTBRIDGE_ENFORCE_AUTH")
+    try:
+        os.environ["PARTBRIDGE_ENFORCE_AUTH"] = "false"
+        enforce_roles_if_enabled(None, ("admin",))  # Allowed in demo mode
+
+        os.environ["PARTBRIDGE_ENFORCE_AUTH"] = "true"
+        try:
+            enforce_roles_if_enabled(None, ("admin",))
+            raise AssertionError("Expected 401 when auth enforced and user is None")
+        except HTTPException as exc:
+            assert exc.status_code == 401
+
+        try:
+            enforce_roles_if_enabled({"role": "buyer"}, ("admin",))
+            raise AssertionError("Expected 403 when role is not allowed")
+        except HTTPException as exc:
+            assert exc.status_code == 403
+
+        enforce_roles_if_enabled({"role": "admin"}, ("admin",))  # Allowed
+    finally:
+        if prev is None:
+            os.environ.pop("PARTBRIDGE_ENFORCE_AUTH", None)
+        else:
+            os.environ["PARTBRIDGE_ENFORCE_AUTH"] = prev
+
+
 if __name__ == "__main__":
     setup_module()
     for name, fn in list(globals().items()):

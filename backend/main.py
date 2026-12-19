@@ -17,13 +17,14 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 import config  # noqa: F401 - loads local .env before other modules read os.environ
 from ai_services import extract_with_llm_or_fallback
+from auth import enforce_roles_if_enabled, get_optional_user
 from database import db_session, init_db, log_audit, utc_now_iso
 from enterprise_routes import router as enterprise_router
 from matching import parse_free_text_request, run_matching_engine
@@ -351,7 +352,12 @@ def create_supplier(payload: SupplierCreate):
 
 
 @app.patch("/api/organisations/{org_id}/verify")
-def verify_organisation(org_id: str, payload: OrgVerifyPatch):
+def verify_organisation(
+    org_id: str,
+    payload: OrgVerifyPatch,
+    user: dict[str, Any] | None = Depends(get_optional_user),
+):
+    enforce_roles_if_enabled(user, ("admin",))
     if payload.verification_status not in ("verified", "pending", "flagged", "suspended"):
         raise HTTPException(status_code=400, detail="Invalid verification status")
     with db_session() as conn:

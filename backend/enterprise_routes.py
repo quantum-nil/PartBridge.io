@@ -30,6 +30,7 @@ from pydantic import BaseModel, Field
 from ai_services import parse_ocr_catalogue_text, suggest_candidates_from_image_meta
 from auth import (
     create_access_token,
+    enforce_roles_if_enabled,
     get_optional_user,
     hash_password,
     require_user,
@@ -508,7 +509,8 @@ def task_workload():
 
 
 @router.post("/api/tasks/escalate")
-def escalate_overdue_tasks():
+def escalate_overdue_tasks(user: dict[str, Any] | None = Depends(get_optional_user)):
+    enforce_roles_if_enabled(user, ("admin", "buyer"))
     now_dt = datetime.now(timezone.utc)
     now_iso = now_dt.isoformat()
     escalated: list[str] = []
@@ -723,7 +725,11 @@ def get_billing_overview():
 
 
 @router.post("/api/billing/upgrade")
-def upgrade_subscription(payload: BillingUpgradePayload):
+def upgrade_subscription(
+    payload: BillingUpgradePayload,
+    user: dict[str, Any] | None = Depends(get_optional_user),
+):
+    enforce_roles_if_enabled(user, ("admin",))
     if payload.plan_tier not in PLAN_CATALOG:
         raise HTTPException(status_code=400, detail="Unknown plan tier")
     plan = PLAN_CATALOG[payload.plan_tier]
@@ -739,7 +745,11 @@ def upgrade_subscription(payload: BillingUpgradePayload):
 
 
 @router.post("/api/billing/checkout")
-def billing_checkout(payload: BillingUpgradePayload):
+def billing_checkout(
+    payload: BillingUpgradePayload,
+    user: dict[str, Any] | None = Depends(get_optional_user),
+):
+    enforce_roles_if_enabled(user, ("admin", "buyer", "supplier"))
     if payload.plan_tier not in PLAN_CATALOG:
         raise HTTPException(status_code=400, detail="Unknown plan tier")
     plan = PLAN_CATALOG[payload.plan_tier]
