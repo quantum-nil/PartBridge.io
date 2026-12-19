@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Panel, Field, Action, Empty, Notice, DataTable, PartSelect, money, numeric, uid, today, useRecords, downloadFile, csvCell, attributesOf, compareParts } from '../StudioKit';
 import { api } from '../../../lib/api';
+import { openRequestDraft } from '../../../lib/requestDraft';
 export const number=9;
 export const title="AI Procurement Assistant";
 export const group="AI";
@@ -13,7 +14,7 @@ export default function Feature({inventory=[],requests=[],offers=[],tasks=[],nav
  const matches=result?inventory.map(p=>({p,score:words.filter(w=>(p.mpn+' '+p.canonical_name+' '+p.category).toLowerCase().includes(w)).length})).filter(x=>x.score).sort((a,b)=>b.score-a.score).slice(0,8):[];
  return <><form onSubmit={run}><Field label="Describe the needed part"><textarea required rows="4" value={text} onChange={e=>setText(e.target.value)} placeholder="Need 4 SKF 6205-2RS bearings…"/></Field><button className="studio-action" disabled={busy}>{busy?'Extracting…':'Extract and search'}</button></form>
  {error&&<Notice>{error}</Notice>}{result&&<><Panel title="Extracted fields"><DataTable headers={['Field','Value','Source']} rows={Object.entries(fields).map(([k,v])=>[k,String(v?.value??v),v?.source||''])}/></Panel>
- <DataTable headers={['MPN','Supplier','Stock']} rows={matches.map(({p})=>[p.mpn,p.supplier_name,p.quantity])}/><Action onClick={()=>navigate('finder')}>Open request form</Action></>}
+ <DataTable headers={['MPN','Supplier','Stock']} rows={matches.map(({p})=>[p.mpn,p.supplier_name,p.quantity])}/><Action onClick={()=>openRequestDraft({text,mpn:fields.mpn,quantity:fields.quantity,urgency:fields.urgency},navigate)}>Open prefilled request</Action></>}
  <p>Review extracted fields before submitting a request.</p></>
 
 }

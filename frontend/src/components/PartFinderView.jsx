@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Sparkles, Mic, MicOff, AlertTriangle, Info, ArrowRight,
   ShieldAlert, Cpu, Loader2, Camera, FileSpreadsheet, UploadCloud, CheckCircle2
 } from 'lucide-react';
 import { api } from '../lib/api';
+import { readRequestDraft, clearRequestDraft } from '../lib/requestDraft';
 
 const PRESETS = [
   'Conveyor Line 2 stopped. Need 4 pcs SKF 6205-2RS deep groove ball bearing 25x52x15 mm urgently today.',
@@ -21,13 +22,16 @@ const CLUSTERS = ['MIDC Hingna', 'MIDC Butibori', 'Wadi Estate', 'Kalmeshwar MID
 export default function PartFinderView({ existingRequests = [], onRequestCreatedAndMatch }) {
   const [mode, setMode] = useState('text'); // text | image | ocr
 
+  const [draft] = useState(readRequestDraft);
+  useEffect(()=>{clearRequestDraft();},[]);
+
   // Natural Language State
   const [title, setTitle] = useState('');
-  const [freeText, setFreeText] = useState(PRESETS[0]);
-  const [mpn, setMpn] = useState('');
+  const [freeText, setFreeText] = useState(draft?.text || PRESETS[0]);
+  const [mpn, setMpn] = useState(draft?.mpn || '');
   const [category, setCategory] = useState('');
-  const [quantity, setQuantity] = useState(4);
-  const [urgency, setUrgency] = useState('production_stopped');
+  const [quantity, setQuantity] = useState(draft?.quantity || 4);
+  const [urgency, setUrgency] = useState(draft?.urgency || 'production_stopped');
   const [conditionPref, setConditionPref] = useState('any');
   const [cluster, setCluster] = useState('MIDC Hingna');
   const [boreMm, setBoreMm] = useState('');

@@ -302,11 +302,7 @@ export default function App() {
         {activeTab === 'inventory' && (
           <InventoryView
             inventory={inventory}
-            inventory={inventory}
-        requests={requests}
-        tasks={tasks}
-        onSelectRequest={handleSelectRequestAndMatch}
-        globalSearch={globalSearch}
+            globalSearch={globalSearch}
             onRefresh={() => {
               refreshAll();
               notify('Inventory updated');

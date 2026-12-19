@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import './studio/studio.css';
 
 const modules = import.meta.glob('./studio/features/*.jsx', { eager: true });
@@ -9,6 +9,11 @@ export default function OperationsStudio(props) {
     try {const n=Number(sessionStorage.getItem('partbridge_studio_selected'));sessionStorage.removeItem('partbridge_studio_selected');return features.some(f=>f.number===n)?n:features[0]?.number;} catch {return features[0]?.number;}
   });
   const [query, setQuery] = useState('');
+  useEffect(()=>{
+    const select=e=>{if(features.some(f=>f.number===e.detail)){setSelected(e.detail);setQuery('');try{sessionStorage.removeItem('partbridge_studio_selected');}catch{}}};
+    window.addEventListener('partbridge:studio-tool',select);
+    return ()=>window.removeEventListener('partbridge:studio-tool',select);
+  },[]);
   const current = features.find(f => f.number === selected);
   const visible = useMemo(() => features.filter(f => (f.title+' '+f.group).toLowerCase().includes(query.toLowerCase())), [query]);
   const Feature = current?.default;

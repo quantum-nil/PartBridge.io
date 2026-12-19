@@ -7,6 +7,11 @@ export const today = () => new Date().toISOString().slice(0,10);
 export function readRecords(key) {
   try {const value=JSON.parse(localStorage.getItem('partbridge_studio_v1_'+key));return Array.isArray(value)?value:[];} catch {return [];}
 }
+export function openStudioTool(number,navigate) {
+  try {sessionStorage.setItem('partbridge_studio_selected',String(number));} catch {}
+  window.dispatchEvent(new CustomEvent('partbridge:studio-tool',{detail:number}));
+  navigate('studio');
+}
 export function useRecords(key, initial=[]) {
   const storageKey = 'partbridge_studio_v1_'+key;
   const [records,setRecords] = useState(()=>{
