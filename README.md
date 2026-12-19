@@ -1,6 +1,7 @@
 # PartBridge.io
 
 Deployment instructions are available in the [deployment guide](docs/DEPLOYMENT.md).
+The [production plan](docs/PRODUCTION_PLAN.md) covers hosting, rollout and cost estimates.
 Demo and Gemini setup are covered in the [demo and AI guide](docs/DEMO_AND_AI.md).
 
 **AI-Powered Industrial Spare Parts Discovery, Explainable Matching & Large-Scale Operations SaaS**

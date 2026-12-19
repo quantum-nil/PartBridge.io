@@ -1,5 +1,9 @@
 # Deployment guide
 
+For a persistent Render and Neon deployment, follow [Render and Neon deployment](NEON_DEPLOYMENT.md).
+
+For the recommended architecture, rollout phases and budget, see the [production plan](PRODUCTION_PLAN.md).
+
 ## Build locally
 
 Use Node.js 22 and Python 3.12. From the repository root, install and build the frontend.

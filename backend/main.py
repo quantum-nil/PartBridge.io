@@ -418,7 +418,7 @@ def create_inventory(payload: InventoryCreate):
                 is_crit = 1 if ak in ("bore_mm", "outer_diameter_mm", "width_mm", "voltage_v", "power_kw", "shaft_mm", "pressure_bar") else 0
                 unit = "mm" if ak.endswith("_mm") else ("V" if ak == "voltage_v" else ("kW" if ak == "power_kw" else ("bar" if ak == "pressure_bar" else "")))
                 conn.execute(
-                    "INSERT OR REPLACE INTO part_attributes (part_id, attribute_key, value, unit, is_critical) VALUES (?, ?, ?, ?, ?)",
+                    "INSERT INTO part_attributes (part_id, attribute_key, value, unit, is_critical) VALUES (?, ?, ?, ?, ?) ON CONFLICT (part_id, attribute_key) DO UPDATE SET value = excluded.value, unit = excluded.unit, is_critical = excluded.is_critical",
                     (part_id, ak, str(av), unit, is_crit),
                 )
 

@@ -8,19 +8,57 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import re
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
+import config  # noqa: F401 - load local environment before selecting a database
+
 DB_PATH = Path(os.environ.get("PARTBRIDGE_DB", Path(__file__).parent / "partbridge.db"))
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+
+
+class PostgresConnection:
+    """Expose the small SQLite-style connection interface used by the app."""
+
+    def __init__(self, connection: Any):
+        self.connection = connection
+
+    def execute(self, sql: str, parameters: Any = None) -> Any:
+        if parameters is None:
+            return self.connection.execute(sql)
+        # Application statements use ? placeholders and pass values separately.
+        return self.connection.execute(sql.replace("%", "%%").replace("?", "%s"), parameters)
+
+    def executescript(self, sql: str) -> None:
+        sql = sql.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY")
+        sql = re.sub(r"\bREAL\b", "DOUBLE PRECISION", sql)
+        self.connection.execute(sql, prepare=False)
+
+    def commit(self) -> None:
+        self.connection.commit()
+
+    def rollback(self) -> None:
+        self.connection.rollback()
+
+    def close(self) -> None:
+        self.connection.close()
 
 
 def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def get_connection() -> sqlite3.Connection:
+def get_connection() -> sqlite3.Connection | PostgresConnection:
+    if DATABASE_URL:
+        if not DATABASE_URL.startswith(("postgres://", "postgresql://")):
+            raise ValueError("DATABASE_URL must be a PostgreSQL connection URL")
+        import psycopg
+        from psycopg.rows import dict_row
+
+        return PostgresConnection(psycopg.connect(DATABASE_URL, row_factory=dict_row))
     conn = sqlite3.connect(str(DB_PATH), check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL;")
@@ -29,7 +67,7 @@ def get_connection() -> sqlite3.Connection:
 
 
 @contextmanager
-def db_session() -> Iterator[sqlite3.Connection]:
+def db_session() -> Iterator[sqlite3.Connection | PostgresConnection]:
     conn = get_connection()
     try:
         yield conn
@@ -234,6 +272,11 @@ CREATE TABLE IF NOT EXISTS attachments (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS attachment_contents (
+    attachment_id TEXT PRIMARY KEY REFERENCES attachments(id) ON DELETE CASCADE,
+    content BYTEA NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS notifications (
     id TEXT PRIMARY KEY,
     target_role TEXT NOT NULL DEFAULT 'all',
@@ -300,9 +343,13 @@ CREATE TABLE IF NOT EXISTS subscriptions (
 
 
 def init_db() -> None:
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    if not DATABASE_URL:
+        DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with db_session() as conn:
         conn.executescript(SCHEMA_SQL)
+        if isinstance(conn, PostgresConnection):
+            conn.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT NOT NULL DEFAULT ''")
+            return
         # Safe additive migration for existing DBs: add users.password_hash if missing
         cols = {row["name"] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
         if "password_hash" not in cols:

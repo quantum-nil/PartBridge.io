@@ -83,8 +83,8 @@ def seed_enterprise_data() -> None:
                 lim = 10000 if tier == "enterprise" else (500 if tier == "pro" else 50)
                 ai_lim = 50000 if tier == "enterprise" else (2500 if tier == "pro" else 250)
                 conn.execute(
-                    """INSERT OR IGNORE INTO subscriptions (org_id, plan_tier, monthly_price_inr, listing_limit, ai_quota_monthly, ai_used_monthly, status, updated_at)
-                       VALUES (?, ?, ?, ?, ?, ?, 'active', ?)""",
+                    """INSERT INTO subscriptions (org_id, plan_tier, monthly_price_inr, listing_limit, ai_quota_monthly, ai_used_monthly, status, updated_at)
+                       VALUES (?, ?, ?, ?, ?, ?, 'active', ?) ON CONFLICT (org_id) DO NOTHING""",
                     (o["id"], tier, price, lim, ai_lim, 42 if tier == "pro" else 14, utc_now_iso()),
                 )
 

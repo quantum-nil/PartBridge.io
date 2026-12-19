@@ -22,9 +22,10 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from ai_services import parse_ocr_catalogue_text, suggest_candidates_from_image_meta
@@ -37,7 +38,7 @@ from auth import (
     verify_password,
 )
 from config import get_integration_readiness
-from database import db_session, log_audit, utc_now_iso
+from database import DATABASE_URL, db_session, log_audit, utc_now_iso
 from integrations import (
     create_billing_checkout,
     dispatch_alert,
@@ -48,8 +49,19 @@ from integrations import (
 router = APIRouter()
 
 UPLOAD_DIR = Path(os.environ.get("PARTBRIDGE_UPLOAD_DIR", Path(__file__).parent / "uploads"))
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+if not DATABASE_URL:
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
+
+
+def store_local_attachment(name: str, content: bytes) -> None:
+    if not DATABASE_URL:
+        (UPLOAD_DIR / name).write_bytes(content)
+
+
+def store_database_attachment(conn: Any, attachment_id: str, content: bytes) -> None:
+    if DATABASE_URL:
+        conn.execute("INSERT INTO attachment_contents (attachment_id, content) VALUES (?, ?)", (attachment_id, content))
 
 
 # ---------------------------------------------------------------------------
@@ -274,7 +286,7 @@ async def image_discovery(
 
     att_id = f"att-{uuid.uuid4().hex[:8]}"
     stored_name = f"{att_id}{safe_ext}"
-    (UPLOAD_DIR / stored_name).write_bytes(content)
+    store_local_attachment(stored_name, content)
 
     # Load inventory for candidate similarity matching
     from main import _load_enriched_listings
@@ -285,6 +297,7 @@ async def image_discovery(
                VALUES (?, 'image_discovery', ?, ?, ?, ?, ?, 'part_photo', 'usr-buyer-1', ?)""",
             (att_id, att_id, file.filename or stored_name, stored_name, file.content_type or "image/jpeg", len(content), utc_now_iso()),
         )
+        store_database_attachment(conn, att_id, content)
         listings = _load_enriched_listings(conn, include_sold=False)
         description = " ".join(str(vision.get(k) or "") for k in ("category", "name", "mpn", "readable_text"))
         suggestions = suggest_candidates_from_image_meta(description, hint_text, listings)
@@ -334,7 +347,7 @@ async def upload_attachment(
     safe_ext = re.sub(r"[^.a-zA-Z0-9]", "", Path(orig).suffix.lower()) or ".bin"
     att_id = f"att-{uuid.uuid4().hex[:8]}"
     stored = f"{att_id}{safe_ext}"
-    (UPLOAD_DIR / stored).write_bytes(content)
+    store_local_attachment(stored, content)
 
     with db_session() as conn:
         conn.execute(
@@ -342,6 +355,7 @@ async def upload_attachment(
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (att_id, entity_type, entity_id, orig, stored, file.content_type or "application/octet-stream", len(content), category, uploaded_by, utc_now_iso()),
         )
+        store_database_attachment(conn, att_id, content)
         log_audit(conn, uploaded_by, "admin", entity_type, entity_id, "attachment_uploaded", {"filename": orig, "size": len(content)})
     return {
         "id": att_id,
@@ -358,6 +372,15 @@ def download_attachment(attachment_id: str):
         row = conn.execute("SELECT * FROM attachments WHERE id = ?", (attachment_id,)).fetchone()
         if not row:
             raise HTTPException(status_code=404, detail="Attachment not found")
+        if DATABASE_URL:
+            stored = conn.execute("SELECT content FROM attachment_contents WHERE attachment_id = ?", (attachment_id,)).fetchone()
+            if not stored:
+                raise HTTPException(status_code=404, detail="Stored file missing from database")
+            return Response(
+                content=bytes(stored["content"]),
+                media_type=row["content_type"],
+                headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(row['original_filename'], safe='')}"},
+            )
     path = UPLOAD_DIR / row["stored_filename"]
     if not path.exists():
         raise HTTPException(status_code=404, detail="Stored file missing on disk")
