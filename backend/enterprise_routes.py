@@ -587,6 +587,25 @@ def export_inventory_csv():
     )
 
 
+@router.get("/api/admin/audit/export.csv")
+def export_audit_csv():
+    with db_session() as conn:
+        rows = conn.execute(
+            "SELECT id, actor_id, actor_role, entity_type, entity_id, action, details_json, timestamp FROM audit_events ORDER BY id DESC LIMIT 1000"
+        ).fetchall()
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["id", "actor_id", "actor_role", "entity_type", "entity_id", "action", "details_json", "timestamp"])
+    for r in rows:
+        writer.writerow([r[k] for k in ("id", "actor_id", "actor_role", "entity_type", "entity_id", "action", "details_json", "timestamp")])
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=partbridge-audit-log.csv"},
+    )
+
+
 @router.get("/api/tasks/recurring")
 def list_recurring_templates():
     with db_session() as conn:

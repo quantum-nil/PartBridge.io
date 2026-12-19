@@ -183,7 +183,16 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
             </section>
 
             <section className="surface-card p-5 space-y-3">
-              <h3 className="text-sm font-bold text-[#1D1B18] flex items-center gap-2"><FileText className="w-4 h-4 text-[#7D5A3B]" /> Immutable Audit Trail</h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-[#1D1B18] flex items-center gap-2"><FileText className="w-4 h-4 text-[#7D5A3B]" /> Immutable Audit Trail</h3>
+                <a
+                  href={api.auditExportUrl()}
+                  download
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-[#1D1B18]/15 bg-white/75 hover:bg-white text-[10.5px] font-bold text-[#24211D]"
+                >
+                  <Download className="w-3 h-3 text-[#7D5A3B]" /> Export CSV
+                </a>
+              </div>
               <div className="max-h-[380px] overflow-y-auto space-y-2 pr-1">
                 {audit.map((ev) => (
                   <div key={ev.id} className="p-2.5 rounded-xl bg-white/70 border border-white text-[11px] flex items-start justify-between gap-2">
