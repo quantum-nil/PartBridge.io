@@ -20,7 +20,7 @@ export default function InventoryView({ inventory, globalSearch, onRefresh }) {
   const [form, setForm] = useState({
     mpn: '', canonical_name: '', category: 'Bearings', manufacturer: 'SKF',
     quantity: 5, unit_price: 550, condition: 'new_oem', bin_location: 'R3-B02',
-    bore_mm: '', outer_diameter_mm: '', width_mm: '',
+    bore_mm: '', outer_diameter_mm: '', width_mm: '', is_private: false,
   });
 
   const categories = useMemo(() => [...new Set((inventory || []).map((i) => i.category))], [inventory]);
@@ -61,7 +61,7 @@ export default function InventoryView({ inventory, globalSearch, onRefresh }) {
       attributes: attrs,
     });
     setShowAdd(false);
-    setForm({ mpn: '', canonical_name: '', category: 'Bearings', manufacturer: 'SKF', quantity: 5, unit_price: 550, condition: 'new_oem', bin_location: 'R3-B02', bore_mm: '', outer_diameter_mm: '', width_mm: '' });
+    setForm({ mpn: '', canonical_name: '', category: 'Bearings', manufacturer: 'SKF', quantity: 5, unit_price: 550, condition: 'new_oem', bin_location: 'R3-B02', bore_mm: '', outer_diameter_mm: '', width_mm: '', is_private: false });
     onRefresh();
   }
 
@@ -159,7 +159,14 @@ export default function InventoryView({ inventory, globalSearch, onRefresh }) {
               return (
                 <tr key={item.id} className="hover:bg-slate-50/70">
                   <td className="p-3.5">
-                    <div className="font-bold text-slate-900">{item.canonical_name}</div>
+                    <div className="font-bold text-slate-900 flex items-center gap-2">
+                      <span>{item.canonical_name}</span>
+                      {item.is_private && (
+                        <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase bg-[#24211D] text-[#D8CBB8]">
+                          Private
+                        </span>
+                      )}
+                    </div>
                     <div className="text-[11px] text-slate-500 font-mono flex items-center gap-2 mt-0.5">
                       <span>{item.mpn}</span>
                       <span className="text-slate-300">•</span>
@@ -261,6 +268,14 @@ export default function InventoryView({ inventory, globalSearch, onRefresh }) {
                 <label className="block font-bold text-slate-600 mb-1">Bore (mm, opt.)</label>
                 <input value={form.bore_mm} onChange={(e) => setForm({ ...form, bore_mm: e.target.value })} placeholder="30" className="w-full rounded-xl border border-slate-200 px-3 py-2" />
               </div>
+              <label className="col-span-2 flex items-center gap-2 pt-1 cursor-pointer text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={form.is_private}
+                  onChange={(e) => setForm({ ...form, is_private: e.target.checked })}
+                />
+                <span><strong>Private Listing</strong> — Hide supplier identity & address until enquiry acceptance</span>
+              </label>
             </div>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setShowAdd(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold">Cancel</button>
