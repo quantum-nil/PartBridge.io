@@ -80,6 +80,11 @@ export default function TaskBoardView({ tasks, onRefresh }) {
   }
 
   async function handleDelete(taskId) {
+    const taskObj = (tasks || []).find((t) => t.id === taskId);
+    const label = taskObj?.title || taskId;
+    if (!window.confirm(`Delete task "${label}"?\n\nThis action cannot be undone.`)) {
+      return;
+    }
     await api.deleteTask(taskId);
     setSelectedIds((prev) => prev.filter((id) => id !== taskId));
     onRefresh();
