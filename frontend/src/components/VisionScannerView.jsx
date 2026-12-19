@@ -20,7 +20,7 @@ export default function VisionScannerView({
   onSendEnquiry,
   onInspect3D,
 }) {
-  const { api } = useWorkspace();
+  const { api, demo } = useWorkspace();
   const fileInputRef = useRef(null);
   const [imageUrl, setImageUrl] = useState(null);
   const [fileName, setFileName] = useState('');
@@ -164,13 +164,13 @@ export default function VisionScannerView({
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold uppercase tracking-[0.2em] text-[#D8CBB8]">
             <Cpu className="w-3 h-3 text-[#C7A27C]" />
-            Real Vision AI · Gemini Multi-Part or Browser CLIP + OCR
+            {demo ? 'Browser vision · Part suggestions + OCR' : 'Real Vision AI · Gemini Multi-Part'}
           </div>
           <h1 className="text-2xl sm:text-3xl font-light tracking-[-0.02em] text-[#F6F3EE]">
             Photo to <span className="font-bold text-[#D8CBB8]">Nearby Seller Match</span>
           </h1>
           <p className="text-xs text-[#B9AA96] max-w-2xl">
-            Upload or capture any industrial spare part photo. Our superlight browser AI identifies the part, reads stamped MPN codes, builds an editable list, and ranks verified nearby MIDC sellers by distance & stock.
+            Upload or capture an industrial spare part photo. Review suggested parts and visible markings, edit the list, and compare nearby seller matches.
           </p>
         </div>
 
@@ -237,7 +237,9 @@ export default function VisionScannerView({
                   Drop part photo here or click to upload
                 </div>
                 <div className="text-[11px] text-[#6E6254]">
-                  Supports JPG, PNG, WebP · Camera capture on mobile · Live scans use Gemini
+                  {demo
+                    ? 'Demo scans run in your browser. The first scan downloads vision and text models.'
+                    : 'Supports JPG, PNG, WebP · Camera capture on mobile · Live scans use Gemini'}
                 </div>
               </div>
             )}

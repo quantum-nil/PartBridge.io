@@ -38,7 +38,7 @@ The existing Docker Compose setup is intended for local development and runs the
 
 ## Demo preview
 
-Demo Sign In opens a standalone workspace with bundled synthetic records. Its search and task changes are local to the open preview and are discarded when it closes. It does not create a workspace session or use the live inventory API.
+Demo Sign In opens a standalone workspace with bundled synthetic records. Its search and task changes are local to the open preview and are discarded when it closes. Photo detection runs in the browser after downloading model assets. The demo does not use the live inventory API or send photos to Gemini.
 
 ## Release checks
 

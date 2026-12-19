@@ -21,7 +21,7 @@ function parseCsv(text) {
 }
 
 // A fresh, in-memory copy is created for each preview.
-export function createDemoApi() {
+export function createDemoApi({ scanPhoto = async (payload, onProgress) => (await import('./demoVision.js')).scanDemoPhoto(payload, onProgress) } = {}) {
   const data = structuredClone(fixture);
   data.attachments = [];
   const comments = {};
@@ -85,17 +85,7 @@ export function createDemoApi() {
         manufacturer: 'SKF', category: 'Bearings', quantity: 4, unit_price: 320, condition: 'new_oem',
         confidence: 0.9, needs_human_review: true }], warnings: ['Simulated preview result.'],
     }),
-    visionScan: async () => ({
-      configured: true, model: 'demo simulation', summary: 'Synthetic multi-part example. Uploaded images are not analyzed in demo mode.',
-      raw_text: 'Synthetic nameplate: 6205-2RS', ocr_codes: ['6205-2RS'],
-      parts: [
-        { label_id: 'bearing', name: 'Deep Groove Ball Bearing', mpn: '6205-2RS', material: 'Steel', qty: 1, confidence: 90 },
-        { label_id: 'gear', name: 'Industrial Spur Gear', mpn: '', material: 'Steel', qty: 1, confidence: 87 },
-        { label_id: 'shaft', name: 'Drive Shaft', mpn: '', material: 'Steel', qty: 1, confidence: 84 },
-        { label_id: 'flange', name: 'Pipe Flange', mpn: '', material: 'Steel', qty: 1, confidence: 86 },
-        { label_id: 'nut', name: 'Hex Nut', mpn: '', material: 'Steel', qty: 2, confidence: 82 },
-      ],
-    }),
+    visionScan: (payload, onProgress) => scanPhoto(payload, onProgress),
     imageDiscover: async () => ({
       detected_category: 'Bearings', confidence: 0.9, engine: 'demo_simulation',
       candidates: data.inventory.filter((p) => p.category === 'Bearings').slice(0, 3).map((p) => ({

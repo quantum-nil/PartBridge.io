@@ -10,10 +10,12 @@
     "preview": "vite preview --port 4173"
   },
   "dependencies": {
+    "@huggingface/transformers": "3.8.1",
     "lucide-react": "^0.511.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "recharts": "^2.15.3",
+    "tesseract.js": "^7.0.0",
     "three": "^0.187.0"
   },
   "devDependencies": {

@@ -2,7 +2,7 @@
 
 Choose **Demo Sign In** on the sign-in page or a demo role on the landing page. The preview exposes the workspace navigation and all 39 Operations Studio tools. It starts from bundled simulated industrial records. Changes are held in memory for the preview and disappear on exit or reload.
 
-The demo simulates AI responses and image readings. It does not send uploaded photos or prompts to Gemini. Some external actions, including live QA runs, webhook delivery, billing and attachments, are simulated or unavailable in the preview.
+The demo runs photo classification and text recognition in the browser. The first scan downloads model files from Hugging Face and OCR assets from the internet and may take several minutes. Uploaded photos are processed locally and are not sent to Gemini. The browser suggests categories from overlapping crops. Review quantities and OCR markings manually. Demo inventory and sellers remain synthetic. Other AI responses and external actions are simulated or unavailable in the preview.
 
 ## Gemini setup
 

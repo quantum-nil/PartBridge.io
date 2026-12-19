@@ -12,13 +12,12 @@ test('demo workspaces have independent records and discard edits on restart', as
   assert.deepEqual((await createDemoApi().getTasks())[0], original);
 });
 
-test('demo AI and inventory operations use bundled data without network requests', async () => {
+test('demo inventory and text operations use bundled data without network requests', async () => {
   const previous = globalThis.fetch;
   globalThis.fetch = () => { throw new Error('Unexpected network request'); };
   try {
     const api = createDemoApi();
     assert.ok((await api.getInventory()).length);
-    assert.equal((await api.visionScan({ image_base64: 'sample' })).model, 'demo simulation');
     assert.equal((await api.parseText('Need 6205-2RS')).fields.mpn.value, '6205-2RS');
     assert.match((await api.aiInsight('quotes', [])).summary, /Synthetic/);
   } finally {
@@ -26,11 +25,10 @@ test('demo AI and inventory operations use bundled data without network requests
   }
 });
 
-test('demo vision returns a clearly labeled synthetic multi-part example', async () => {
-  const result = await createDemoApi().visionScan({ image_base64: 'sample' });
-  assert.match(result.model, /demo simulation/);
-  assert.match(result.summary, /Synthetic/);
-  assert.ok(new Set(result.parts.map((part) => part.label_id)).size > 1);
+test('demo vision passes the selected photo to the local scanner', async () => {
+  const photo = { image_base64: 'sample', mime_type: 'image/png' };
+  const api = createDemoApi({ scanPhoto: async (input) => ({ configured: true, input }) });
+  assert.deepEqual((await api.visionScan(photo)).input, photo);
 });
 
 test('Studio preview storage is separate for each workspace', () => {

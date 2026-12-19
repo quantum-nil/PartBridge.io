@@ -2,129 +2,8 @@ import { api } from './api.js';
 // Vision results and nearby seller matching.
 // Image analysis and marking extraction use the Gemini vision endpoint.
 
-export const PART_LABELS = [
-  {
-    id: 'bearing',
-    prompt: 'ball bearing',
-    name: 'Deep Groove Ball Bearing',
-    mpnHint: '6205-2RS',
-    category: 'bearings',
-    shape: 'bearing',
-    color: '#AEB7C2',
-    accent: '#F4F7FA',
-    material: 'Chrome Steel 100Cr6',
-  },
-  {
-    id: 'bolt',
-    prompt: 'hex bolt screw',
-    name: 'Hex Flange Bolt 8.8',
-    mpnHint: 'BLT-HX-M16',
-    category: 'fasteners',
-    shape: 'bolt',
-    color: '#9EA8B3',
-    accent: '#E8EEF5',
-    material: 'High-Tensile 8.8 Steel',
-  },
-  {
-    id: 'nut',
-    prompt: 'hex nut fastener',
-    name: 'Heavy Hex Lock Nut',
-    mpnHint: 'NUT-HX-M16',
-    category: 'fasteners',
-    shape: 'nut',
-    color: '#B4BCC6',
-    accent: '#EEF3F8',
-    material: 'Stainless Steel 316L',
-  },
-  {
-    id: 'gear',
-    prompt: 'toothed cogwheel gear',
-    name: 'Helical Spur Gear Stage',
-    mpnHint: 'GBX-HEL-18T',
-    category: 'gearboxes',
-    shape: 'gear',
-    color: '#5E6873',
-    accent: '#CBD4DE',
-    material: '20MnCr5 Alloy Steel',
-  },
-  {
-    id: 'chain',
-    prompt: 'roller chain link',
-    name: 'Duplex Roller Chain Drive',
-    mpnHint: 'CHN-DPX-16B',
-    category: 'gearboxes',
-    shape: 'chain',
-    color: '#4B525A',
-    accent: '#D8DEE6',
-    material: 'Blued Carbon Steel',
-  },
-  {
-    id: 'shaft',
-    prompt: 'long cylindrical steel axle rod',
-    name: 'Stepped Splined Drive Shaft',
-    mpnHint: 'SHF-SPL-040',
-    category: 'gearboxes',
-    shape: 'shaft',
-    color: '#C2C9D2',
-    accent: '#F5F8FC',
-    material: 'Alloy Steel 42CrMo4',
-  },
-  {
-    id: 'valve',
-    prompt: 'pipe ball valve with red handle',
-    name: 'Flanged Ball Valve',
-    mpnHint: 'VLV-BL-050',
-    category: 'pumps',
-    shape: 'valve',
-    color: '#C59A3D',
-    accent: '#F6E2A2',
-    material: 'Forged Brass / SS 316L',
-  },
-  {
-    id: 'impeller',
-    prompt: 'fan impeller turbine rotor blades',
-    name: 'Centrifugal Impeller Wheel',
-    mpnHint: 'PMP-CF-160',
-    category: 'pumps',
-    shape: 'impeller',
-    color: '#C87D3B',
-    accent: '#F5CFA6',
-    material: 'Marine Bronze CuSn12',
-  },
-  {
-    id: 'seal',
-    prompt: 'black rubber o-ring gasket seal',
-    name: 'Cartridge Mechanical Seal',
-    mpnHint: 'SEL-CRT-25MM',
-    category: 'seals',
-    shape: 'seal',
-    color: '#2F343A',
-    accent: '#C45A3B',
-    material: 'SiC / Carbon-Graphite',
-  },
-  {
-    id: 'housing',
-    prompt: 'electric motor housing cylinder casing',
-    name: 'IE3 Motor Drive Housing',
-    mpnHint: 'MTR-IE3-132M',
-    category: 'motors',
-    shape: 'housing',
-    color: '#2E526E',
-    accent: '#B6C9DA',
-    material: 'Cast Iron EN-GJL-250',
-  },
-  {
-    id: 'flange',
-    prompt: 'round metal pipe flange ring with bolt holes',
-    name: 'Bolted Pipe Flange',
-    mpnHint: 'FLG-WN-125',
-    category: 'pumps',
-    shape: 'flange',
-    color: '#8C96A2',
-    accent: '#DDE4EC',
-    material: 'Carbon Steel A105',
-  },
-];
+import { PART_LABELS } from './visionLabels.js';
+export { PART_LABELS };
 
 // Buyer's default Nagpur MIDC Industrial Hub coordinates
 export const DEFAULT_BUYER_LOCATION = {
@@ -265,7 +144,7 @@ export async function runOCR(imageUrl, onProgress, scan = api.visionScan) {
   return { rawText, codes: result?.ocr_codes || extractCodesFromText(rawText) };
 }
 
-async function tryBackendGeminiScan(imageUrl, scan) {
+async function tryBackendGeminiScan(imageUrl, scan, onProgress) {
   try {
     const blob = await (await fetch(imageUrl)).blob();
     const base64 = await new Promise((resolve, reject) => {
@@ -274,7 +153,7 @@ async function tryBackendGeminiScan(imageUrl, scan) {
       reader.onerror = reject;
       reader.readAsDataURL(blob);
     });
-    const data = await scan({ image_base64: base64, mime_type: blob.type || 'image/jpeg' });
+    const data = await scan({ image_base64: base64, mime_type: blob.type || 'image/jpeg' }, onProgress);
     return data || null;
   } catch {
     return { configured: false, error: 'The scanner could not reach the backend. Check the app connection.' };
@@ -282,8 +161,8 @@ async function tryBackendGeminiScan(imageUrl, scan) {
 }
 
 export async function analyzePartImage({ imageUrl, onProgress, scan = api.visionScan }) {
-  onProgress?.({ stage: 'classify', pct: 20, text: 'Analyzing with Gemini Vision...' });
-  const result = await tryBackendGeminiScan(imageUrl, scan);
+  onProgress?.({ stage: 'classify', pct: 20, text: 'Analyzing photo...' });
+  const result = await tryBackendGeminiScan(imageUrl, scan, onProgress);
   if (!result?.configured) {
     return { engine: 'Unavailable', fallbackReason: result?.error || 'Gemini Vision is unavailable.', ocrCodes: [], detectedParts: [] };
   }
@@ -300,7 +179,7 @@ export async function analyzePartImage({ imageUrl, onProgress, scan = api.vision
   onProgress?.({ stage: 'done', pct: 100, text: 'Analysis complete' });
   return {
     engine: result.model || 'Gemini Vision',
-    fallbackReason: result.model === 'demo simulation' ? 'Synthetic example only. Demo mode does not analyze uploaded photos.' : null,
+    fallbackReason: result.warning || null,
     ocrCodes: result.ocr_codes || [], ocrText: result.raw_text || '', detectedParts,
   };
 }
@@ -322,8 +201,11 @@ export function matchSellersForParts({
     const matchedItems = activeParts.filter((p) => {
       const hasSpecialty = seller.specialties.includes(p.labelId);
       const hasBackendHit = backendInventory.some((inv) => {
-        const hay = `${inv.title || ''} ${inv.mpn || ''} ${inv.category || ''}`.toLowerCase();
-        return hay.includes(p.labelId) || hay.includes((p.mpn || '').toLowerCase());
+        const sellerName = String(inv.supplier_name || '').toLowerCase();
+        if (sellerName !== seller.name.toLowerCase()) return false;
+        const hay = `${inv.title || ''} ${inv.canonical_name || ''} ${inv.mpn || ''} ${inv.category || ''}`.toLowerCase();
+        const mpn = String(p.mpn || '').trim().toLowerCase();
+        return hay.includes(p.labelId) || (mpn.length > 0 && hay.includes(mpn));
       });
       return hasSpecialty || hasBackendHit;
     });
