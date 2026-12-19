@@ -267,3 +267,9 @@ html[data-workspace-theme="dark"] .studio p { color:#e1d2c0; }
 .command-dialog li button { display:flex; flex-direction:column; align-items:start; width:100%; padding:.6rem; border-bottom:1px solid #ded5c9; text-align:left; }
 .command-dialog small { color:#76634e; }
 html[data-workspace-theme="dark"] .command-dialog { background:#322b24; color:#f3e8da; }
+
+.workspace-skip { position:fixed; top:8px; left:8px; z-index:100; transform:translateY(-150%); background:#24211d; color:white; border-radius:8px; padding:.7rem 1rem; }
+.workspace-skip:focus { transform:translateY(0); }
+.luxury-backdrop :focus-visible { outline:3px solid #a66b30 !important; outline-offset:3px; }
+html[data-reduce-motion="true"] *, html[data-reduce-motion="true"] *::before, html[data-reduce-motion="true"] *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
+@media (prefers-reduced-motion: reduce) { .luxury-backdrop *, .luxury-backdrop *::before, .luxury-backdrop *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; } }

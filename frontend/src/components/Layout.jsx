@@ -63,6 +63,7 @@ export default function Layout({
 
   return (
     <div className="luxury-backdrop relative overflow-x-hidden p-2.5 sm:p-4 lg:p-6">
+      <a href="#workspace-main" className="workspace-skip">Skip to workspace content</a>
       <CommandSearch inventory={inventory} requests={requests} tasks={tasks} navigate={setActiveTab} setGlobalSearch={setGlobalSearch} onSelectRequest={onSelectRequest} />
       {/* Blurred outer atmospheric echo of hero background */}
       <img
@@ -255,6 +256,7 @@ export default function Layout({
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
                   aria-label={item.label}
+                  aria-current={active ? "page" : undefined}
                   title={item.label}
                   className={`w-10 h-10 rounded-full flex items-center justify-center transition cursor-pointer ${
                     active
@@ -281,6 +283,7 @@ export default function Layout({
             {/* Bottom Play/QA Trigger matching reference */}
             <button
               onClick={() => setActiveTab('admin')}
+              aria-label="Open QA suite"
               title="Run 8-Point QA Suite"
               className="mt-1 flex flex-col items-center gap-1 group cursor-pointer"
             >
@@ -297,6 +300,7 @@ export default function Layout({
                 <div className="w-6 h-px bg-[#1D1B18]/12 my-1" />
                 <button
                   onClick={onSignOut}
+                  aria-label="Sign out"
                   title="Sign out / Back to Landing"
                   className="w-9 h-9 rounded-full bg-white/60 border border-[#1D1B18]/10 flex items-center justify-center text-[#5C5246] hover:bg-[#24211D] hover:text-[#F6F3EE] transition cursor-pointer"
                 >
@@ -307,7 +311,7 @@ export default function Layout({
           </aside>
 
           {/* Main Content Slot */}
-          <main className="flex-1 min-w-0">
+          <main id="workspace-main" tabIndex={-1} className="flex-1 min-w-0">
             {/* Compact Mobile Nav Bar */}
             <div className="md:hidden mb-4 flex gap-1.5 overflow-x-auto pb-1">
               {visibleNav.map((item) => (
