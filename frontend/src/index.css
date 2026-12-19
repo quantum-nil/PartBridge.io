@@ -229,3 +229,13 @@ button, input, select, textarea {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(74, 65, 54, 0.22); border-radius: 999px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(74, 65, 54, 0.38); }
+
+/* Narrow workspaces keep tables and controls within the viewport. */
+@media (max-width: 767px) {
+  .luxury-shell { border-radius: 18px !important; }
+  .luxury-shell main { width: 100%; min-width: 0; }
+  .luxury-shell main table { display: block; overflow-x: auto; max-width: 100%; }
+  .luxury-shell button, .luxury-shell select { min-height: 36px; }
+  .luxury-shell main input, .luxury-shell main textarea { max-width: 100%; }
+  .luxury-shell main .studio-grid { grid-template-columns: 1fr; }
+}

@@ -192,6 +192,7 @@ export default function Layout({
 
             {/* Signature Dark Obsidian Pill CTA with right circular white arrow */}
             <button
+              aria-label="New request"
               onClick={() => setActiveTab('finder')}
               className="luxury-dark-glass pl-4 sm:pl-5 pr-1.5 py-1.5 rounded-full flex items-center gap-3 text-[12px] font-bold tracking-wide hover:scale-[1.02] active:scale-[0.99] transition cursor-pointer"
             >
@@ -234,6 +235,7 @@ export default function Layout({
                   );
                 })}
               </div>
+              <button onClick={onSignOut} className="px-3 py-2 text-xs font-bold text-[#5C5246]">Sign out</button>
             </div>
           </div>
         )}
