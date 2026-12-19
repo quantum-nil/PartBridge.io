@@ -103,6 +103,10 @@ export const api = {
     return request('/attachments', { method: 'POST', body: fd });
   },
 
+  getRequestReviews: () => request('/request-reviews'),
+  saveRequestReview: (requestId, supplierId, payload) =>
+    request(`/requests/${requestId}/reviews/${supplierId}`, { method: 'PUT', body: JSON.stringify(payload) }),
+
   // Requests & Matches
   getRequests: (params = {}) => {
     const qs = new URLSearchParams(

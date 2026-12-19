@@ -207,6 +207,16 @@ CREATE TABLE IF NOT EXISTS offers (
     updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS request_reviews (
+    request_id TEXT NOT NULL REFERENCES requests(id) ON DELETE CASCADE,
+    supplier_org_id TEXT NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
+    status TEXT NOT NULL CHECK(status IN ('reviewing', 'declined', 'quoted')),
+    note TEXT NOT NULL DEFAULT '',
+    offer_id TEXT REFERENCES offers(id) ON DELETE SET NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (request_id, supplier_org_id)
+);
+
 CREATE TABLE IF NOT EXISTS audit_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     actor_id TEXT NOT NULL,

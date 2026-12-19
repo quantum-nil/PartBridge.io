@@ -24,6 +24,7 @@ function parseCsv(text) {
 export function createDemoApi({ scanPhoto = async (payload, onProgress) => (await import('./demoVision.js')).scanDemoPhoto(payload, onProgress) } = {}) {
   const data = structuredClone(fixture);
   data.attachments = [];
+  data.requestReviews = [];
   const comments = {};
   const id = (prefix) => prefix + '-' + crypto.randomUUID();
   const now = () => new Date().toISOString();
@@ -60,6 +61,18 @@ export function createDemoApi({ scanPhoto = async (payload, onProgress) => (awai
     };
   };
   const api = {
+    getRequestReviews: read('requestReviews'),
+    saveRequestReview: async (requestId, supplierId, payload) => {
+      const req = data.requests.find((r) => r.id === requestId);
+      const supplier = data.organisations.find((o) => o.id === supplierId);
+      if (!req || !supplier) throw new Error('Request or supplier not found.');
+      const row = { request_id: requestId, supplier_org_id: supplierId, request_title: req.title,
+        buyer_name: req.buyer_name, supplier_name: supplier.legal_name, ...payload, updated_at: now() };
+      const index = data.requestReviews.findIndex((r) => r.request_id === requestId && r.supplier_org_id === supplierId);
+      if (index < 0) data.requestReviews.unshift(row);
+      else data.requestReviews[index] = row;
+      return copy(row);
+    },
     getInventory: read('inventory'), getRequests: read('requests'), getOffers: read('offers'),
     getTasks: read('tasks'), getOrganisations: read('organisations'), getAudit: read('audit'),
     getMetrics: read('metrics'), getShipments: read('shipments'), getNotifications: read('notifications'),
@@ -127,7 +140,18 @@ export function createDemoApi({ scanPhoto = async (payload, onProgress) => (awai
       }
       return { imported_count, error_count };
     },
-    createOffer: async (requestId, p) => add('offers', 'demo-offer', { request_id: requestId, status: 'quoted', ...p }),
+    createOffer: async (requestId, p) => {
+      const listing = data.inventory.find((l) => l.id === p.listing_id);
+      const req = data.requests.find((r) => r.id === requestId);
+      if (!listing || !req) throw new Error('Request or listing not found.');
+      const supplier = data.organisations.find((o) => o.id === listing.supplier_org_id);
+      req.offer_count = (req.offer_count || 0) + 1;
+      if (['open', 'matched'].includes(req.status)) req.status = 'enquired';
+      return add('offers', 'demo-offer', { request_id: requestId, supplier_org_id: listing.supplier_org_id,
+        supplier_name: supplier?.legal_name, request_title: req.title, buyer_name: req.buyer_name,
+        buyer_org_id: req.buyer_org_id, canonical_name: listing.canonical_name, mpn: listing.mpn,
+        currency: 'INR', status: 'quoted', ...p });
+    },
     updateOffer: async (target, p) => update('offers', target, p),
     createShipment: async (offerId, p) => add('shipments', 'demo-shipment', { offer_id: offerId, status: 'label_created', ...p }),
     updateShipment: async (target, p) => update('shipments', target, p),

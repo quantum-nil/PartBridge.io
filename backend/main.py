@@ -186,7 +186,14 @@ class OfferCreate(BaseModel):
     status: str = "enquiry_sent"
 
 
+class RequestReviewPayload(BaseModel):
+    status: str
+    note: str = ""
+    offer_id: str | None = None
+
+
 class OfferPatch(BaseModel):
+    quantity_offered: int | None = Field(default=None, ge=1)
     status: str
     price_optional: float | None = None
     lead_time_hours: int | None = None
@@ -587,6 +594,53 @@ def list_requests(status: str = Query(default=""), urgency: str = Query(default=
         return [_hydrate_request(r) for r in rows]
 
 
+@app.get("/api/request-reviews")
+def list_request_reviews():
+    with db_session() as conn:
+        return [dict(row) for row in conn.execute(
+            """SELECT v.*, r.title AS request_title, b.legal_name AS buyer_name,
+                      s.legal_name AS supplier_name
+               FROM request_reviews v
+               JOIN requests r ON r.id = v.request_id
+               JOIN organisations b ON b.id = r.buyer_org_id
+               JOIN organisations s ON s.id = v.supplier_org_id
+               ORDER BY v.updated_at DESC"""
+        ).fetchall()]
+
+
+@app.put("/api/requests/{request_id}/reviews/{supplier_org_id}")
+def save_request_review(request_id: str, supplier_org_id: str, payload: RequestReviewPayload):
+    if payload.status == "quoted" and not payload.offer_id:
+        raise HTTPException(status_code=400, detail="A quoted review requires an offer")
+    if payload.status not in ("reviewing", "declined", "quoted"):
+        raise HTTPException(status_code=400, detail="Invalid review status")
+    with db_session() as conn:
+        if not conn.execute("SELECT id FROM requests WHERE id = ?", (request_id,)).fetchone():
+            raise HTTPException(status_code=404, detail="Request not found")
+        supplier = conn.execute("SELECT id, type FROM organisations WHERE id = ?", (supplier_org_id,)).fetchone()
+        if not supplier or supplier["type"] not in ("supplier_dealer", "repair_shop"):
+            raise HTTPException(status_code=404, detail="Supplier not found")
+        if payload.offer_id:
+            offer = conn.execute(
+                "SELECT id FROM offers WHERE id = ? AND request_id = ? AND supplier_org_id = ?",
+                (payload.offer_id, request_id, supplier_org_id),
+            ).fetchone()
+            if not offer:
+                raise HTTPException(status_code=400, detail="Offer does not belong to this review")
+        conn.execute(
+            """INSERT INTO request_reviews (request_id, supplier_org_id, status, note, offer_id, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?)
+               ON CONFLICT (request_id, supplier_org_id) DO UPDATE SET
+               status = excluded.status, note = excluded.note, offer_id = excluded.offer_id,
+               updated_at = excluded.updated_at""",
+            (request_id, supplier_org_id, payload.status, payload.note, payload.offer_id, utc_now_iso()),
+        )
+        return dict(conn.execute(
+            "SELECT * FROM request_reviews WHERE request_id = ? AND supplier_org_id = ?",
+            (request_id, supplier_org_id),
+        ).fetchone())
+
+
 @app.get("/api/requests/{request_id}")
 def get_request_detail(request_id: str):
     with db_session() as conn:
@@ -775,7 +829,7 @@ def create_offer(request_id: str, payload: OfferCreate):
             """INSERT INTO offers
                (id, request_id, listing_id, supplier_org_id, quantity_offered, price_optional, currency, lead_time_hours, message, buyer_note, status, created_at, updated_at)
                VALUES (?, ?, ?, ?, ?, ?, 'INR', ?, ?, '', ?, ?, ?)""",
-            (oid, request_id, payload.listing_id, lst["supplier_org_id"], payload.quantity_offered, payload.price_optional or lst["unit_price"], payload.lead_time_hours, payload.message, payload.status, now, now),
+            (oid, request_id, payload.listing_id, lst["supplier_org_id"], payload.quantity_offered, payload.price_optional if payload.price_optional is not None else lst["unit_price"], payload.lead_time_hours, payload.message, payload.status, now, now),
         )
         if req["status"] in ("open", "matched"):
             conn.execute("UPDATE requests SET status = 'enquired', updated_at = ? WHERE id = ?", (now, request_id))
@@ -791,10 +845,11 @@ def update_offer(offer_id: str, payload: OfferPatch):
         if not row:
             raise HTTPException(status_code=404, detail="Offer not found")
         conn.execute(
-            """UPDATE offers SET status = ?, price_optional = ?, lead_time_hours = ?, message = ?, buyer_note = ?, updated_at = ?
+            """UPDATE offers SET status = ?, quantity_offered = ?, price_optional = ?, lead_time_hours = ?, message = ?, buyer_note = ?, updated_at = ?
                WHERE id = ?""",
             (
                 payload.status,
+                payload.quantity_offered if payload.quantity_offered is not None else row["quantity_offered"],
                 payload.price_optional if payload.price_optional is not None else row["price_optional"],
                 payload.lead_time_hours if payload.lead_time_hours is not None else row["lead_time_hours"],
                 payload.message if payload.message is not None else row["message"],

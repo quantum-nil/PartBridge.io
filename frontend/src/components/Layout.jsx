@@ -9,8 +9,8 @@ import {
 // Role-specific navigation so Buyer, Supplier, and Admin each get tailored workflows
 const ROLE_NAV_IDS = {
   buyer: ['dashboard', 'scanner', 'finder', 'matches', 'requests', 'offers', 'studio'],
-  supplier: ['dashboard', 'inventory', 'offers', 'tasks', 'scanner', 'studio'],
-  admin: ['dashboard', 'admin', 'inventory', 'tasks', 'requests', 'matches', 'studio'],
+  supplier: ['dashboard', 'requests', 'inventory', 'offers', 'tasks', 'scanner', 'studio'],
+  admin: ['dashboard', 'admin', 'inventory', 'tasks', 'requests', 'offers', 'matches', 'studio'],
 };
 
 const ALL_NAV_ITEMS = [

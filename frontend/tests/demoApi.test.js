@@ -46,3 +46,16 @@ test('demo CSV imports and QA checks operate on sample records', async () => {
   const checks = await api.runTests();
   assert.equal(checks.passed, checks.total);
 });
+
+
+test('supplier reviews and quotes stay linked to the buyer request in demo', async () => {
+  const api = createDemoApi();
+  const listing = (await api.getInventory())[0];
+  const request = (await api.getRequests()).find((r) => r.part_id === listing.part_id);
+  await api.saveRequestReview(request.id, listing.supplier_org_id, { status: 'reviewing', note: 'Checking stock' });
+  const offer = await api.createOffer(request.id, { listing_id: listing.id, quantity_offered: 1, price_optional: 100, status: 'quoted' });
+  await api.saveRequestReview(request.id, listing.supplier_org_id, { status: 'quoted', offer_id: offer.id });
+  assert.equal((await api.getRequestReviews())[0].offer_id, offer.id);
+  assert.equal((await api.getOffers()).find((o) => o.id === offer.id).request_id, request.id);
+  assert.deepEqual(await createDemoApi().getRequestReviews(), []);
+});

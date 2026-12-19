@@ -12,8 +12,17 @@ const URGENCY_LUXURY = {
   low: { label: 'Low', cls: 'bg-white/60 text-[#6E6254] border-[#1D1B18]/10' },
 };
 
-export function RequestsView({ requests, onSelectRequest, onRefresh }) {
+export function RequestsView({ requests, role, onSelectRequest, onRefresh }) {
   const { api } = useWorkspace();
+  const [reviews, setReviews] = React.useState([]);
+  const [reviewError, setReviewError] = React.useState('');
+  React.useEffect(() => {
+    if (role !== 'admin') return;
+    let active = true;
+    api.getRequestReviews().then((rows) => { if (active) { setReviews(rows); setReviewError(''); } })
+      .catch((error) => { if (active) setReviewError(error.message); });
+    return () => { active = false; };
+  }, [api, role, requests]);
   const [search, setSearch] = React.useState('');
   const [urgencyFilter, setUrgencyFilter] = React.useState('');
   const [statusFilter, setStatusFilter] = React.useState('');
@@ -98,6 +107,7 @@ export function RequestsView({ requests, onSelectRequest, onRefresh }) {
         </select>
       </div>
 
+      {reviewError && <p role="alert" className="text-xs text-red-700">Could not load seller reviews: {reviewError}</p>}
       <div className="space-y-3.5">
         {filteredRequests.map((r) => {
           const u = URGENCY_LUXURY[r.urgency] || URGENCY_LUXURY.medium;
@@ -111,7 +121,14 @@ export function RequestsView({ requests, onSelectRequest, onRefresh }) {
                 </div>
                 <h4 className="text-[15px] font-bold text-[#1D1B18]">{r.title}</h4>
                 <p className="text-xs text-[#5C5347] line-clamp-2 leading-relaxed">{r.free_text}</p>
+                {role === 'admin' && reviews.filter((v) => v.request_id === r.id).map((v) => (
+                  <div key={v.supplier_org_id} className="rounded-xl bg-white/60 px-3 py-2 text-xs text-[#5C5347]">
+                    <strong>{v.supplier_name}</strong> · {v.status}
+                    {v.note && <p>{v.note}</p>}
+                  </div>
+                ))}
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#6E6254] pt-1">
+                  <span>Buyer: <strong>{r.buyer_name || "Unknown"}</strong></span>
                   <span className="font-mono font-bold text-[#24211D]">MPN: {r.mpn || 'Unknown'}</span>
                   <span>Qty: <strong className="text-[#1D1B18] tabular-nums">{r.quantity}</strong></span>
                   <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3 text-[#7D5A3B]" /> {r.delivery_cluster}</span>

@@ -6,6 +6,7 @@ import PartFinderView from './components/PartFinderView';
 import MatchResultsView from './components/MatchResultsView';
 import TaskBoardView from './components/TaskBoardView';
 import InventoryView from './components/InventoryView';
+import SellerRequestQueue from './components/SellerRequestQueue';
 import { RequestsView, OffersView } from './components/RequestsAndOffersViews';
 import AdminQAView from './components/AdminQAView';
 import LandingPage from './components/LandingPage';
@@ -36,6 +37,9 @@ function AppContent({ initialRole = 'buyer', onExitDemo }) {
     } catch {
       return 'buyer';
     }
+  });
+  const [workspaceSession, setWorkspaceSession] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('partbridge_session') || 'null'); } catch { return null; }
   });
   const [globalSearch, setGlobalSearch] = useState('');
   const [selected3DPart, setSelected3DPart] = useState(null);
@@ -129,6 +133,12 @@ function AppContent({ initialRole = 'buyer', onExitDemo }) {
     refreshAll();
   }
 
+  useEffect(() => {
+    if (view !== 'app' || activeTab !== 'requests' || !['supplier', 'admin'].includes(role)) return;
+    const timer = window.setInterval(refreshAll, 30000);
+    return () => window.clearInterval(timer);
+  }, [view, activeTab, role, refreshAll]);
+
   if (initialLoading && view === 'app') {
     return (
       <div className="luxury-backdrop flex flex-col items-center justify-center gap-3 text-[#1D1B18]">
@@ -142,6 +152,7 @@ function AppContent({ initialRole = 'buyer', onExitDemo }) {
   }
 
   function handleLoginSuccess(session) {
+    setWorkspaceSession(session);
     setRole(session.role || 'buyer');
     if (session.remember) {
       try {
@@ -341,8 +352,12 @@ function AppContent({ initialRole = 'buyer', onExitDemo }) {
           />
         )}
 
-        {activeTab === 'requests' && (
-          <RequestsView
+        {activeTab === 'requests' && role === 'supplier' && (
+          <SellerRequestQueue requests={requests} inventory={inventory} organisations={organisations}
+            offers={offers} demo={demo} session={workspaceSession} onRefresh={refreshAll} />
+        )}
+        {activeTab === 'requests' && role !== 'supplier' && (
+          <RequestsView role={role}
             requests={requests}
             onSelectRequest={handleSelectRequestAndMatch}
             onRefresh={() => {
