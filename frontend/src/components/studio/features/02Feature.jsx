@@ -1,18 +1,21 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Panel, Field, Action, Empty, Notice, DataTable, PartSelect, money, numeric, uid, today, useRecords, downloadFile, csvCell, attributesOf, compareParts } from '../StudioKit';
 
+import { api } from '../../../lib/api';
+import { compareQuotes } from '../../../lib/quoteComparison';
 export const number=2;
 export const title="Supplier Quote Comparison";
 export const group="Procurement";
 export const description="Compare offers for the same request by total cost and lead time.";
 export default function Feature({inventory=[],requests=[],offers=[],tasks=[],navigate,onRefresh}) {
 
- const [id,setId]=useState('');
+ const [id,setId]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState('');
  const chosen=id||requests[0]?.id||'';
- const rows=offers.filter(o=>o.request_id===chosen && ['quoted','accepted','completed'].includes(o.status)).sort((a,b)=>Number(a.price_optional)-Number(b.price_optional));
+ const rows=compareQuotes(offers,chosen);
+ async function accept(o){if(!window.confirm('Accept the quote from '+o.supplier_name+'?'))return;setBusy(o.id);setError('');
+ try{await api.updateOffer(o.id,{status:'accepted',actor_role:'buyer',buyer_note:'Accepted from quote comparison.'});await onRefresh();}catch(e){setError(e.message);}finally{setBusy('');}}
  return <><Field label="Request"><select value={chosen} onChange={e=>setId(e.target.value)}>{requests.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}</select></Field>
- <DataTable headers={['Supplier','Quantity','Unit price','Total','Lead time']} rows={rows.map(o=>[o.supplier_name,o.quantity_offered,money(o.price_optional),money(Number(o.price_optional)*Number(o.quantity_offered)),o.lead_time_hours+' h'])}/>
+ {error&&<Notice>{error}</Notice>}<DataTable headers={['Supplier','Quantity','Unit price','Total','Lead time','Action']} rows={rows.map(o=>[o.supplier_name,o.quantity_offered,money(o.price_optional),money(o.total),o.lead_time_hours+' h',o.status==='quoted'?<Action disabled={!!busy} onClick={()=>accept(o)}>Accept quote</Action>:o.status])}/>
  <Action onClick={()=>navigate('offers')}>Open quotes</Action></>
-
 }
 
