@@ -275,17 +275,17 @@ async function tryBackendGeminiScan(imageUrl, scan) {
       reader.readAsDataURL(blob);
     });
     const data = await scan({ image_base64: base64, mime_type: blob.type || 'image/jpeg' });
-    return data?.configured ? data : null;
+    return data || null;
   } catch {
-    return null;
+    return { configured: false, error: 'The scanner could not reach the backend. Check the app connection.' };
   }
 }
 
 export async function analyzePartImage({ imageUrl, onProgress, scan = api.visionScan }) {
   onProgress?.({ stage: 'classify', pct: 20, text: 'Analyzing with Gemini Vision...' });
   const result = await tryBackendGeminiScan(imageUrl, scan);
-  if (!result) {
-    return { engine: 'Unavailable', fallbackReason: 'Gemini Vision is unavailable. Check the server configuration.', ocrCodes: [], detectedParts: [] };
+  if (!result?.configured) {
+    return { engine: 'Unavailable', fallbackReason: result?.error || 'Gemini Vision is unavailable.', ocrCodes: [], detectedParts: [] };
   }
   const detectedParts = (result.parts || []).map((part, index) => {
     const key = String(part.label_id || part.name || '').toLowerCase();
@@ -299,7 +299,8 @@ export async function analyzePartImage({ imageUrl, onProgress, scan = api.vision
   });
   onProgress?.({ stage: 'done', pct: 100, text: 'Analysis complete' });
   return {
-    engine: result.model || 'Gemini Vision', fallbackReason: null,
+    engine: result.model || 'Gemini Vision',
+    fallbackReason: result.model === 'demo simulation' ? 'Synthetic example only. Demo mode does not analyze uploaded photos.' : null,
     ocrCodes: result.ocr_codes || [], ocrText: result.raw_text || '', detectedParts,
   };
 }

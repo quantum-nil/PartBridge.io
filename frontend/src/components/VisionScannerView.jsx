@@ -237,7 +237,7 @@ export default function VisionScannerView({
                   Drop part photo here or click to upload
                 </div>
                 <div className="text-[11px] text-[#6E6254]">
-                  Supports JPG, PNG, WebP · Camera capture on mobile · Runs privately in browser
+                  Supports JPG, PNG, WebP · Camera capture on mobile · Live scans use Gemini
                 </div>
               </div>
             )}

@@ -26,6 +26,13 @@ test('demo AI and inventory operations use bundled data without network requests
   }
 });
 
+test('demo vision returns a clearly labeled synthetic multi-part example', async () => {
+  const result = await createDemoApi().visionScan({ image_base64: 'sample' });
+  assert.match(result.model, /demo simulation/);
+  assert.match(result.summary, /Synthetic/);
+  assert.ok(new Set(result.parts.map((part) => part.label_id)).size > 1);
+});
+
 test('Studio preview storage is separate for each workspace', () => {
   const first = createDemoStorage();
   const second = createDemoStorage();

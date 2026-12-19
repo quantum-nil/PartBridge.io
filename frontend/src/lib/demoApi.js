@@ -86,9 +86,15 @@ export function createDemoApi() {
         confidence: 0.9, needs_human_review: true }], warnings: ['Simulated preview result.'],
     }),
     visionScan: async () => ({
-      configured: true, model: 'demo simulation', summary: 'Sample bearing recognition result',
-      raw_text: 'Sample nameplate: SKF 6205-2RS', ocr_codes: ['6205-2RS'],
-      parts: [{ label_id: 'bearing', name: 'Deep Groove Ball Bearing', mpn: '6205-2RS', material: 'Steel', qty: 1, confidence: 90 }],
+      configured: true, model: 'demo simulation', summary: 'Synthetic multi-part example. Uploaded images are not analyzed in demo mode.',
+      raw_text: 'Synthetic nameplate: 6205-2RS', ocr_codes: ['6205-2RS'],
+      parts: [
+        { label_id: 'bearing', name: 'Deep Groove Ball Bearing', mpn: '6205-2RS', material: 'Steel', qty: 1, confidence: 90 },
+        { label_id: 'gear', name: 'Industrial Spur Gear', mpn: '', material: 'Steel', qty: 1, confidence: 87 },
+        { label_id: 'shaft', name: 'Drive Shaft', mpn: '', material: 'Steel', qty: 1, confidence: 84 },
+        { label_id: 'flange', name: 'Pipe Flange', mpn: '', material: 'Steel', qty: 1, confidence: 86 },
+        { label_id: 'nut', name: 'Hex Nut', mpn: '', material: 'Steel', qty: 2, confidence: 82 },
+      ],
     }),
     imageDiscover: async () => ({
       detected_category: 'Bearings', confidence: 0.9, engine: 'demo_simulation',

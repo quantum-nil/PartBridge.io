@@ -1122,7 +1122,7 @@ def ai_insight(payload: AIInsightRequest):
 
 @app.post("/api/vision-scan")
 def vision_scan_parts(payload: VisionScanRequest):
-    from gemini_client import gemini_model, generate_json
+    from gemini_client import GeminiError, gemini_model, generate_json
 
     prompt = (
         "You are an industrial spare parts expert. Analyze this image and identify EVERY distinct "
@@ -1130,7 +1130,12 @@ def vision_scan_parts(payload: VisionScanRequest):
         "impeller, seal, housing, flange). Return STRICT JSON only with keys:\n"
         '{"summary": "...", "ocr_codes": ["..."], "parts": [{"label_id": "gear|bearing|bolt|nut|shaft|chain|valve|impeller|seal|housing|flange", '
         '"name": "specific name", "mpn": "estimated MPN or blank", "material": "brass/steel/cast iron/etc", '
-        '"qty": 1, "confidence": 92}], "raw_text": "all readable markings"}'
+        '"qty": 1, "confidence": 92}], "raw_text": "all readable markings"}. '
+        "Inspect the entire image from left to right, including the foreground and background. "
+        "Include each distinct visible part type as a separate array entry. Group identical visible "
+        "items using qty, and count only items you can distinguish. Do not stop after the first item. "
+        "Use an empty MPN when no marking is legible. Do not invent markings or hidden parts. "
+        "Return an empty parts array if no parts can be identified."
     )
 
     try:
@@ -1143,5 +1148,7 @@ def vision_scan_parts(payload: VisionScanRequest):
             "parts": parsed.get("parts", []),
             "raw_text": parsed.get("raw_text", ""),
         }
+    except GeminiError as exc:
+        return {"configured": False, "error": str(exc), "parts": [], "ocr_codes": []}
     except Exception:
-        return {"configured": False, "error": "Gemini vision is unavailable.", "parts": [], "ocr_codes": []}
+        return {"configured": False, "error": "Gemini returned an unexpected result.", "parts": [], "ocr_codes": []}
