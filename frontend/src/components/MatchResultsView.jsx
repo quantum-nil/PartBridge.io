@@ -130,6 +130,12 @@ export default function MatchResultsView({
                             </span>
                           )}
                         </div>
+                        {item.match_type !== 'exact_match' && (
+                          <div className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-900 bg-amber-50 border border-amber-300 rounded-lg px-2.5 py-1">
+                            <ShieldAlert className="w-3.5 h-3.5 shrink-0 text-amber-700" />
+                            Alternative candidate — engineer compatibility sign-off required before ordering
+                          </div>
+                        )}
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-xs text-slate-500">
                           <span className="font-mono font-bold text-slate-700">{item.mpn}</span>
                           <span>{item.supplier_name}</span>
