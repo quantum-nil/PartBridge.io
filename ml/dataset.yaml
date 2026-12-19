@@ -1,0 +1,24 @@
+# PartBridge Industrial Spare Parts — YOLO11 Dataset Config
+# Maps 1:1 with frontend/src/lib/visionMatcher.js PART_LABELS
+
+path: ./datasets/partbridge_parts
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: bearing
+  1: bolt
+  2: nut
+  3: gear
+  4: chain
+  5: shaft
+  6: valve
+  7: impeller
+  8: seal
+  9: housing
+  10: flange
+  11: ring_gear
+  12: sprocket
+  13: bracket
+  14: coupling

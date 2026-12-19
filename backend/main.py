@@ -1026,3 +1026,58 @@ def run_functional_tests():
 
     passed = sum(1 for r in results if r["passed"])
     return {"passed": passed, "total": len(results), "score_pct": round(100.0 * passed / len(results), 1), "tests": results}
+
+
+# ---------------------------------------------------------------------------
+# Vision AI Multi-Part Scanner (Gemini 2.0 Flash when GEMINI_API_KEY is set)
+# ---------------------------------------------------------------------------
+class VisionScanRequest(BaseModel):
+    image_base64: str = Field(..., min_length=16)
+    mime_type: str = Field(default="image/jpeg")
+
+
+@app.post("/api/vision-scan")
+def vision_scan_parts(payload: VisionScanRequest):
+    import os
+    import urllib.request
+    import urllib.error
+
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key or api_key == "your_gemini_api_key_here":
+        return {"configured": False, "parts": [], "ocr_codes": []}
+
+    prompt = (
+        "You are an industrial spare parts expert. Analyze this image and identify EVERY distinct "
+        "mechanical/industrial part visible (e.g., gear, bearing, bolt, nut, shaft, chain, valve, "
+        "impeller, seal, housing, flange). Return STRICT JSON only with keys:\n"
+        '{"summary": "...", "ocr_codes": ["..."], "parts": [{"label_id": "gear|bearing|bolt|nut|shaft|chain|valve|impeller|seal|housing|flange", '
+        '"name": "specific name", "mpn": "estimated MPN or blank", "material": "brass/steel/cast iron/etc", '
+        '"qty": 1, "confidence": 92}]}'
+    )
+
+    body = json.dumps({
+        "contents": [{
+            "parts": [
+                {"text": prompt},
+                {"inline_data": {"mime_type": payload.mime_type, "data": payload.image_base64}},
+            ]
+        }],
+        "generationConfig": {"temperature": 0.1, "response_mime_type": "application/json"},
+    }).encode("utf-8")
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
+    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+
+    try:
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            raw = json.loads(resp.read().decode("utf-8"))
+        text = raw["candidates"][0]["content"]["parts"][0]["text"]
+        parsed = json.loads(text)
+        return {
+            "configured": True,
+            "summary": parsed.get("summary", ""),
+            "ocr_codes": parsed.get("ocr_codes", []),
+            "parts": parsed.get("parts", []),
+        }
+    except (urllib.error.URLError, KeyError, json.JSONDecodeError, Exception) as exc:
+        return {"configured": False, "error": str(exc), "parts": [], "ocr_codes": []}
