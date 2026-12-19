@@ -5,7 +5,9 @@ const modules = import.meta.glob('./studio/features/*.jsx', { eager: true });
 const features = Object.entries(modules).map(([path, mod]) => ({ ...mod, path })).sort((a,b) => a.number-b.number);
 
 export default function OperationsStudio(props) {
-  const [selected, setSelected] = useState(features[0]?.number);
+  const [selected, setSelected] = useState(()=>{
+    try {const n=Number(sessionStorage.getItem('partbridge_studio_selected'));sessionStorage.removeItem('partbridge_studio_selected');return features.some(f=>f.number===n)?n:features[0]?.number;} catch {return features[0]?.number;}
+  });
   const [query, setQuery] = useState('');
   const current = features.find(f => f.number === selected);
   const visible = useMemo(() => features.filter(f => (f.title+' '+f.group).toLowerCase().includes(query.toLowerCase())), [query]);

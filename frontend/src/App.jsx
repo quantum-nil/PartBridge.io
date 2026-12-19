@@ -248,7 +248,7 @@ export default function App() {
         onSignOut={handleSignOut}
         onQuickAction={{ refresh: () => { refreshAll(); notify('Live metrics synced'); } }}
       >
-        {activeTab === 'studio' && <OperationsStudio inventory={inventory} requests={requests} offers={offers} tasks={tasks} navigate={setActiveTab} onRefresh={refreshAll} />}
+        {activeTab === 'studio' && <OperationsStudio role={role} inventory={inventory} requests={requests} offers={offers} tasks={tasks} navigate={setActiveTab} onRefresh={refreshAll} />}
 
         {activeTab === 'scanner' && (
           <VisionScannerView

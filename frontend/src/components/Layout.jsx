@@ -176,6 +176,7 @@ export default function Layout({
                     <span className="font-bold text-[#1D1B18] tracking-wide uppercase text-[10px]">Live Alerts</span>
                     <button onClick={() => setNotifOpen(false)} className="text-[#6E6254] hover:text-[#1D1B18] cursor-pointer"><X className="w-3.5 h-3.5" /></button>
                   </div>
+                  <button onClick={() => { try {sessionStorage.setItem('partbridge_studio_selected','29');} catch {} setActiveTab('studio'); setNotifOpen(false); }} className="w-full text-left p-2.5 rounded-xl bg-white/70 font-bold">Open notification center</button>
                   <button onClick={() => { setActiveTab('requests'); setNotifOpen(false); }} className="w-full text-left p-2.5 rounded-xl bg-white/70 hover:bg-white transition border border-[#1D1B18]/8 cursor-pointer">
                     <div className="font-bold text-[#1D1B18]">{metrics?.urgent_requests || 0} Production-Stopped Request</div>
                     <div className="text-[11px] text-[#6E6254] mt-0.5">Prioritize sourcing & dispatch approval.</div>
