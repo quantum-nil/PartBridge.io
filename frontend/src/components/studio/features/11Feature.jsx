@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Panel, Field, Action, Empty, Notice, DataTable, PartSelect, money, numeric, uid, today, useRecords, downloadFile, csvCell, attributesOf, compareParts } from '../StudioKit';
 import { runOCR, extractCodesFromText } from '../../../lib/visionMatcher';
+import { openRequestDraft } from '../../../lib/requestDraft';
 export const number=11;
 export const title="Nameplate OCR Scanner";
 export const group="AI";

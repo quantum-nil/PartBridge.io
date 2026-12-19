@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Panel, Field, Action, Empty, Notice, DataTable, PartSelect, money, numeric, uid, today, useRecords, downloadFile, csvCell, attributesOf, compareParts } from '../StudioKit';
 import { analyzePartImage } from '../../../lib/visionMatcher';
+import { openRequestDraft } from '../../../lib/requestDraft';
 export const number=10;
 export const title="Photo-to-Part Recognition";
 export const group="AI";
@@ -12,7 +13,7 @@ export default function Feature({inventory=[],requests=[],offers=[],tasks=[],nav
  return <><Field label="Component photo"><input type="file" accept="image/*" onChange={e=>{setFile(e.target.files?.[0]||null);setResult(null);}}/></Field>
  <p>The existing vision service may use a configured backend or download browser models.</p>
  <Action disabled={!file||busy} onClick={analyze}>{busy?'Analyzing…':'Analyze photo'}</Action>{busy&&<Notice>{progress||'Preparing analysis'}</Notice>}{error&&<Notice>{error}</Notice>}
- {result&&<><Notice>Engine · {result.engine}. Verify every suggestion against the physical part.</Notice><DataTable headers={['Suggested part','Suggested MPN','Confidence']} rows={(result.detectedParts||[]).map(p=>[p.name,p.mpn,p.confidence+'%'])}/><p>Read markings · {(result.ocrCodes||[]).join(', ')||'None detected'}</p></>}</>
+ {result&&<><Notice>Engine · {result.engine}. Verify every suggestion against the physical part.</Notice><DataTable headers={['Suggested part','Suggested MPN','Confidence','Action']} rows={(result.detectedParts||[]).map(p=>[p.name,p.mpn,p.confidence+'%',<Action onClick={()=>openRequestDraft({text:'Review requested part: '+p.name,mpn:p.mpn},navigate)}>Prepare request</Action>])}/><p>Read markings · {(result.ocrCodes||[]).join(', ')||'None detected'}</p></>}</>
 
 }
 
