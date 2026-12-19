@@ -1,3 +1,4 @@
+import { useWorkspace } from '../../../lib/WorkspaceContext';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Panel, Field, Action, Empty, Notice, DataTable, PartSelect, money, numeric, uid, today, useRecords, downloadFile, csvCell, attributesOf, compareParts } from '../StudioKit';
 import { readRecords } from '../StudioKit';
@@ -6,8 +7,9 @@ export const title="Maintenance History";
 export const group="Industrial";
 export const description="Record service events against registered equipment.";
 export default function Feature({inventory=[],requests=[],offers=[],tasks=[],navigate,onRefresh}) {
+  const { api, storage, session, demo } = useWorkspace();
 
- const equipment=readRecords('equipment');const [items,setItems,err]=useRecords('maintenance-history');const [id,setId]=useState(''),[date,setDate]=useState(today()),[notes,setNotes]=useState(''),[qty,setQty]=useState(1),[part,setPart]=useState('');
+ const equipment=readRecords('equipment', storage);const [items,setItems,err]=useRecords('maintenance-history');const [id,setId]=useState(''),[date,setDate]=useState(today()),[notes,setNotes]=useState(''),[qty,setQty]=useState(1),[part,setPart]=useState('');
  function add(e){e.preventDefault();setItems(v=>[{id:uid(),equipmentId:id,date,notes,quantity:Number(qty),partId:part},...v]);setNotes('');}
  return <><p>Service events are stored in this browser.</p>{!equipment.length&&<Notice>Register equipment first in Equipment Registry.</Notice>}
  <form onSubmit={add}><Field label="Equipment"><select required value={id} onChange={e=>setId(e.target.value)}><option value="">Choose equipment</option>{equipment.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>

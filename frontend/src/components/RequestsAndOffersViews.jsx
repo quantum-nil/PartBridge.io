@@ -1,8 +1,9 @@
+import { useWorkspace } from '../lib/WorkspaceContext';
 import React from 'react';
 import {
   ClipboardList, MessageSquare, CheckCircle2, XCircle, ArrowRight, Clock, MapPin
 } from 'lucide-react';
-import { api, formatINR, formatDateShort } from '../lib/api';
+import { formatINR, formatDateShort } from '../lib/api';
 
 const URGENCY_LUXURY = {
   production_stopped: { label: 'Production Stopped', cls: 'bg-[#7A2E2E]/10 text-[#6B2323] border-[#7A2E2E]/25' },
@@ -12,6 +13,7 @@ const URGENCY_LUXURY = {
 };
 
 export function RequestsView({ requests, onSelectRequest, onRefresh }) {
+  const { api } = useWorkspace();
   async function updateStatus(id, status) {
     await api.updateRequestStatus(id, status);
     onRefresh();
@@ -84,6 +86,7 @@ export function RequestsView({ requests, onSelectRequest, onRefresh }) {
 }
 
 export function OffersView({ offers, role, onRefresh }) {
+  const { api } = useWorkspace();
   const [shipments, setShipments] = React.useState([]);
 
   React.useEffect(() => {

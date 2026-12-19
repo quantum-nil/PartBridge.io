@@ -259,6 +259,18 @@ async def image_discovery(
     if safe_ext not in (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"):
         raise HTTPException(status_code=400, detail="Unsupported image format")
 
+    import base64
+    from gemini_client import generate_json
+    try:
+        vision = generate_json(
+            'Identify the visible industrial part. Return JSON with category, name, mpn and readable_text. '
+            'Use empty strings for unknown values. Do not invent part numbers.',
+            base64.b64encode(content).decode("ascii"),
+            file.content_type or "image/jpeg",
+        )
+    except Exception:
+        raise HTTPException(status_code=503, detail="Gemini Vision is unavailable.")
+
     att_id = f"att-{uuid.uuid4().hex[:8]}"
     stored_name = f"{att_id}{safe_ext}"
     (UPLOAD_DIR / stored_name).write_bytes(content)
@@ -273,10 +285,11 @@ async def image_discovery(
             (att_id, att_id, file.filename or stored_name, stored_name, file.content_type or "image/jpeg", len(content), utc_now_iso()),
         )
         listings = _load_enriched_listings(conn, include_sold=False)
-        suggestions = suggest_candidates_from_image_meta(file.filename or "", hint_text, listings)
+        description = " ".join(str(vision.get(k) or "") for k in ("category", "name", "mpn", "readable_text"))
+        suggestions = suggest_candidates_from_image_meta(description, hint_text, listings)
         log_audit(conn, "usr-buyer-1", "buyer", "image_discovery", att_id, "image_analyzed", {"category": suggestions["detected_category"]})
 
-    return {"attachment_id": att_id, "preview_url": f"/api/attachments/{att_id}/file", **suggestions}
+    return {"attachment_id": att_id, "preview_url": f"/api/attachments/{att_id}/file", "engine": "gemini", **suggestions}
 
 
 # ---------------------------------------------------------------------------

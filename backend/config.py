@@ -53,7 +53,6 @@ def get_settings() -> dict[str, Any]:
         "enforce_auth": _bool_env("PARTBRIDGE_ENFORCE_AUTH", False),
         "jwt_secret_configured": bool(os.environ.get("PARTBRIDGE_JWT_SECRET", "").strip()),
         "gemini_configured": bool(os.environ.get("GEMINI_API_KEY", "").strip()),
-        "openai_configured": bool(os.environ.get("OPENAI_API_KEY", "").strip()),
         "resend_configured": bool(os.environ.get("RESEND_API_KEY", "").strip()),
         "smtp_configured": bool(os.environ.get("SMTP_HOST", "").strip() and os.environ.get("SMTP_FROM", "").strip()),
         "webhook_configured": bool(os.environ.get("ALERT_WEBHOOK_URL", "").strip()),
@@ -74,9 +73,9 @@ def get_integration_readiness() -> dict[str, Any]:
     s = get_settings()
     return {
         "llm_extraction": {
-            "status": "live" if (s["gemini_configured"] or s["openai_configured"]) else "awaiting_env",
-            "provider": "gemini" if s["gemini_configured"] else ("openai" if s["openai_configured"] else "deterministic_fallback"),
-            "env_keys": ["GEMINI_API_KEY", "OPENAI_API_KEY"],
+            "status": "live" if s["gemini_configured"] else "awaiting_env",
+            "provider": "gemini" if s["gemini_configured"] else "deterministic_fallback",
+            "env_keys": ["GEMINI_API_KEY", "GEMINI_MODEL"],
         },
         "database": {
             "status": "configured" if s["database_url"] else "sqlite_local",

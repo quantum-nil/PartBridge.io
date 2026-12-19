@@ -33,6 +33,7 @@ const ROLES = [
 ];
 
 export default function Layout({
+  demo = false,
   activeTab,
   setActiveTab,
   role,
@@ -50,7 +51,7 @@ export default function Layout({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const currentUser = ROLES.find((r) => r.id === role) || ROLES[0];
-  const visibleIds = ROLE_NAV_IDS[role] || ROLE_NAV_IDS.buyer;
+  const visibleIds = demo ? ALL_NAV_ITEMS.map((item) => item.id) : (ROLE_NAV_IDS[role] || ROLE_NAV_IDS.buyer);
   const visibleNav = visibleIds
     .map((id) => ALL_NAV_ITEMS.find((it) => it.id === id))
     .filter(Boolean);

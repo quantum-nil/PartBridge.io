@@ -36,6 +36,7 @@ export default function LoginPage({
   initialMode = 'signin',
   onBackHome,
   onLoginSuccess,
+  onDemoSignIn,
 }) {
   const [mode, setMode] = useState(initialMode); // 'signin' | 'signup'
   const [email, setEmail] = useState('arjun.d@partbridge.io');
@@ -80,19 +81,7 @@ export default function LoginPage({
   }
 
   function handleDemoLogin(u) {
-    setEmail(u.email);
-    setSelectedRole(u.role);
-    setSubmitting(true);
-    setTimeout(() => {
-      onLoginSuccess({
-        role: u.role,
-        name: u.name,
-        email: u.email,
-        org: u.org,
-        remember: true,
-      });
-      setSubmitting(false);
-    }, 350);
+    onDemoSignIn(u.role);
   }
 
   return (
@@ -179,7 +168,7 @@ export default function LoginPage({
         {/* RIGHT PANEL: Frosted Ivory Glass Sign In / Sign Up Form */}
         <div className="lg:col-span-6 p-6 sm:p-10 flex flex-col justify-center gap-6 relative z-10 bg-gradient-to-br from-[#F8F5EF]/88 via-[#F1EBE1]/84 to-[#E8E0D4]/80">
           {/* Mode Switcher */}
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="inline-flex luxury-nav-pill rounded-full p-1">
               <button
                 type="button"
@@ -200,6 +189,13 @@ export default function LoginPage({
                 Request Access
               </button>
             </div>
+            <button
+              type="button"
+              onClick={() => onDemoSignIn('buyer')}
+              className="px-3 py-1.5 rounded-full text-xs font-bold text-[#7D5A3B] border border-[#7D5A3B]/30 bg-white/60 hover:bg-white transition cursor-pointer"
+            >
+              Demo Sign In
+            </button>
             <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#7D5A3B]">
               {mode === 'signin' ? 'Workspace SSO' : 'New Member'}
             </span>

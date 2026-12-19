@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { useWorkspace } from '../lib/WorkspaceContext';
 import {
   Camera, Upload, Sparkles, MapPin, ShieldCheck, CheckCircle2,
   Loader2, Plus, Minus, Trash2, Phone, Clock, Send, ScanLine,
@@ -19,6 +20,7 @@ export default function VisionScannerView({
   onSendEnquiry,
   onInspect3D,
 }) {
+  const { api } = useWorkspace();
   const fileInputRef = useRef(null);
   const [imageUrl, setImageUrl] = useState(null);
   const [fileName, setFileName] = useState('');
@@ -52,6 +54,7 @@ export default function VisionScannerView({
     try {
       const res = await analyzePartImage({
         imageUrl: url,
+        scan: api.visionScan,
         fileName: name,
         useLiveModel,
         onProgress: setProgress,

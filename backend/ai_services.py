@@ -9,17 +9,16 @@ All external LLM / Vision integrations:
 
 from __future__ import annotations
 
-import json
 import math
 import os
 import re
-import urllib.request
 from collections import Counter
 from typing import Any
 
 from pydantic import BaseModel, Field
 
 from matching import CATEGORY_KEYWORDS, KNOWN_MANUFACTURERS, parse_free_text_request
+from gemini_client import gemini_model, generate_json
 
 
 def sanitize_untrusted_text(text: str, max_len: int = 2000) -> str:
@@ -46,13 +45,11 @@ class LLMExtractedSchema(BaseModel):
 
 
 def extract_with_llm_or_fallback(free_text: str, user_specs: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Attempt live Gemini/OpenAI JSON extraction when configured, else deterministic local parser."""
+    """Attempt Gemini JSON extraction when configured, else use the local parser."""
     sanitized = sanitize_untrusted_text(free_text)
     baseline = parse_free_text_request(sanitized, user_specs)
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
-
-    if not gemini_key and not openai_key:
+    if not gemini_key:
         baseline["model_version"] = "deterministic-rules-v1"
         baseline["sanitized_input"] = sanitized
         return baseline
@@ -66,39 +63,8 @@ def extract_with_llm_or_fallback(free_text: str, user_specs: dict[str, Any] | No
     )
 
     try:
-        raw_json_text = ""
-        model_version = ""
-        if gemini_key:
-            model_version = "gemini-2.0-flash"
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_version}:generateContent?key={gemini_key}"
-            body = {
-                "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {"responseMimeType": "application/json", "temperature": 0.0},
-            }
-            req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
-            with urllib.request.urlopen(req, timeout=8) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-                raw_json_text = data["candidates"][0]["content"]["parts"][0]["text"]
-        elif openai_key:
-            model_version = "gpt-4o-mini"
-            url = "https://api.openai.com/v1/chat/completions"
-            body = {
-                "model": model_version,
-                "messages": [{"role": "user", "content": prompt}],
-                "response_format": {"type": "json_object"},
-                "temperature": 0.0,
-            }
-            req = urllib.request.Request(
-                url,
-                data=json.dumps(body).encode("utf-8"),
-                headers={"Content-Type": "application/json", "Authorization": f"Bearer {openai_key}"},
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=8) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-                raw_json_text = data["choices"][0]["message"]["content"]
-
-        validated = LLMExtractedSchema.model_validate_json(raw_json_text)
+        model_version = gemini_model()
+        validated = LLMExtractedSchema.model_validate(generate_json(prompt))
         merged_fields = dict(baseline["fields"])
         for k, v in validated.model_dump(exclude_none=True).items():
             if k == "notes":

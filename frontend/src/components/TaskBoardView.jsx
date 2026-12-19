@@ -1,9 +1,10 @@
+import { useWorkspace } from '../lib/WorkspaceContext';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   CheckSquare, Plus, Search, LayoutGrid, List, Trash2, CheckCircle2,
   Clock, Filter, User, Tag, X, Users, Repeat, Download, Zap, MessageSquare, Send
 } from 'lucide-react';
-import { api, PRIORITY_STYLES, timeUntil } from '../lib/api';
+import { PRIORITY_STYLES, timeUntil } from '../lib/api';
 
 const COLUMNS = [
   { id: 'todo', label: 'To Do', accent: 'border-t-[#8E8070]' },
@@ -19,6 +20,7 @@ const CATEGORIES = [
 ];
 
 export default function TaskBoardView({ tasks, onRefresh }) {
+  const { api } = useWorkspace();
   const [viewMode, setViewMode] = useState('kanban'); // kanban | list | workload | recurring
   const [search, setSearch] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');

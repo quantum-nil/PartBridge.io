@@ -10,11 +10,11 @@ export function normalizeDraft(input={}) {
     urgency:['production_stopped','high','medium','low'].includes(urgency)?urgency:'medium'
   };
 }
-export function openRequestDraft(input,navigate) {
-  try {sessionStorage.setItem(key,JSON.stringify(normalizeDraft(input)));} catch {return false;}
+export function openRequestDraft(input,navigate,session=window.sessionStorage) {
+  try {session.setItem(key,JSON.stringify(normalizeDraft(input)));} catch {return false;}
   navigate('finder');return true;
 }
-export function readRequestDraft() {
-  try {const raw=sessionStorage.getItem(key);return raw?normalizeDraft(JSON.parse(raw)):null;} catch {return null;}
+export function readRequestDraft(session=window.sessionStorage) {
+  try {const raw=session.getItem(key);return raw?normalizeDraft(JSON.parse(raw)):null;} catch {return null;}
 }
-export function clearRequestDraft() {try {sessionStorage.removeItem(key);} catch {}}
+export function clearRequestDraft(session=window.sessionStorage) {try {session.removeItem(key);} catch {}}

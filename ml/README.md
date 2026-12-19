@@ -30,10 +30,10 @@ Run these cells in Colab:
   - `mAP@50 >= 0.96` → Ready for production!
   - `mAP@50 < 0.95` → Download the worst misclassified test photos, fix/add labels, and re-run with `--epochs 150`.
 
-### Step 5: Drop the Exported Model into PartBridge
+### Step 5: Optional offline experiment
 1. Download `frontend/public/models/parts-yolo11.onnx` from Colab (`~19 MB`).
 2. Place it at:
    ```
    PartBridge/frontend/public/models/parts-yolo11.onnx
    ```
-3. Refresh **http://localhost:5173/** — `visionMatcher.js` automatically detects `/models/parts-yolo11.onnx` and runs your custom **zero-API-call YOLO11 detector** directly in the browser!
+3. The app uses Gemini for its vision features. The exported model is available for separate experiments and is not loaded by the app.

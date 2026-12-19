@@ -1,15 +1,17 @@
+import { useWorkspace } from '../lib/WorkspaceContext';
 import React, { useState, useMemo } from 'react';
 import {
   Package, Plus, UploadCloud, CheckCircle2, AlertTriangle, Search,
   Download, X, QrCode, RefreshCw
 } from 'lucide-react';
-import { api, formatINR, CONDITION_LABELS } from '../lib/api';
+import { formatINR, CONDITION_LABELS } from '../lib/api';
 
 const CSV_SAMPLE = `mpn,canonical_name,category,manufacturer,quantity,unit_price,condition,bin_location
 6204-2RS,Deep Groove Ball Bearing 6204-2RS,Bearings,SKF,12,310,new_oem,R1-B09
 30205,Tapered Roller Bearing 30205,Bearings,Timken,6,940,new_oem,R2-A08`;
 
 export default function InventoryView({ inventory, globalSearch, onRefresh }) {
+  const { api } = useWorkspace();
   const [search, setSearch] = useState(globalSearch || '');
   const [catFilter, setCatFilter] = useState('');
   const [showAdd, setShowAdd] = useState(false);

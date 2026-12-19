@@ -1,13 +1,15 @@
+import { useWorkspace } from '../../../lib/WorkspaceContext';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Panel, Field, Action, Empty, Notice, DataTable, PartSelect, money, numeric, uid, today, useRecords, downloadFile, csvCell, attributesOf, compareParts } from '../StudioKit';
 
-import { api } from '../../../lib/api';
+
 import { compareQuotes } from '../../../lib/quoteComparison';
 export const number=2;
 export const title="Supplier Quote Comparison";
 export const group="Procurement";
 export const description="Compare offers for the same request by total cost and lead time.";
 export default function Feature({inventory=[],requests=[],offers=[],tasks=[],navigate,onRefresh}) {
+  const { api } = useWorkspace();
 
  const [id,setId]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState('');
  const chosen=id||requests[0]?.id||'';

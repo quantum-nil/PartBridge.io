@@ -1,9 +1,10 @@
+import { useWorkspace } from '../lib/WorkspaceContext';
 import React, { useState } from 'react';
 import {
   GitCompare, MapPin, ShieldCheck, AlertTriangle, CheckCircle2,
   XCircle, Send, ChevronDown, ChevronUp, ShieldAlert, Clock, Package
 } from 'lucide-react';
-import { api, formatINR, CONDITION_LABELS } from '../lib/api';
+import { formatINR, CONDITION_LABELS } from '../lib/api';
 
 const MATCH_BADGES = {
   exact_match: { label: 'Exact Match', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
@@ -20,6 +21,7 @@ export default function MatchResultsView({
   loading,
   onEnquirySent,
 }) {
+  const { api } = useWorkspace();
   const [expandedId, setExpandedId] = useState(null);
   const [showExcluded, setShowExcluded] = useState(true);
   const [enquiryTarget, setEnquiryTarget] = useState(null);

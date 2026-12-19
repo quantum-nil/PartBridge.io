@@ -1,5 +1,8 @@
 # PartBridge.io
 
+Deployment instructions are available in the [deployment guide](docs/DEPLOYMENT.md).
+Demo and Gemini setup are covered in the [demo and AI guide](docs/DEMO_AND_AI.md).
+
 **AI-Powered Industrial Spare Parts Discovery, Explainable Matching & Large-Scale Operations SaaS**
 
 > Turning fragmented industrial inventory and chaotic breakdown procurement into a trusted, explainable, audit-ready discovery network — built for factories, suppliers, repair shops, and multi-plant operations.
@@ -65,7 +68,7 @@ PartBridge demonstrates a complete end-to-end industrial workflow out of the box
 - **Enquiry, Offer & Logistics Lifecycle:** Send enquiry → supplier quotes/rejects → buyer accepts → dispatch shipment tracking (`label_created` → `picked_up` → `in_transit` → `out_for_delivery` → `delivered`) → fulfilled.
 - **Industrial-Scale Task Board:** Kanban + Table + Team Workload + Recurring PM views, inline checklists, comment/shift-handoff threads, bulk status actions, SLA auto-escalation, server-side pagination (`/api/tasks/paged`), and CSV export (`/api/tasks/export.csv`).
 - **Governance, Billing & QA:** Role-based demo workspace (Buyer / Supplier / Admin), JWT auth & PBKDF2 password hashing, KYB document attachment vault, immutable audit trail, SaaS billing ledger, directional demand-forecast preview, and **automated Section 16.1 8-point functional benchmark (`8/8` / `100.0%` passing)**.
-- **3D CAD Viewer & AI Vision Pipeline:** Interactive **Three.js WebGL 3D CAD Viewer**, factory catalog & parts breakdown browser (`CadViewer3D.jsx`, `Catalog3DBrowser.jsx`, `PartsBreakdown3D.jsx`), browser-based **AI Vision Scanner** (`VisionScannerView.jsx`, `visionMatcher.js`), and **YOLO11 training pipeline** (`ml/train_parts_yolo.py`, `ml/dataset.yaml`).
+- **3D CAD Viewer & AI Vision Pipeline:** Interactive Three.js CAD viewer, factory catalog, parts breakdown browser, and Gemini-powered vision scanner. The optional offline YOLO training experiment is in `ml/`.
 - **Luxury Landing, Auth & Operations Studio (14 Modules):** Role-specific responsive navigation with dedicated Landing & Login experiences (`LandingPage.jsx`, `LoginPage.jsx`), duplicate-request warnings, task deletion confirmations, engineer sign-off highlights for alternative matches, and the **Operations Studio** (`01Feature.jsx`–`14Feature.jsx`):
   1. Part Compatibility Checker
   2. Supplier Quote Comparison
@@ -111,7 +114,7 @@ PartBridge operates as a **multi-sided B2B industrial SaaS** with a land-and-exp
 
 | Phase | Capabilities |
 | :--- | :--- |
-| **Phase 1 — Live Cloud Activation** *(env-ready in codebase)* | Plug credentials into `.env` to activate live **Gemini / OpenAI** extraction, **Resend / SMTP** email alerts, **Meta WhatsApp Cloud API**, HTTP **webhooks**, and **Stripe / Razorpay** checkout + HMAC-verified webhooks. |
+| **Phase 1 — Live Cloud Activation** *(env-ready in codebase)* | Plug credentials into `.env` to activate live **Gemini** extraction, **Resend / SMTP** email alerts, **Meta WhatsApp Cloud API**, HTTP **webhooks**, and **Stripe / Razorpay** checkout + HMAC-verified webhooks. |
 | **Phase 2 — Production Scale** | Swap local SQLite runtime for **PostgreSQL / Supabase** (`backend/postgres_schema.sql` with `pg_trgm` & optional `pgvector`), Alembic migrations, Redis-backed distributed rate limiting, and S3/Supabase object storage for attachments. |
 | **Phase 3 — Intelligent Industrial Mesh** | Full-scale vision model identification for damaged parts, automated PDF/scanned catalogue OCR pipelines, multi-step approval chains, real-time courier tracking APIs, and cross-cluster routing. |
 | **Phase 4 — Predictive Maintenance Network** | True time-series **demand forecasting** trained on verified historical breakdown & consumption data, automated safety-stock replenishment triggers, and ERP-native purchase-order automation. |
@@ -123,10 +126,10 @@ PartBridge operates as a **multi-sided B2B industrial SaaS** with a land-and-exp
 | Layer | Technology |
 | :--- | :--- |
 | **Frontend** | React 19, Vite 6, Tailwind CSS v4, Three.js WebGL, Recharts, Lucide Icons, local **Sansation** font family |
-| **AI / Vision** | Deterministic + LLM-validated extraction, cosine similarity retrieval, browser Vision Matcher, YOLO11 training pipeline (`ml/`) |
+| **AI / Vision** | Deterministic + LLM-validated extraction, cosine similarity retrieval, Gemini vision and optional offline YOLO11 training pipeline (`ml/`) |
 | **Backend** | Python 3.12, FastAPI, Pydantic v2, stdlib PBKDF2 + HS256 JWT auth, rate-limit & CORS middleware |
 | **Database** | SQLite (WAL mode) locally; PostgreSQL reference schema (`pg_trgm` + optional `pgvector`) ready |
-| **Integrations** | Env-driven adapters (`backend/config.py`, `backend/integrations.py`) for Gemini/OpenAI, Resend/SMTP, WhatsApp Cloud API, HTTP Webhooks, Stripe/Razorpay |
+| **Integrations** | Env-driven adapters (`backend/config.py`, `backend/integrations.py`) for Gemini, Resend/SMTP, WhatsApp Cloud API, HTTP Webhooks, Stripe/Razorpay |
 | **CI / Deploy** | GitHub Actions (`.github/workflows/ci.yml`), `backend/Dockerfile`, `docker-compose.yml`, `render.yaml`, `frontend/vercel.json` |
 
 ---

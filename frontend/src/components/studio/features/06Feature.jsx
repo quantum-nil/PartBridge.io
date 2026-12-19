@@ -1,3 +1,4 @@
+import { useWorkspace } from '../../../lib/WorkspaceContext';
 import React, { useState } from 'react';
 import { Panel, Field, Action, Notice, DataTable, uid, today, useRecords, readRecords, openStudioTool } from '../StudioKit';
 import { nextServiceDate, daysUntil } from '../../../lib/maintenance';
@@ -6,7 +7,8 @@ export const title='Predictive Maintenance Dashboard';
 export const group='Maintenance';
 export const description='Forecast service dates from equipment history and planned intervals.';
 export default function Feature({navigate}) {
-  const equipment=readRecords('equipment'),history=readRecords('maintenance-history');
+  const { api, storage, session, demo } = useWorkspace();
+  const equipment=readRecords('equipment', storage),history=readRecords('maintenance-history', storage);
   const [plans,setPlans,error]=useRecords('service-plans');
   const [id,setId]=useState(''),[interval,setInterval]=useState(30),[lastDate,setLastDate]=useState(today()),[message,setMessage]=useState('');
   function add(e){e.preventDefault();const machine=equipment.find(x=>x.id===id);if(!machine)return;
@@ -14,8 +16,8 @@ export default function Feature({navigate}) {
     setPlans(v=>[...v.filter(x=>x.equipmentId!==id),{id:uid(),equipmentId:id,name:machine.name,last,days:Number(interval)}]);
     setMessage('Service plan saved.');}
   function service(plan){try{
-    if(plan.equipmentId){const key='partbridge_studio_v1_maintenance-history';const rows=readRecords('maintenance-history');
-      localStorage.setItem(key,JSON.stringify([{id:uid(),equipmentId:plan.equipmentId,date:today(),notes:'Service completed from maintenance dashboard',quantity:0,partId:''},...rows]));}
+    if(plan.equipmentId){const key='partbridge_studio_v1_maintenance-history';const rows=readRecords('maintenance-history', storage);
+      storage.setItem(key,JSON.stringify([{id:uid(),equipmentId:plan.equipmentId,date:today(),notes:'Service completed from maintenance dashboard',quantity:0,partId:''},...rows]));}
     setPlans(v=>v.map(x=>x.id===plan.id?{...x,last:today()}:x));setMessage('Service recorded and next due date updated.');
   }catch{setMessage('Could not save service history.');}}
   const rows=plans.map(p=>{const latest=history.filter(h=>h.equipmentId===p.equipmentId&&p.equipmentId).map(h=>h.date).sort().at(-1);

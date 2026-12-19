@@ -1,9 +1,10 @@
+import { useWorkspace } from '../lib/WorkspaceContext';
 import React, { useEffect, useState } from 'react';
 import {
   Sparkles, Mic, MicOff, AlertTriangle, Info, ArrowRight,
   ShieldAlert, Cpu, Loader2, Camera, FileSpreadsheet, UploadCloud, CheckCircle2
 } from 'lucide-react';
-import { api } from '../lib/api';
+
 import { readRequestDraft, clearRequestDraft } from '../lib/requestDraft';
 
 const PRESETS = [
@@ -20,10 +21,11 @@ Grundfos mechanical seal 28mm qty 3 Rs 6200`;
 const CLUSTERS = ['MIDC Hingna', 'MIDC Butibori', 'Wadi Estate', 'Kalmeshwar MIDC', 'Kamptee Road', 'Sitabuldi'];
 
 export default function PartFinderView({ existingRequests = [], onRequestCreatedAndMatch }) {
+  const { api, session } = useWorkspace();
   const [mode, setMode] = useState('text'); // text | image | ocr
 
-  const [draft] = useState(readRequestDraft);
-  useEffect(()=>{clearRequestDraft();},[]);
+  const [draft] = useState(()=>readRequestDraft(session));
+  useEffect(()=>{clearRequestDraft(session);},[session]);
 
   // Natural Language State
   const [title, setTitle] = useState('');

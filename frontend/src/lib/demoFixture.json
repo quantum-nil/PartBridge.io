@@ -1,0 +1,3329 @@
+{
+  "inventory": [
+    {
+      "id": "lst-01",
+      "supplier_org_id": "org-sup-1",
+      "part_id": "part-6205",
+      "quantity": 18,
+      "unit_price": 420.0,
+      "currency": "INR",
+      "condition": "new_oem",
+      "status": "active",
+      "bin_location": "R1-B04",
+      "warranty_months": 12,
+      "is_private": false,
+      "confirmed_at": "2026-12-19T07:37:29.560466+00:00",
+      "updated_at": "2026-12-19T07:37:29.560466+00:00",
+      "notes": "Sealed factory carton, batch verified.",
+      "category": "Bearings",
+      "canonical_name": "Deep Groove Ball Bearing 6205-2RS",
+      "manufacturer": "SKF",
+      "mpn": "6205-2RS",
+      "model": "6205 Series",
+      "description": "Double rubber-sealed deep groove ball bearing for electric motors and conveyor rollers.",
+      "machine_compatibility": "Siemens 1LA7 / Conveyor Line 2 / General Motors",
+      "supplier_name": "Deccan Bearings & Drives",
+      "supplier_type": "supplier_dealer",
+      "verification_status": "verified",
+      "cluster": "MIDC Hingna",
+      "supplier_address": "Plot B-8, MIDC Hingna, Nagpur",
+      "lat": 21.1215,
+      "lon": 79.0041,
+      "response_reliability": 0.96,
+      "median_response_mins": 14,
+      "aliases": [
+        "ball bearing",
+        "deep groove bearing",
+        "6205",
+        "25x52x15 bearing",
+        "sealed bearing"
+      ],
+      "attributes": {
+        "bore_mm": {
+          "value": "25",
+          "unit": "mm",
+          "is_critical": true
+        },
+        "outer_diameter_mm": {
+          "value": "52",
+          "unit": "mm",
+          "is_critical": true
+        },
+        "width_mm": {
+          "value": "15",
+          "unit": "mm",
+          "is_critical": true
+        },
+        "seal_type": {
+          "value": "2RS Rubber",
+          "unit": "",
+          "is_critical": false
+        }
+      },
+      "age_days": 0.4,
+      "freshness_status": "fresh"
+    },
+    {
+      "id": "lst-08",
+      "supplier_org_id": "org-sup-2",
+      "part_id": "part-motor-5kw",
+      "quantity": 2,
+      "unit_price": 24800.0,
+      "currency": "INR",
+      "condition": "new_oem",
+      "status": "active",
+      "bin_location": "M1-FLOOR",
+      "warranty_months": 24,
+      "is_private": false,
+      "confirmed_at": "2026-12-19T02:49:29.560503+00:00",
+      "updated_at": "2026-12-19T02:49:29.560503+00:00",
+      "notes": "IE2 efficiency, test certificate included.",
+      "category": "Motors & Drives",
+      "canonical_name": "3-Phase Induction Motor 5.5 kW 415V",
+      "manufacturer": "Siemens",
+      "mpn": "1LE1001-1CB23",
+      "model": "1LE1 IE2",
+      "description": "Foot-mounted B3 squirrel-cage induction motor, 1450 RPM, IP55 enclosure.",
+      "machine_compatibility": "Cooling Tower Pump / Conveyor Drive 4",
+      "supplier_name": "Central India Electricals & Automation",
+      "supplier_type": "supplier_dealer",
+      "verification_status": "verified",
+      "cluster": "Wadi Estate",
+      "supplier_address": "Wadi Industrial Estate, Amravati Rd, Nagpur",
+      "lat": 21.1511,
+      "lon": 79.0028,
+      "response_reliability": 0.88,
+      "median_response_mins": 28,
+      "aliases": [
+        "induction motor",
+        "electric motor",
+        "3-phase motor",
+        "5.5kw motor",
+        "7.5hp motor"
+      ],
+      "attributes": {
+        "power_kw": {
+          "value": "5.5",
+          "unit": "kW",
+          "is_critical": true
+        },
+        "voltage_v": {
+          "value": "415",
+          "unit": "V",
+          "is_critical": true
+        },
+        "speed_rpm": {
+          "value": "1450",
+          "unit": "RPM",
+          "is_critical": false
+        }
+      },
+      "age_days": 0.6,
+      "freshness_status": "fresh"
+    },
+    {
+      "id": "lst-04",
+      "supplier_org_id": "org-sup-1",
+      "part_id": "part-6308",
+      "quantity": 8,
+      "unit_price": 1280.0,
+      "currency": "INR",
+      "condition": "new_oem",
+      "status": "active",
+      "bin_location": "R1-C09",
+      "warranty_months": 12,
+      "is_private": false,
+      "confirmed_at": "2026-12-18T22:01:29.560486+00:00",
+      "updated_at": "2026-12-18T22:01:29.560486+00:00",
+      "notes": "Heavy-duty stock on shelf.",
+      "category": "Bearings",
+      "canonical_name": "Deep Groove Ball Bearing 6308-2RS",
+      "manufacturer": "SKF",
+      "mpn": "6308-2RS",
+      "model": "6308 Series",
+      "description": "Heavy-duty sealed deep groove ball bearing for crusher shafts and large motors.",
+      "machine_compatibility": "Jaw Crusher Drive / 15kW Induction Motor",
+      "supplier_name": "Deccan Bearings & Drives",
+      "supplier_type": "supplier_dealer",
+      "verification_status": "verified",
+      "cluster": "MIDC Hingna",
+      "supplier_address": "Plot B-8, MIDC Hingna, Nagpur",
+      "lat": 21.1215,
+      "lon": 79.0041,
+      "response_reliability": 0.96,
+      "median_response_mins": 14,
+      "aliases": [
+        "ball bearing",
+        "heavy bearing",
+        "6308",
+        "40x90x23 bearing"
+      ],
+      "attributes": {
+        "bore_mm": {
+          "value": "40",
+          "unit": "mm",
+          "is_critical": true
+        },
+        "outer_diameter_mm": {
+          "value": "90",
+          "unit": "mm",
+          "is_critical": true
+        },
+        "width_mm": {
+          "value": "23",
+          "unit": "mm",
+          "is_critical": true
+        }
+      },
+      "age_days": 0.8,
+      "freshness_status": "fresh"
+    },
+    {
+      "id": "lst-11",
+      "supplier_org_id": "org-sup-1",
+      "part_id": "part-vbelt",
+      "quantity": 25,
+      "unit_price": 340.0,
+      "currency": "INR",
+      "condition": "new_oem",
+      "status": "active",
+      "bin_location": "B1-RACK",
+      "warranty_months": 6,
+      "is_private": false,
+      "confirmed_at": "2026-12-18T19:37:29.560516+00:00",
+      "updated_at": "2026-12-18T19:37:29.560516+00:00",
+      "notes": "Matched pair sets available.",
+      "category": "Belts & Transmission",
+      "canonical_name": "Hi-Power II V-Belt B-52",
+      "manufacturer": "Gates",
+      "mpn": "B-52",
+      "model": "Section B",
+      "description": "Classical wrapped B-section drive belt for industrial HVAC and compressor pulleys.",
+      "machine_compatibility": "Air Compressor AC-12 / Blower Unit",
+      "supplier_name": "Deccan Bearings & Drives",
+      "supplier_type": "supplier_dealer",
+      "verification_status": "verified",
+      "cluster": "MIDC Hingna",
+      "supplier_address": "Plot B-8, MIDC Hingna, Nagpur",
+      "lat": 21.1215,
+      "lon": 79.0041,
+      "response_reliability": 0.96,
+      "median_response_mins": 14,
+      "aliases": [
+        "v-belt",
+        "vee belt",
+        "drive belt",
+        "fan belt",
+        "b52"
+      ],
+      "attributes": {
+        "length_mm": {
+          "value": "1397",
+          "unit": "mm",
+          "is_critical": true
+        },
+        "width_mm": {
+          "value": "17",
+          "unit": "mm",
+          "is_critical": true
+        }
+      },
+      "age_days": 0.9,
+      "freshness_status": "fresh"
+    },
+    {
+      "id": "lst-03",
+      "supplier_org_id": "org-rep-1",
+      "part_id": "part-6205-alt",
+      "quantity": 10,
+      "unit_price": 290.0,
+      "currency": "INR",
+      "condition": "new_aftermarket",
+      "status": "active",
+      "bin_location": "C3-B02",
+      "warranty_months": 6,
+      "is_private": false,
+      "confirmed_at": "2026-12-18T17:13:29.560482+00:00",
+      "updated_at": "2026-12-18T17:13:29.560482+00:00",
+      "notes": "Shielded ZZ variant — check dust sealing needs.",
+      "category": "Bearings",
+      "canonical_name": "Deep Groove Ball Bearing 6205-ZZ",
+      "manufacturer": "NSK",
+      "mpn": "6205-ZZ",
+      "model": "6205 Shielded",
+      "description": "Metal-shielded 6205 bearing suitable for dry high-speed applications.",
+      "machine_compatibility": "Fan Blower / Packaging Drive",
+      "supplier_name": "Nagpur Rotating Equipment Refurbishers",
+      "supplier_type": "repair_shop",
+      "verification_status": "verified",
+      "cluster": "Kamptee Road",
+      "supplier_address": "Kamptee Road Industrial Park, Nagpur",
+      "lat": 21.1892,
+      "lon": 79.1315,
+      "response_reliability": 0.91,
+      "median_response_mins": 22,
+      "aliases": [
+        "ball bearing",
+        "6205",
+        "shielded bearing",
+        "deep groove"
+      ],
+      "attributes": {
+        "bore_mm": {
+          "value": "25",
+          "unit": "mm",
+          "is_critical": true
+        },
+        "outer_diameter_mm": {
+          "value": "52",
+          "unit": "mm",
+          "is_critical": true
+        },
+        "width_mm": {
+          "value": "15",
+          "unit": "mm",
+          "is_critical": true
+        },
+        "seal_type": {
+          "value": "ZZ Metal Shield",
+          "unit": "",
+          "is_critical": false
+        }
+      },
+      "age_days": 1.0,
+      "freshness_status": "fresh"
+    },
+    {
+      "id": "lst-13",
+      "supplier_org_id": "org-sup-3",
+      "part_id": "part-pump-hyd",
+      "quantity": 0,
+      "unit_price": 18900.0,
+      "currency": "INR",
+      "condition": "new_oem",
+      "status": "sold_out",
+      "bin_location": "H2-P03",
+      "warranty_months": 12,
+      "is_private": false,
+      "confirmed_at": "2026-12-18T12:25:29.560524+00:00",
+      "updated_at": "2026-12-18T12:25:29.560524+00:00",
+      "notes": "Sold out this morning; restock ETA 4 days.",
+      "category": "Hydraulics",
+      "canonical_name": "External Gear Hydraulic Pump AZPF-11",
+      "manufacturer": "Bosch Rexroth",
+      "mpn": "RXR-AZPF11",
+      "model": "AZPF",
+      "description": "High-pressure aluminum gear pump for hydraulic power packs, 250 bar rated.",
+      "machine_compatibility": "Hydraulic Press HP-40 / Power Pack 2",
+      "supplier_name": "Kalmeshwar Hydraulics & Seals",
+      "supplier_type": "supplier_dealer",
+      "verification_status": "pending",
+      "cluster": "Kalmeshwar MIDC",
+      "supplier_address": "Kalmeshwar MIDC Phase 1, Nagpur",
+      "lat": 21.2368,
+      "lon": 78.9182,
+      "response_reliability": 0.78,
+      "median_response_mins": 42,
+      "aliases": [
+        "hydraulic pump",
+        "gear pump",
+        "rexroth pump",
+        "azpf"
+      ],
+      "attributes": {
+        "pressure_bar": {
+          "value": "250",
+          "unit": "bar",
+          "is_critical": true
+        },
+        "shaft_mm": {
+          "value": "18",
+          "unit": "mm",
+          "is_critical": true
+        }
+      },
+      "age_days": 1.2,
+      "freshness_status": "fresh"
+    },
+    {
+      "id": "lst-07",
+      "supplier_org_id": "org-rep-1",
+      "part_id": "part-seal-28",
+      "quantity": 2,
+      "unit_price": 4100.0,
+      "currency": "INR",
+      "condition": "refurbished",
+      "status": "active",
+      "bin_location": "W1-R05",
+      "warranty_months": 3,
+      "is_private": false,
+      "confirmed_at": "2026-12-18T10:01:29.560498+00:00",
+      "updated_at": "2026-12-18T10:01:29.560498+00:00",
+      "notes": "Lapped & pressure tested to 25 bar.",
+      "category": "Seals & Gaskets",
+      "canonical_name": "Cartridge Mechanical Seal 28mm SiC/SiC",
+      "manufacturer": "Grundfos",
+      "mpn": "GRF-MS28",
+      "model": "CRN-28",
+      "description": "Balanced silicon-carbide mechanical shaft seal for vertical multistage pumps.",
+      "machine_compatibility": "Grundfos CRN 32 / Boiler Feed Pump",
+      "supplier_name": "Nagpur Rotating Equipment Refurbishers",
+      "supplier_type": "repair_shop",
+      "verification_status": "verified",
+      "cluster": "Kamptee Road",
+      "supplier_address": "Kamptee Road Industrial Park, Nagpur",
+      "lat": 21.1892,
+      "lon": 79.1315,
+      "response_reliability": 0.91,
+      "median_response_mins": 22,
+      "aliases": [
+        "mechanical seal",
+        "shaft seal",
+        "pump seal",
+        "28mm seal",
+        "lip seal"
+      ],
+      "attributes": {
+        "shaft_mm": {
+          "value": "28",
+          "unit": "mm",
+          "is_critical": true
+        },
+        "pressure_bar": {
+          "value": "25",
+          "unit": "bar",
+          "is_critical": true
+        },
+        "material": {
+          "value": "SiC/SiC Viton",
+          "unit": "",
+          "is_critical": false
+        }
+      },
+      "age_days": 1.3,
+      "freshness_status": "fresh"
+    },
+    {
+      "id": "lst-09",
+      "supplier_org_id": "org-sup-2",
+      "part_id": "part-contactor",
+      "quantity": 14,
+      "unit_price": 1650.0,
+      "currency": "INR",
+      "condition": "new_oem",
+      "status": "active",
+      "bin_location": "E1-D08",
+      "warranty_months": 12,
+      "is_private": false,
+      "confirmed_at": "2026-12-18T05:13:29.560508+00:00",
+      "updated_at": "2026-12-18T05:13:29.560508+00:00",
+      "notes": "DIN-rail mount, boxed.",
+      "category": "Electrical & Automation",
+      "canonical_name": "Power Contactor AF16-30-10 (24-60V Coil)",
+      "manufacturer": "ABB",
+      "mpn": "AF16-30-10",
+      "model": "AF16 Series",
+      "description": "3-pole 16A AC-3 industrial contactor with integrated surge suppression.",
+      "machine_compatibility": "Control Panel MCC-3 / Motor Starter",
+      "supplier_name": "Central India Electricals & Automation",
+      "supplier_type": "supplier_dealer",
+      "verification_status": "verified",
+      "cluster": "Wadi Estate",
+      "supplier_address": "Wadi Industrial Estate, Amravati Rd, Nagpur",
+      "lat": 21.1511,
+      "lon": 79.0028,
+      "response_reliability": 0.88,
+      "median_response_mins": 28,
+      "aliases": [
+        "contactor",
+        "magnetic contactor",
+        "abb contactor",
+        "16a contactor"
+      ],
+      "attributes": {
+        "voltage_v": {
+          "value": "415",
+          "unit": "V",
+          "is_critical": true
+        },
+        "current_a": {
+          "value": "16",
+          "unit": "A",
+          "is_critical": true
+        }
+      },
+      "age_days": 1.5,
+      "freshness_status": "fresh"
+    },
+    {
+      "id": "lst-15",
+      "supplier_org_id": "org-rep-1",
+      "part_id": "part-impeller",
+      "quantity": 3,
+      "unit_price": 5200.0,
+      "currency": "INR",
+      "condition": "reusable_inspected",
+      "status": "active",
+      "bin_location": "W2-IMP",
+      "warranty_months": 6,
+      "is_private": false,
+      "confirmed_at": "2026-12-17T17:13:29.560532+00:00",
+      "updated_at": "2026-12-17T17:13:29.560532+00:00",
+      "notes": "Dynamically balanced & ultrasonic tested.",
+      "category": "Pumps & Impellers",
+      "canonical_name": "Closed Centrifugal Pump Impeller 165mm",
+      "manufacturer": "Kirloskar",
+      "mpn": "KRS-IMP-165",
+      "model": "KDS-165",
+      "description": "Dynamically balanced cast iron impeller inspected and refurbished.",
+      "machine_compatibility": "Effluent Transfer Pump ETP-2",
+      "supplier_name": "Nagpur Rotating Equipment Refurbishers",
+      "supplier_type": "repair_shop",
+      "verification_status": "verified",
+      "cluster": "Kamptee Road",
+      "supplier_address": "Kamptee Road Industrial Park, Nagpur",
+      "lat": 21.1892,
+      "lon": 79.1315,
+      "response_reliability": 0.91,
+      "median_response_mins": 22,
+      "aliases": [
+        "impeller",
+        "pump impeller",
+        "centrifugal impeller",
+        "kirloskar impeller"
+      ],
+      "attributes": {
+        "outer_diameter_mm": {
+          "value": "165",
+          "unit": "mm",
+          "is_critical": true
+        },
+        "bore_mm": {
+          "value": "28",
+          "unit": "mm",
+          "is_critical": true
+        }
+      },
+      "age_days": 2.0,
+      "freshness_status": "fresh"
+    },
+    {
+      "id": "lst-02",
+      "supplier_org_id": "org-sup-2",
+      "part_id": "part-6205",
+      "quantity": 6,
+      "unit_price": 445.0,
+      "currency": "INR",
+      "condition": "new_oem",
+      "status": "active",
+      "bin_location": "E2-A11",
+      "warranty_months": 12,
+      "is_private": false,
+      "confirmed_at": "2026-12-17T14:49:29.560472+00:00",
+      "updated_at": "2026-12-17T14:49:29.560472+00:00",
+      "notes": "Ready for same-day pickup.",
+      "category": "Bearings",
+      "canonical_name": "Deep Groove Ball Bearing 6205-2RS",
+      "manufacturer": "SKF",
+      "mpn": "6205-2RS",
+      "model": "6205 Series",
+      "description": "Double rubber-sealed deep groove ball bearing for electric motors and conveyor rollers.",
+      "machine_compatibility": "Siemens 1LA7 / Conveyor Line 2 / General Motors",
+      "supplier_name": "Central India Electricals & Automation",
+      "supplier_type": "supplier_dealer",
+      "verification_status": "verified",
+      "cluster": "Wadi Estate",
+      "supplier_address": "Wadi Industrial Estate, Amravati Rd, Nagpur",
+      "lat": 21.1511,
+      "lon": 79.0028,
+      "response_reliability": 0.88,
+      "median_response_mins": 28,
+      "aliases": [
+        "ball bearing",
+        "deep groove bearing",
+        "6205",
+        "25x52x15 bearing",
+        "sealed bearing"
+      ],
+      "attributes": {
+        "bore_mm": {
+          "value": "25",
+          "unit": "mm",
+          "is_critical": true
+        },
+        "outer_diameter_mm": {
+          "value": "52",
+          "unit": "mm",
+          "is_critical": true
+        },
+        "width_mm": {
+          "value": "15",
+          "unit": "mm",
+          "is_critical": true
+        },
+        "seal_type": {
+          "value": "2RS Rubber",
+          "unit": "",
+          "is_critical": false
+        }
+      },
+      "age_days": 2.1,
+      "freshness_status": "recent"
+    },
+    {
+      "id": "lst-10",
+      "supplier_org_id": "org-sup-2",
+      "part_id": "part-plc",
+      "quantity": 1,
+      "unit_price": 31500.0,
+      "currency": "INR",
+      "condition": "new_oem",
+      "status": "active",
+      "bin_location": "E4-LOCK",
+      "warranty_months": 12,
+      "is_private": false,
+      "confirmed_at": "2026-12-16T12:25:29.560512+00:00",
+      "updated_at": "2026-12-16T12:25:29.560512+00:00",
+      "notes": "Single spare unit, firmware v4.5.",
+      "category": "Electrical & Automation",
+      "canonical_name": "SIMATIC S7-1200 CPU 1214C DC/DC/DC",
+      "manufacturer": "Siemens",
+      "mpn": "6ES7214-1AG40-0XB0",
+      "model": "CPU 1214C",
+      "description": "Compact industrial PLC controller with 14 DI / 10 DO / 2 AI integrated.",
+      "machine_compatibility": "Automated Packaging Cell / Line 1 PLC",
+      "supplier_name": "Central India Electricals & Automation",
+      "supplier_type": "supplier_dealer",
+      "verification_status": "verified",
+      "cluster": "Wadi Estate",
+      "supplier_address": "Wadi Industrial Estate, Amravati Rd, Nagpur",
+      "lat": 21.1511,
+      "lon": 79.0028,
+      "response_reliability": 0.88,
+      "median_response_mins": 28,
+      "aliases": [
+        "plc",
+        "cpu module",
+        "s7-1200",
+        "1214c",
+        "siemens plc"
+      ],
+      "attributes": {
+        "voltage_v": {
+          "value": "24",
+          "unit": "V",
+          "is_critical": true
+        },
+        "io_count": {
+          "value": "26",
+          "unit": "channels",
+          "is_critical": false
+        }
+      },
+      "age_days": 3.2,
+      "freshness_status": "recent"
+    },
+    {
+      "id": "lst-14",
+      "supplier_org_id": "org-sup-3",
+      "part_id": "part-hose",
+      "quantity": 12,
+      "unit_price": 2150.0,
+      "currency": "INR",
+      "condition": "new_oem",
+      "status": "active",
+      "bin_location": "H3-REEL",
+      "warranty_months": 6,
+      "is_private": false,
+      "confirmed_at": "2026-12-15T14:49:29.560528+00:00",
+      "updated_at": "2026-12-15T14:49:29.560528+00:00",
+      "notes": "Crimped with BSP swivel fittings.",
+      "category": "Hydraulics",
+      "canonical_name": "High-Pressure Hydraulic Hose 1/2\" 280 bar",
+      "manufacturer": "Parker",
+      "mpn": "PRK-451TC-8",
+      "model": "451TC",
+      "description": "Abrasion-resistant braided hydraulic hose assembly, 2m length, BSP swivel.",
+      "machine_compatibility": "Injection Molding Machine IMM-03",
+      "supplier_name": "Kalmeshwar Hydraulics & Seals",
+      "supplier_type": "supplier_dealer",
+      "verification_status": "pending",
+      "cluster": "Kalmeshwar MIDC",
+      "supplier_address": "Kalmeshwar MIDC Phase 1, Nagpur",
+      "lat": 21.2368,
+      "lon": 78.9182,
+      "response_reliability": 0.78,
+      "median_response_mins": 42,
+      "aliases": [
+        "hydraulic hose",
+        "high pressure hose",
+        "parker hose",
+        "braided hose"
+      ],
+      "attributes": {
+        "pressure_bar": {
+          "value": "280",
+          "unit": "bar",
+          "is_critical": true
+        },
+        "bore_mm": {
+          "value": "12.7",
+          "unit": "mm",
+          "is_critical": true
+        }
+      },
+      "age_days": 4.1,
+      "freshness_status": "recent"
+    },
+    {
+      "id": "lst-05",
+      "supplier_org_id": "org-sup-1",
+      "part_id": "part-30207",
+      "quantity": 4,
+      "unit_price": 1590.0,
+      "currency": "INR",
+      "condition": "new_oem",
+      "status": "active",
+      "bin_location": "R2-A03",
+      "warranty_months": 12,
+      "is_private": false,
+      "confirmed_at": "2026-12-14T17:13:29.560490+00:00",
+      "updated_at": "2026-12-14T17:13:29.560490+00:00",
+      "notes": "Timken genuine taper set.",
+      "category": "Bearings",
+      "canonical_name": "Tapered Roller Bearing 30207",
+      "manufacturer": "Timken",
+      "mpn": "30207",
+      "model": "Metric Taper",
+      "description": "Single-row tapered roller bearing for gearboxes and heavy radial-axial loads.",
+      "machine_compatibility": "Helical Gearbox HG-200 / Axle Hub",
+      "supplier_name": "Deccan Bearings & Drives",
+      "supplier_type": "supplier_dealer",
+      "verification_status": "verified",
+      "cluster": "MIDC Hingna",
+      "supplier_address": "Plot B-8, MIDC Hingna, Nagpur",
+      "lat": 21.1215,
+      "lon": 79.0041,
+      "response_reliability": 0.96,
+      "median_response_mins": 14,
+      "aliases": [
+        "roller bearing",
+        "tapered roller",
+        "30207",
+        "35x72x18.25 bearing"
+      ],
+      "attributes": {
+        "bore_mm": {
+          "value": "35",
+          "unit": "mm",
+          "is_critical": true
+        },
+        "outer_diameter_mm": {
+          "value": "72",
+          "unit": "mm",
+          "is_critical": true
+        },
+        "width_mm": {
+          "value": "18.25",
+          "unit": "mm",
+          "is_critical": true
+        }
+      },
+      "age_days": 5.0,
+      "freshness_status": "recent"
+    },
+    {
+      "id": "lst-12",
+      "supplier_org_id": "org-sup-3",
+      "part_id": "part-valve",
+      "quantity": 5,
+      "unit_price": 4200.0,
+      "currency": "INR",
+      "condition": "new_oem",
+      "status": "active",
+      "bin_location": "P2-V01",
+      "warranty_months": 12,
+      "is_private": false,
+      "confirmed_at": "2026-12-11T05:13:29.560521+00:00",
+      "updated_at": "2026-12-11T05:13:29.560521+00:00",
+      "notes": "24V DC coil included.",
+      "category": "Pneumatics & Valves",
+      "canonical_name": "5/2 Solenoid Valve VUVG-L14-M52",
+      "manufacturer": "Festo",
+      "mpn": "VUVG-L14-M52",
+      "model": "VUVG Series",
+      "description": "Inline pneumatic directional control valve, 24V DC coil, G1/8 ports.",
+      "machine_compatibility": "Pick & Place Actuator / Press Guard",
+      "supplier_name": "Kalmeshwar Hydraulics & Seals",
+      "supplier_type": "supplier_dealer",
+      "verification_status": "pending",
+      "cluster": "Kalmeshwar MIDC",
+      "supplier_address": "Kalmeshwar MIDC Phase 1, Nagpur",
+      "lat": 21.2368,
+      "lon": 78.9182,
+      "response_reliability": 0.78,
+      "median_response_mins": 42,
+      "aliases": [
+        "solenoid valve",
+        "5/2 valve",
+        "pneumatic valve",
+        "festo valve"
+      ],
+      "attributes": {
+        "voltage_v": {
+          "value": "24",
+          "unit": "V",
+          "is_critical": true
+        },
+        "pressure_bar": {
+          "value": "8",
+          "unit": "bar",
+          "is_critical": true
+        }
+      },
+      "age_days": 8.5,
+      "freshness_status": "aging"
+    },
+    {
+      "id": "lst-06",
+      "supplier_org_id": "org-sup-3",
+      "part_id": "part-seal-28",
+      "quantity": 3,
+      "unit_price": 6450.0,
+      "currency": "INR",
+      "condition": "new_oem",
+      "status": "active",
+      "bin_location": "H1-S02",
+      "warranty_months": 6,
+      "is_private": false,
+      "confirmed_at": "2026-11-30T05:13:29.560494+00:00",
+      "updated_at": "2026-11-30T05:13:29.560494+00:00",
+      "notes": "Aging count — please re-confirm before dispatch.",
+      "category": "Seals & Gaskets",
+      "canonical_name": "Cartridge Mechanical Seal 28mm SiC/SiC",
+      "manufacturer": "Grundfos",
+      "mpn": "GRF-MS28",
+      "model": "CRN-28",
+      "description": "Balanced silicon-carbide mechanical shaft seal for vertical multistage pumps.",
+      "machine_compatibility": "Grundfos CRN 32 / Boiler Feed Pump",
+      "supplier_name": "Kalmeshwar Hydraulics & Seals",
+      "supplier_type": "supplier_dealer",
+      "verification_status": "pending",
+      "cluster": "Kalmeshwar MIDC",
+      "supplier_address": "Kalmeshwar MIDC Phase 1, Nagpur",
+      "lat": 21.2368,
+      "lon": 78.9182,
+      "response_reliability": 0.78,
+      "median_response_mins": 42,
+      "aliases": [
+        "mechanical seal",
+        "shaft seal",
+        "pump seal",
+        "28mm seal",
+        "lip seal"
+      ],
+      "attributes": {
+        "shaft_mm": {
+          "value": "28",
+          "unit": "mm",
+          "is_critical": true
+        },
+        "pressure_bar": {
+          "value": "25",
+          "unit": "bar",
+          "is_critical": true
+        },
+        "material": {
+          "value": "SiC/SiC Viton",
+          "unit": "",
+          "is_critical": false
+        }
+      },
+      "age_days": 19.5,
+      "freshness_status": "stale"
+    },
+    {
+      "id": "lst-16",
+      "supplier_org_id": "org-rep-1",
+      "part_id": "part-fan",
+      "quantity": 9,
+      "unit_price": 480.0,
+      "currency": "INR",
+      "condition": "new_aftermarket",
+      "status": "active",
+      "bin_location": "W1-F07",
+      "warranty_months": 6,
+      "is_private": false,
+      "confirmed_at": "2026-11-23T17:13:29.560536+00:00",
+      "updated_at": "2026-11-23T17:13:29.560536+00:00",
+      "notes": "Last counted nearly a month ago.",
+      "category": "Motors & Drives",
+      "canonical_name": "Motor Cooling Fan 210mm Polypropylene",
+      "manufacturer": "Crompton Greaves",
+      "mpn": "CG-FAN-210",
+      "model": "Frame 132",
+      "description": "Replacement external cooling fan cowl impeller for TEFC industrial motors.",
+      "machine_compatibility": "Frame 132M 5.5-7.5kW Motors",
+      "supplier_name": "Nagpur Rotating Equipment Refurbishers",
+      "supplier_type": "repair_shop",
+      "verification_status": "verified",
+      "cluster": "Kamptee Road",
+      "supplier_address": "Kamptee Road Industrial Park, Nagpur",
+      "lat": 21.1892,
+      "lon": 79.1315,
+      "response_reliability": 0.91,
+      "median_response_mins": 22,
+      "aliases": [
+        "cooling fan",
+        "motor fan",
+        "cowl fan",
+        "crompton fan"
+      ],
+      "attributes": {
+        "bore_mm": {
+          "value": "38",
+          "unit": "mm",
+          "is_critical": true
+        },
+        "outer_diameter_mm": {
+          "value": "210",
+          "unit": "mm",
+          "is_critical": true
+        }
+      },
+      "age_days": 26.0,
+      "freshness_status": "stale"
+    }
+  ],
+  "requests": [
+    {
+      "id": "req-101",
+      "buyer_org_id": "org-buyer-1",
+      "created_by": "usr-buyer-1",
+      "part_id": "part-6205",
+      "title": "Urgent SKF 6205-2RS Bearing for Conveyor Line 2",
+      "category": "Bearings",
+      "mpn": "6205-2RS",
+      "manufacturer": "SKF",
+      "free_text": "Conveyor Line 2 stopped due to seized drive bearing. Need 4 pcs SKF 6205-2RS deep groove ball bearing 25x52x15 mm urgently today.",
+      "quantity": 4,
+      "urgency": "production_stopped",
+      "condition_pref": "new_oem",
+      "delivery_cluster": "MIDC Hingna",
+      "lat": 21.1162,
+      "lon": 78.9963,
+      "needed_by": "2026-12-20T05:13:29.560901+00:00",
+      "status": "enquired",
+      "created_at": "2026-12-19T10:01:29.562356+00:00",
+      "updated_at": "2026-12-19T10:01:29.562356+00:00",
+      "buyer_name": "Vidarbha Precision Forge Pvt. Ltd.",
+      "offer_count": 2,
+      "match_count": 0,
+      "specs": {
+        "bore_mm": 25,
+        "outer_diameter_mm": 52,
+        "width_mm": 15
+      },
+      "extracted": {
+        "engine": "deterministic_local",
+        "llm_configured": false,
+        "fields": {
+          "category": {
+            "value": "Bearings",
+            "unit": "",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "manufacturer": {
+            "value": "SKF",
+            "unit": "",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "mpn": {
+            "value": "6205-2RS",
+            "unit": "",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "bore_mm": {
+            "value": 25.0,
+            "unit": "mm",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "outer_diameter_mm": {
+            "value": 52.0,
+            "unit": "mm",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "width_mm": {
+            "value": 15.0,
+            "unit": "mm",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "quantity": {
+            "value": 4,
+            "unit": "pcs",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "urgency": {
+            "value": "production_stopped",
+            "unit": "",
+            "source": "inferred",
+            "confidence": 0.91
+          }
+        },
+        "missing_critical_fields": [],
+        "alias_expansions": [
+          "ball bearing",
+          "deep groove",
+          "roller bearing",
+          "tapered roller"
+        ],
+        "safety_notice": "AI extraction assists discovery only. Engineering compatibility requires verified specifications and qualified human approval.",
+        "overall_confidence": 0.99
+      },
+      "missing_fields": []
+    },
+    {
+      "id": "req-102",
+      "buyer_org_id": "org-buyer-1",
+      "created_by": "usr-buyer-1",
+      "part_id": "part-seal-28",
+      "title": "Grundfos Mechanical Shaft Seal 28mm (Boiler Feed)",
+      "category": "Seals & Gaskets",
+      "mpn": "GRF-MS28",
+      "manufacturer": "Grundfos",
+      "free_text": "Looking for replacement mechanical shaft seal 28mm rated 25 bar for vertical multistage boiler feed pump.",
+      "quantity": 1,
+      "urgency": "high",
+      "condition_pref": "any",
+      "delivery_cluster": "MIDC Hingna",
+      "lat": 21.1162,
+      "lon": 78.9963,
+      "needed_by": "2026-12-21T17:13:29.560915+00:00",
+      "status": "matched",
+      "created_at": "2026-12-18T14:49:29.563745+00:00",
+      "updated_at": "2026-12-18T14:49:29.563745+00:00",
+      "buyer_name": "Vidarbha Precision Forge Pvt. Ltd.",
+      "offer_count": 0,
+      "match_count": 0,
+      "specs": {
+        "shaft_mm": 28,
+        "pressure_bar": 25
+      },
+      "extracted": {
+        "engine": "deterministic_local",
+        "llm_configured": false,
+        "fields": {
+          "category": {
+            "value": "Seals & Gaskets",
+            "unit": "",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "manufacturer": {
+            "value": "Grundfos",
+            "unit": "",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "mpn": {
+            "value": "GRF-MS28",
+            "unit": "",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "pressure_bar": {
+            "value": 25.0,
+            "unit": "bar",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "quantity": {
+            "value": 1,
+            "unit": "pcs",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "shaft_mm": {
+            "value": 28.0,
+            "unit": "mm",
+            "source": "user_provided",
+            "confidence": 1.0
+          }
+        },
+        "missing_critical_fields": [],
+        "alias_expansions": [
+          "mechanical seal",
+          "shaft seal",
+          "oil seal",
+          "lip seal",
+          "hydraulic pump",
+          "gear pump",
+          "centrifugal pump",
+          "impeller"
+        ],
+        "safety_notice": "AI extraction assists discovery only. Engineering compatibility requires verified specifications and qualified human approval.",
+        "overall_confidence": 1.0
+      },
+      "missing_fields": []
+    },
+    {
+      "id": "req-103",
+      "buyer_org_id": "org-buyer-2",
+      "created_by": "usr-buyer-1",
+      "part_id": "part-motor-5kw",
+      "title": "5.5 kW 415V 3-Phase Induction Motor",
+      "category": "Motors & Drives",
+      "mpn": "1LE1001-1CB23",
+      "manufacturer": "Siemens",
+      "free_text": "Need 1 Siemens 5.5 kW (7.5 HP) 415V 1450 RPM induction motor for cooling tower pump.",
+      "quantity": 1,
+      "urgency": "high",
+      "condition_pref": "new_oem",
+      "delivery_cluster": "MIDC Butibori",
+      "lat": 20.9288,
+      "lon": 78.9834,
+      "needed_by": "2026-12-22T17:13:29.560922+00:00",
+      "status": "open",
+      "created_at": "2026-12-17T17:13:29.564098+00:00",
+      "updated_at": "2026-12-17T17:13:29.564098+00:00",
+      "buyer_name": "Butibori Agro Machinery Ltd.",
+      "offer_count": 0,
+      "match_count": 0,
+      "specs": {
+        "power_kw": 5.5,
+        "voltage_v": 415
+      },
+      "extracted": {
+        "engine": "deterministic_local",
+        "llm_configured": false,
+        "fields": {
+          "category": {
+            "value": "Motors & Drives",
+            "unit": "",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "manufacturer": {
+            "value": "Siemens",
+            "unit": "",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "mpn": {
+            "value": "1LE1001-1CB23",
+            "unit": "",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "voltage_v": {
+            "value": 415.0,
+            "unit": "V",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "power_kw": {
+            "value": 5.5,
+            "unit": "kW",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "speed_rpm": {
+            "value": 1450,
+            "unit": "RPM",
+            "source": "extracted",
+            "confidence": 0.9
+          },
+          "quantity": {
+            "value": 1,
+            "unit": "pcs",
+            "source": "user_provided",
+            "confidence": 1.0
+          }
+        },
+        "missing_critical_fields": [],
+        "alias_expansions": [
+          "induction motor",
+          "3-phase motor",
+          "ac motor",
+          "electric motor",
+          "hydraulic pump",
+          "gear pump",
+          "centrifugal pump",
+          "impeller"
+        ],
+        "safety_notice": "AI extraction assists discovery only. Engineering compatibility requires verified specifications and qualified human approval.",
+        "overall_confidence": 0.99
+      },
+      "missing_fields": []
+    },
+    {
+      "id": "req-104",
+      "buyer_org_id": "org-buyer-1",
+      "created_by": "usr-buyer-1",
+      "part_id": "part-plc",
+      "title": "Siemens S7-1200 CPU 1214C Replacement PLC",
+      "category": "Electrical & Automation",
+      "mpn": "6ES7214-1AG40-0XB0",
+      "manufacturer": "Siemens",
+      "free_text": "Packaging cell PLC fault. Need 1 unit 24V CPU 1214C DC/DC/DC ASAP.",
+      "quantity": 1,
+      "urgency": "high",
+      "condition_pref": "new_oem",
+      "delivery_cluster": "MIDC Hingna",
+      "lat": 21.1162,
+      "lon": 78.9963,
+      "needed_by": "2026-12-21T05:13:29.560927+00:00",
+      "status": "progressing",
+      "created_at": "2026-12-16T12:25:29.564432+00:00",
+      "updated_at": "2026-12-16T12:25:29.564432+00:00",
+      "buyer_name": "Vidarbha Precision Forge Pvt. Ltd.",
+      "offer_count": 1,
+      "match_count": 0,
+      "specs": {
+        "voltage_v": 24
+      },
+      "extracted": {
+        "engine": "deterministic_local",
+        "llm_configured": false,
+        "fields": {
+          "category": {
+            "value": "Electrical & Automation",
+            "unit": "",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "manufacturer": {
+            "value": "Siemens",
+            "unit": "",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "mpn": {
+            "value": "6ES7214-1AG40-0XB0",
+            "unit": "",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "voltage_v": {
+            "value": 24.0,
+            "unit": "V",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "quantity": {
+            "value": 1,
+            "unit": "pcs",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "urgency": {
+            "value": "high",
+            "unit": "",
+            "source": "inferred",
+            "confidence": 0.84
+          }
+        },
+        "missing_critical_fields": [],
+        "alias_expansions": [
+          "programmable logic controller",
+          "cpu module",
+          "automation controller",
+          "s7-1200"
+        ],
+        "safety_notice": "AI extraction assists discovery only. Engineering compatibility requires verified specifications and qualified human approval.",
+        "overall_confidence": 0.97
+      },
+      "missing_fields": []
+    },
+    {
+      "id": "req-105",
+      "buyer_org_id": "org-buyer-2",
+      "created_by": "usr-buyer-1",
+      "part_id": "part-vbelt",
+      "title": "Gates B-52 V-Belts for Air Compressor",
+      "category": "Belts & Transmission",
+      "mpn": "B-52",
+      "manufacturer": "Gates",
+      "free_text": "Routine preventive maintenance kit requires 6 pcs Gates B-52 drive belt.",
+      "quantity": 6,
+      "urgency": "medium",
+      "condition_pref": "any",
+      "delivery_cluster": "MIDC Butibori",
+      "lat": 20.9288,
+      "lon": 78.9834,
+      "needed_by": "2026-12-26T17:13:29.560932+00:00",
+      "status": "open",
+      "created_at": "2026-12-15T17:13:29.564758+00:00",
+      "updated_at": "2026-12-15T17:13:29.564758+00:00",
+      "buyer_name": "Butibori Agro Machinery Ltd.",
+      "offer_count": 0,
+      "match_count": 0,
+      "specs": {},
+      "extracted": {
+        "engine": "deterministic_local",
+        "llm_configured": false,
+        "fields": {
+          "category": {
+            "value": "Belts & Transmission",
+            "unit": "",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "manufacturer": {
+            "value": "Gates",
+            "unit": "",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "mpn": {
+            "value": "B-52",
+            "unit": "",
+            "source": "user_provided",
+            "confidence": 1.0
+          },
+          "quantity": {
+            "value": 6,
+            "unit": "pcs",
+            "source": "user_provided",
+            "confidence": 1.0
+          }
+        },
+        "missing_critical_fields": [],
+        "alias_expansions": [
+          "v-belt",
+          "vee belt",
+          "drive belt",
+          "fan belt"
+        ],
+        "safety_notice": "AI extraction assists discovery only. Engineering compatibility requires verified specifications and qualified human approval.",
+        "overall_confidence": 1.0
+      },
+      "missing_fields": []
+    }
+  ],
+  "offers": [
+    {
+      "id": "off-202",
+      "request_id": "req-101",
+      "listing_id": "lst-02",
+      "supplier_org_id": "org-sup-2",
+      "quantity_offered": 4,
+      "price_optional": 445.0,
+      "currency": "INR",
+      "lead_time_hours": 4,
+      "message": "Can arrange courier by 6 PM today.",
+      "buyer_note": "",
+      "status": "enquiry_sent",
+      "created_at": "2026-12-19T12:25:29.565081+00:00",
+      "updated_at": "2026-12-19T12:25:29.565081+00:00",
+      "request_title": "Urgent SKF 6205-2RS Bearing for Conveyor Line 2",
+      "urgency": "production_stopped",
+      "buyer_org_id": "org-buyer-1",
+      "buyer_name": "Vidarbha Precision Forge Pvt. Ltd.",
+      "supplier_name": "Central India Electricals & Automation",
+      "cluster": "Wadi Estate",
+      "canonical_name": "Deep Groove Ball Bearing 6205-2RS",
+      "mpn": "6205-2RS",
+      "condition": "new_oem",
+      "available_quantity": 6
+    },
+    {
+      "id": "off-201",
+      "request_id": "req-101",
+      "listing_id": "lst-01",
+      "supplier_org_id": "org-sup-1",
+      "quantity_offered": 4,
+      "price_optional": 415.0,
+      "currency": "INR",
+      "lead_time_hours": 2,
+      "message": "In stock at MIDC Hingna Bay R1-B04. Dispatch ready in 90 minutes.",
+      "buyer_note": "",
+      "status": "quoted",
+      "created_at": "2026-12-19T11:13:29.564880+00:00",
+      "updated_at": "2026-12-19T11:13:29.564880+00:00",
+      "request_title": "Urgent SKF 6205-2RS Bearing for Conveyor Line 2",
+      "urgency": "production_stopped",
+      "buyer_org_id": "org-buyer-1",
+      "buyer_name": "Vidarbha Precision Forge Pvt. Ltd.",
+      "supplier_name": "Deccan Bearings & Drives",
+      "cluster": "MIDC Hingna",
+      "canonical_name": "Deep Groove Ball Bearing 6205-2RS",
+      "mpn": "6205-2RS",
+      "condition": "new_oem",
+      "available_quantity": 18
+    },
+    {
+      "id": "off-203",
+      "request_id": "req-104",
+      "listing_id": "lst-10",
+      "supplier_org_id": "org-sup-2",
+      "quantity_offered": 1,
+      "price_optional": 31200.0,
+      "currency": "INR",
+      "lead_time_hours": 6,
+      "message": "Confirmed genuine sealed box with warranty invoice.",
+      "buyer_note": "Approved by Plant Lead — dispatch scheduled.",
+      "status": "accepted",
+      "created_at": "2026-12-17T22:01:29.565130+00:00",
+      "updated_at": "2026-12-17T22:01:29.565130+00:00",
+      "request_title": "Siemens S7-1200 CPU 1214C Replacement PLC",
+      "urgency": "high",
+      "buyer_org_id": "org-buyer-1",
+      "buyer_name": "Vidarbha Precision Forge Pvt. Ltd.",
+      "supplier_name": "Central India Electricals & Automation",
+      "cluster": "Wadi Estate",
+      "canonical_name": "SIMATIC S7-1200 CPU 1214C DC/DC/DC",
+      "mpn": "6ES7214-1AG40-0XB0",
+      "condition": "new_oem",
+      "available_quantity": 1
+    }
+  ],
+  "tasks": [
+    {
+      "id": "tsk-01",
+      "title": "Approve dispatch quote for SKF 6205-2RS (Line 2 Stoppage)",
+      "description": "Review Deccan Bearings offer off-201 (₹415/pc, 2h lead time) and issue PO to restart Conveyor Line 2.",
+      "category": "procurement",
+      "priority": "critical",
+      "status": "in_progress",
+      "assignee_name": "Arjun Deshmukh",
+      "assignee_role": "buyer",
+      "department": "Maintenance",
+      "plant_cluster": "MIDC Hingna",
+      "linked_request_id": "req-101",
+      "linked_listing_id": "lst-01",
+      "due_date": "2026-12-19T22:01:29.565201+00:00",
+      "estimated_mins": 20,
+      "completed_at": null,
+      "created_at": "2026-12-16T17:13:29.565192+00:00",
+      "updated_at": "2026-12-16T17:13:29.565192+00:00",
+      "checklist": [
+        {
+          "id": "c1",
+          "text": "Verify batch seal code (2RS rubber)",
+          "done": true
+        },
+        {
+          "id": "c2",
+          "text": "Confirm GST invoice & gate pass",
+          "done": false
+        },
+        {
+          "id": "c3",
+          "text": "Schedule runner pickup from R1-B04",
+          "done": false
+        }
+      ],
+      "tags": [
+        "line-2",
+        "downtime",
+        "urgent-po"
+      ]
+    },
+    {
+      "id": "tsk-11",
+      "title": "Run 8-point hybrid matching QA benchmark",
+      "description": "Execute automated test suite from report Section 16.1 and verify zero unsafe matches pass hard filter.",
+      "category": "qa_compliance",
+      "priority": "high",
+      "status": "done",
+      "assignee_name": "Rohan Joshi",
+      "assignee_role": "admin",
+      "department": "Platform QA",
+      "plant_cluster": "Sitabuldi",
+      "linked_request_id": null,
+      "linked_listing_id": null,
+      "due_date": "2026-12-18T17:13:29.566217+00:00",
+      "estimated_mins": 15,
+      "completed_at": "2026-12-19T07:37:29.566221+00:00",
+      "created_at": "2026-12-16T17:13:29.566213+00:00",
+      "updated_at": "2026-12-16T17:13:29.566213+00:00",
+      "checklist": [
+        {
+          "id": "c1",
+          "text": "Run critical dimension conflict test",
+          "done": true
+        },
+        {
+          "id": "c2",
+          "text": "Verify AI fallback mode",
+          "done": true
+        }
+      ],
+      "tags": [
+        "benchmark",
+        "safety"
+      ]
+    },
+    {
+      "id": "tsk-05",
+      "title": "Coordinate courier for S7-1200 PLC CPU 1214C",
+      "description": "Offer off-203 accepted. Pack ESD-safe container and dispatch from Wadi Estate to MIDC Hingna.",
+      "category": "logistics",
+      "priority": "high",
+      "status": "in_progress",
+      "assignee_name": "Priya Kulkarni",
+      "assignee_role": "supplier",
+      "department": "Dispatch",
+      "plant_cluster": "Wadi Estate",
+      "linked_request_id": "req-104",
+      "linked_listing_id": "lst-10",
+      "due_date": "2026-12-20T02:49:29.565820+00:00",
+      "estimated_mins": 40,
+      "completed_at": null,
+      "created_at": "2026-12-16T17:13:29.565809+00:00",
+      "updated_at": "2026-12-16T17:13:29.565809+00:00",
+      "checklist": [
+        {
+          "id": "c1",
+          "text": "ESD pouch seal & serial capture",
+          "done": true
+        },
+        {
+          "id": "c2",
+          "text": "Handover to express courier",
+          "done": false
+        }
+      ],
+      "tags": [
+        "esd",
+        "dispatch"
+      ]
+    },
+    {
+      "id": "tsk-02",
+      "title": "Engineering sign-off on 6205-ZZ alternative bearing",
+      "description": "Confirm whether metal-shielded NSK 6205-ZZ is acceptable as emergency backup for wet conveyor zone.",
+      "category": "engineering_review",
+      "priority": "high",
+      "status": "todo",
+      "assignee_name": "S. Patil",
+      "assignee_role": "buyer",
+      "department": "Reliability Eng",
+      "plant_cluster": "MIDC Hingna",
+      "linked_request_id": "req-101",
+      "linked_listing_id": "lst-03",
+      "due_date": "2026-12-20T07:37:29.565533+00:00",
+      "estimated_mins": 30,
+      "completed_at": null,
+      "created_at": "2026-12-16T17:13:29.565519+00:00",
+      "updated_at": "2026-12-16T17:13:29.565519+00:00",
+      "checklist": [
+        {
+          "id": "c1",
+          "text": "Check washdown ingress protection",
+          "done": false
+        },
+        {
+          "id": "c2",
+          "text": "Record approval in audit log",
+          "done": false
+        }
+      ],
+      "tags": [
+        "compatibility",
+        "engineer-signoff"
+      ]
+    },
+    {
+      "id": "tsk-03",
+      "title": "Re-confirm stale Grundfos seal count (19 days old)",
+      "description": "Kalmeshwar Hydraulics listing lst-06 has crossed freshness threshold. Call store manager to verify 3 units on shelf.",
+      "category": "stock_verification",
+      "priority": "high",
+      "status": "todo",
+      "assignee_name": "Priya Kulkarni",
+      "assignee_role": "supplier",
+      "department": "Inventory Ops",
+      "plant_cluster": "Kalmeshwar MIDC",
+      "linked_request_id": "req-102",
+      "linked_listing_id": "lst-06",
+      "due_date": "2026-12-20T12:25:29.565639+00:00",
+      "estimated_mins": 15,
+      "completed_at": null,
+      "created_at": "2026-12-16T17:13:29.565628+00:00",
+      "updated_at": "2026-12-16T17:13:29.565628+00:00",
+      "checklist": [
+        {
+          "id": "c1",
+          "text": "Physical shelf scan at H1-S02",
+          "done": false
+        },
+        {
+          "id": "c2",
+          "text": "Click Confirm Stock in PartBridge",
+          "done": false
+        }
+      ],
+      "tags": [
+        "freshness",
+        "stale-alert"
+      ]
+    },
+    {
+      "id": "tsk-09",
+      "title": "Audit Crompton cooling fan stale listing (26 days)",
+      "description": "Flagged by automated freshness monitor. Trigger shelf recount or mark listing reserved.",
+      "category": "qa_compliance",
+      "priority": "medium",
+      "status": "todo",
+      "assignee_name": "Rohan Joshi",
+      "assignee_role": "admin",
+      "department": "Quality Assurance",
+      "plant_cluster": "Kamptee Road",
+      "linked_request_id": null,
+      "linked_listing_id": "lst-16",
+      "due_date": "2026-12-20T22:01:29.566119+00:00",
+      "estimated_mins": 20,
+      "completed_at": null,
+      "created_at": "2026-12-16T17:13:29.566113+00:00",
+      "updated_at": "2026-12-16T17:13:29.566113+00:00",
+      "checklist": [
+        {
+          "id": "c1",
+          "text": "Send recount alert to workshop",
+          "done": false
+        }
+      ],
+      "tags": [
+        "audit",
+        "freshness"
+      ]
+    },
+    {
+      "id": "tsk-04",
+      "title": "Verify GST & trade license for Kalmeshwar Hydraulics",
+      "description": "Pending supplier org-sup-3 submitted onboarding docs. Complete KYB verification before granting verified badge.",
+      "category": "supplier_onboarding",
+      "priority": "medium",
+      "status": "review",
+      "assignee_name": "Rohan Joshi",
+      "assignee_role": "admin",
+      "department": "Trust & Safety",
+      "plant_cluster": "Sitabuldi",
+      "linked_request_id": null,
+      "linked_listing_id": null,
+      "due_date": "2026-12-21T05:13:29.565730+00:00",
+      "estimated_mins": 25,
+      "completed_at": null,
+      "created_at": "2026-12-16T17:13:29.565719+00:00",
+      "updated_at": "2026-12-16T17:13:29.565719+00:00",
+      "checklist": [
+        {
+          "id": "c1",
+          "text": "Validate GST 27AAACK5678K1Z4",
+          "done": true
+        },
+        {
+          "id": "c2",
+          "text": "Verify warehouse address coordinates",
+          "done": true
+        },
+        {
+          "id": "c3",
+          "text": "Approve verified status",
+          "done": false
+        }
+      ],
+      "tags": [
+        "kyb",
+        "compliance"
+      ]
+    },
+    {
+      "id": "tsk-12",
+      "title": "Prepare safety datasheet pack for refurbished seals",
+      "description": "Attach pressure-test certificate (25 bar) to listing lst-07 so maintenance teams can approve faster.",
+      "category": "engineering_review",
+      "priority": "medium",
+      "status": "in_progress",
+      "assignee_name": "S. Patil",
+      "assignee_role": "supplier",
+      "department": "Refurb QA",
+      "plant_cluster": "Kamptee Road",
+      "linked_request_id": "req-102",
+      "linked_listing_id": "lst-07",
+      "due_date": "2026-12-21T12:25:29.566264+00:00",
+      "estimated_mins": 35,
+      "completed_at": null,
+      "created_at": "2026-12-16T17:13:29.566260+00:00",
+      "updated_at": "2026-12-16T17:13:29.566260+00:00",
+      "checklist": [
+        {
+          "id": "c1",
+          "text": "Hydro-test video snapshot",
+          "done": true
+        },
+        {
+          "id": "c2",
+          "text": "Upload test certificate ID",
+          "done": false
+        }
+      ],
+      "tags": [
+        "qc",
+        "pressure-test"
+      ]
+    },
+    {
+      "id": "tsk-07",
+      "title": "Inspect cooling tower motor foundation bolts",
+      "description": "Pre-installation check before Siemens 5.5 kW motor arrives at MIDC Butibori.",
+      "category": "maintenance",
+      "priority": "medium",
+      "status": "todo",
+      "assignee_name": "Arjun Deshmukh",
+      "assignee_role": "buyer",
+      "department": "Field Ops",
+      "plant_cluster": "MIDC Butibori",
+      "linked_request_id": "req-103",
+      "linked_listing_id": "lst-08",
+      "due_date": "2026-12-21T17:13:29.565952+00:00",
+      "estimated_mins": 60,
+      "completed_at": null,
+      "created_at": "2026-12-16T17:13:29.565946+00:00",
+      "updated_at": "2026-12-16T17:13:29.565946+00:00",
+      "checklist": [
+        {
+          "id": "c1",
+          "text": "Measure shaft coupling alignment",
+          "done": false
+        },
+        {
+          "id": "c2",
+          "text": "Verify 415V isolator lockout",
+          "done": false
+        }
+      ],
+      "tags": [
+        "preventive",
+        "loto"
+      ]
+    },
+    {
+      "id": "tsk-06",
+      "title": "Import Q4 refurbished impeller CSV catalogue",
+      "description": "Standardize column headers and validate shaft/bore units before publishing 18 new repair-shop listings.",
+      "category": "stock_verification",
+      "priority": "medium",
+      "status": "todo",
+      "assignee_name": "Priya Kulkarni",
+      "assignee_role": "supplier",
+      "department": "Catalog Ops",
+      "plant_cluster": "Kamptee Road",
+      "linked_request_id": null,
+      "linked_listing_id": "lst-15",
+      "due_date": "2026-12-22T17:13:29.565901+00:00",
+      "estimated_mins": 45,
+      "completed_at": null,
+      "created_at": "2026-12-16T17:13:29.565894+00:00",
+      "updated_at": "2026-12-16T17:13:29.565894+00:00",
+      "checklist": [
+        {
+          "id": "c1",
+          "text": "Download PartBridge CSV template",
+          "done": true
+        },
+        {
+          "id": "c2",
+          "text": "Validate critical outer_diameter_mm",
+          "done": false
+        }
+      ],
+      "tags": [
+        "csv-import",
+        "refurbished"
+      ]
+    },
+    {
+      "id": "tsk-10",
+      "title": "Schedule preventive V-belt kit delivery (B-52)",
+      "description": "Bundle 6 pcs Gates B-52 into weekly milk-run van to Butibori plant.",
+      "category": "logistics",
+      "priority": "low",
+      "status": "done",
+      "assignee_name": "Arjun Deshmukh",
+      "assignee_role": "buyer",
+      "department": "Procurement",
+      "plant_cluster": "MIDC Butibori",
+      "linked_request_id": "req-105",
+      "linked_listing_id": "lst-11",
+      "due_date": "2026-12-19T05:13:29.566168+00:00",
+      "estimated_mins": 25,
+      "completed_at": "2026-12-19T07:37:29.566173+00:00",
+      "created_at": "2026-12-16T17:13:29.566163+00:00",
+      "updated_at": "2026-12-16T17:13:29.566163+00:00",
+      "checklist": [
+        {
+          "id": "c1",
+          "text": "Select matched belt batch",
+          "done": true
+        },
+        {
+          "id": "c2",
+          "text": "Confirm weekly dock slot",
+          "done": true
+        }
+      ],
+      "tags": [
+        "pm-kit",
+        "milk-run"
+      ]
+    },
+    {
+      "id": "tsk-08",
+      "title": "Update sold-out Rexroth AZPF-11 restock ETA",
+      "description": "Listing lst-13 hit zero quantity. Add confirmed supplier restock date so buyers see accurate availability.",
+      "category": "stock_verification",
+      "priority": "low",
+      "status": "blocked",
+      "assignee_name": "Priya Kulkarni",
+      "assignee_role": "supplier",
+      "department": "Inventory Ops",
+      "plant_cluster": "Kalmeshwar MIDC",
+      "linked_request_id": null,
+      "linked_listing_id": "lst-13",
+      "due_date": "2026-12-23T17:13:29.565996+00:00",
+      "estimated_mins": 15,
+      "completed_at": null,
+      "created_at": "2026-12-16T17:13:29.565992+00:00",
+      "updated_at": "2026-12-16T17:13:29.565992+00:00",
+      "checklist": [
+        {
+          "id": "c1",
+          "text": "Confirm shipment tracking with OEM",
+          "done": false
+        }
+      ],
+      "tags": [
+        "restock",
+        "zero-stock"
+      ]
+    }
+  ],
+  "organisations": [
+    {
+      "id": "org-buyer-2",
+      "legal_name": "Butibori Agro Machinery Ltd.",
+      "type": "buyer_factory",
+      "verification_status": "verified",
+      "address": "Sector D-22, MIDC Butibori, Nagpur",
+      "cluster": "MIDC Butibori",
+      "lat": 20.9288,
+      "lon": 78.9834,
+      "response_reliability": 0.89,
+      "median_response_mins": 24,
+      "contact_email": "spares@butiboriagro.demo",
+      "contact_phone": "+91-712-5550102",
+      "gst_code": "27AABCB2345G1Z2",
+      "created_at": "2026-10-20T17:13:29.559765+00:00"
+    },
+    {
+      "id": "org-buyer-1",
+      "legal_name": "Vidarbha Precision Forge Pvt. Ltd.",
+      "type": "buyer_factory",
+      "verification_status": "verified",
+      "address": "Plot C-14, MIDC Hingna Industrial Area, Nagpur",
+      "cluster": "MIDC Hingna",
+      "lat": 21.1162,
+      "lon": 78.9963,
+      "response_reliability": 0.94,
+      "median_response_mins": 18,
+      "contact_email": "maintenance@vidarbhaforge.demo",
+      "contact_phone": "+91-712-5550101",
+      "gst_code": "27AABCV1234F1Z5",
+      "created_at": "2026-10-20T17:13:29.559561+00:00"
+    },
+    {
+      "id": "org-admin",
+      "legal_name": "PartBridge Network Operations",
+      "type": "platform_admin",
+      "verification_status": "verified",
+      "address": "Sitabuldi Operations Hub, Nagpur",
+      "cluster": "Sitabuldi",
+      "lat": 21.1458,
+      "lon": 79.0882,
+      "response_reliability": 1.0,
+      "median_response_mins": 5,
+      "contact_email": "ops@partbridge.demo",
+      "contact_phone": "+91-712-5550001",
+      "gst_code": "27AAACP0001A1Z0",
+      "created_at": "2026-10-20T17:13:29.559866+00:00"
+    },
+    {
+      "id": "org-rep-1",
+      "legal_name": "Nagpur Rotating Equipment Refurbishers",
+      "type": "repair_shop",
+      "verification_status": "verified",
+      "address": "Kamptee Road Industrial Park, Nagpur",
+      "cluster": "Kamptee Road",
+      "lat": 21.1892,
+      "lon": 79.1315,
+      "response_reliability": 0.91,
+      "median_response_mins": 22,
+      "contact_email": "workshop@nagpurrefurb.demo",
+      "contact_phone": "+91-712-5550301",
+      "gst_code": "27AAACN6789L1Z8",
+      "created_at": "2026-10-20T17:13:29.559851+00:00"
+    },
+    {
+      "id": "org-sup-2",
+      "legal_name": "Central India Electricals & Automation",
+      "type": "supplier_dealer",
+      "verification_status": "verified",
+      "address": "Wadi Industrial Estate, Amravati Rd, Nagpur",
+      "cluster": "Wadi Estate",
+      "lat": 21.1511,
+      "lon": 79.0028,
+      "response_reliability": 0.88,
+      "median_response_mins": 28,
+      "contact_email": "desk@cielectricals.demo",
+      "contact_phone": "+91-712-5550202",
+      "gst_code": "27AAACC4567J1Z1",
+      "created_at": "2026-10-20T17:13:29.559817+00:00"
+    },
+    {
+      "id": "org-sup-1",
+      "legal_name": "Deccan Bearings & Drives",
+      "type": "supplier_dealer",
+      "verification_status": "verified",
+      "address": "Plot B-8, MIDC Hingna, Nagpur",
+      "cluster": "MIDC Hingna",
+      "lat": 21.1215,
+      "lon": 79.0041,
+      "response_reliability": 0.96,
+      "median_response_mins": 14,
+      "contact_email": "sales@deccanbearings.demo",
+      "contact_phone": "+91-712-5550201",
+      "gst_code": "27AAACD3456H1Z9",
+      "created_at": "2026-10-20T17:13:29.559798+00:00"
+    },
+    {
+      "id": "org-sup-3",
+      "legal_name": "Kalmeshwar Hydraulics & Seals",
+      "type": "supplier_dealer",
+      "verification_status": "pending",
+      "address": "Kalmeshwar MIDC Phase 1, Nagpur",
+      "cluster": "Kalmeshwar MIDC",
+      "lat": 21.2368,
+      "lon": 78.9182,
+      "response_reliability": 0.78,
+      "median_response_mins": 42,
+      "contact_email": "orders@kalmeshwarhyd.demo",
+      "contact_phone": "+91-712-5550203",
+      "gst_code": "27AAACK5678K1Z4",
+      "created_at": "2026-10-20T17:13:29.559834+00:00"
+    }
+  ],
+  "audit": [
+    {
+      "id": 1,
+      "actor_id": "system",
+      "actor_role": "admin",
+      "entity_type": "database",
+      "entity_id": "seed",
+      "action": "initialized_demo_cluster",
+      "timestamp": "2026-12-19T17:13:29.566330+00:00",
+      "details": {
+        "organisations": 7,
+        "parts": 14,
+        "listings": 16,
+        "requests": 5,
+        "tasks": 12,
+        "simulated_data": true
+      }
+    }
+  ],
+  "metrics": {
+    "total_listings": 16,
+    "active_listings": 15,
+    "fresh_listings": 12,
+    "stale_listings": 2,
+    "zero_stock_listings": 1,
+    "freshness_rate_pct": 80.0,
+    "total_requests": 5,
+    "open_requests": 4,
+    "urgent_requests": 1,
+    "total_offers": 3,
+    "accepted_offers": 1,
+    "verified_suppliers": 3,
+    "total_suppliers": 4,
+    "avg_supplier_reliability_pct": 88.2,
+    "median_response_mins": 22,
+    "total_tasks": 12,
+    "tasks_done": 2,
+    "tasks_open": 10,
+    "tasks_critical": 1,
+    "task_completion_pct": 16.7,
+    "category_breakdown": [
+      {
+        "name": "Bearings",
+        "count": 5
+      },
+      {
+        "name": "Motors & Drives",
+        "count": 2
+      },
+      {
+        "name": "Hydraulics",
+        "count": 2
+      },
+      {
+        "name": "Seals & Gaskets",
+        "count": 2
+      },
+      {
+        "name": "Electrical & Automation",
+        "count": 2
+      },
+      {
+        "name": "Belts & Transmission",
+        "count": 1
+      },
+      {
+        "name": "Pumps & Impellers",
+        "count": 1
+      },
+      {
+        "name": "Pneumatics & Valves",
+        "count": 1
+      }
+    ],
+    "task_status_breakdown": [
+      {
+        "name": "Todo",
+        "key": "todo",
+        "count": 5
+      },
+      {
+        "name": "In Progress",
+        "key": "in_progress",
+        "count": 3
+      },
+      {
+        "name": "Review",
+        "key": "review",
+        "count": 1
+      },
+      {
+        "name": "Blocked",
+        "key": "blocked",
+        "count": 1
+      },
+      {
+        "name": "Done",
+        "key": "done",
+        "count": 2
+      }
+    ],
+    "cluster_stock": [
+      {
+        "cluster": "MIDC Hingna",
+        "units": 55
+      },
+      {
+        "cluster": "Kamptee Road",
+        "units": 24
+      },
+      {
+        "cluster": "Wadi Estate",
+        "units": 23
+      },
+      {
+        "cluster": "Kalmeshwar MIDC",
+        "units": 20
+      }
+    ],
+    "activity_trend": [
+      {
+        "day": "Mon",
+        "requests": 4,
+        "matches": 11,
+        "tasks_done": 5
+      },
+      {
+        "day": "Tue",
+        "requests": 6,
+        "matches": 15,
+        "tasks_done": 8
+      },
+      {
+        "day": "Wed",
+        "requests": 5,
+        "matches": 14,
+        "tasks_done": 7
+      },
+      {
+        "day": "Thu",
+        "requests": 8,
+        "matches": 22,
+        "tasks_done": 12
+      },
+      {
+        "day": "Fri",
+        "requests": 7,
+        "matches": 19,
+        "tasks_done": 10
+      },
+      {
+        "day": "Sat",
+        "requests": 3,
+        "matches": 9,
+        "tasks_done": 6
+      },
+      {
+        "day": "Sun",
+        "requests": 5,
+        "matches": 15,
+        "tasks_done": 2
+      }
+    ],
+    "simulated_data_notice": "Demo metrics reflect simulated Nagpur industrial cluster records."
+  },
+  "shipments": [
+    {
+      "id": "shp-101",
+      "offer_id": "off-203",
+      "request_id": "req-104",
+      "carrier": "MIDC Express Cargo",
+      "tracking_code": "PB-NGP-48219",
+      "status": "in_transit",
+      "eta_hours": 4,
+      "notes": "ESD-safe padded crate handed to express courier.",
+      "created_at": "2026-12-19T09:13:29.630495+00:00",
+      "updated_at": "2026-12-19T15:13:29.630502+00:00",
+      "price_optional": 31200.0,
+      "quantity_offered": 1,
+      "request_title": "Siemens S7-1200 CPU 1214C Replacement PLC",
+      "delivery_cluster": "MIDC Hingna",
+      "supplier_name": "Central India Electricals & Automation"
+    }
+  ],
+  "notifications": [
+    {
+      "id": "ntf-01",
+      "target_role": "all",
+      "severity": "critical",
+      "title": "Production-Stopped Request Active",
+      "body": "req-101 (SKF 6205-2RS) requires immediate sourcing & dispatch approval at MIDC Hingna.",
+      "channel": "in_app+email",
+      "is_read": false,
+      "entity_type": "request",
+      "entity_id": "req-101",
+      "created_at": "2026-12-19T15:13:29.630132+00:00"
+    },
+    {
+      "id": "ntf-02",
+      "target_role": "supplier",
+      "severity": "warning",
+      "title": "Stale Stock Alert (>14 days)",
+      "body": "Listing lst-06 (Grundfos GRF-MS28) has not been confirmed in 19+ days. Recount required.",
+      "channel": "in_app+whatsapp",
+      "is_read": false,
+      "entity_type": "inventory_listing",
+      "entity_id": "lst-06",
+      "created_at": "2026-12-19T11:13:29.630162+00:00"
+    },
+    {
+      "id": "ntf-03",
+      "target_role": "admin",
+      "severity": "info",
+      "title": "Supplier KYB Pending Review",
+      "body": "Kalmeshwar Hydraulics & Seals submitted GST details awaiting verification badge.",
+      "channel": "in_app",
+      "is_read": false,
+      "entity_type": "organisation",
+      "entity_id": "org-sup-3",
+      "created_at": "2026-12-19T03:13:29.630172+00:00"
+    },
+    {
+      "id": "ntf-04",
+      "target_role": "buyer",
+      "severity": "success",
+      "title": "Offer Accepted & Dispatch Ready",
+      "body": "Offer off-203 (Siemens S7-1200 PLC) accepted. Shipment tracking created.",
+      "channel": "in_app+email",
+      "is_read": true,
+      "entity_type": "offer",
+      "entity_id": "off-203",
+      "created_at": "2026-12-18T21:13:29.630178+00:00"
+    }
+  ],
+  "recurring": [
+    {
+      "id": "rec-03",
+      "title": "Bi-Weekly Supplier KYB & SLA Review",
+      "description": "Audit response times, stale flags, and pending supplier verification docs.",
+      "category": "qa_compliance",
+      "priority": "medium",
+      "cadence_label": "Bi-Weekly (Fri)",
+      "rrule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=FR",
+      "assignee_name": "Rohan Joshi",
+      "department": "Trust & Safety",
+      "plant_cluster": "Sitabuldi",
+      "estimated_mins": 30,
+      "is_active": true,
+      "last_triggered_at": null,
+      "created_at": "2026-12-19T17:13:29.630377+00:00"
+    },
+    {
+      "id": "rec-02",
+      "title": "Monthly Bearing Vibration & Seal Audit",
+      "description": "Inspect critical rotating equipment bearings (6205/6308) and mechanical seals.",
+      "category": "maintenance",
+      "priority": "medium",
+      "cadence_label": "Monthly (1st Day)",
+      "rrule": "FREQ=MONTHLY;BYMONTHDAY=1",
+      "assignee_name": "Arjun Deshmukh",
+      "department": "Reliability Eng",
+      "plant_cluster": "MIDC Hingna",
+      "estimated_mins": 90,
+      "is_active": true,
+      "last_triggered_at": "2026-12-09T17:13:29.630322+00:00",
+      "created_at": "2026-12-19T17:13:29.630368+00:00"
+    },
+    {
+      "id": "rec-01",
+      "title": "Weekly Stale Stock Confirmation Sweep",
+      "description": "Verify active listings older than 7 days and update bin counts.",
+      "category": "stock_verification",
+      "priority": "high",
+      "cadence_label": "Weekly (Mon 08:00)",
+      "rrule": "FREQ=WEEKLY;BYDAY=MO",
+      "assignee_name": "Priya Kulkarni",
+      "department": "Inventory Ops",
+      "plant_cluster": "MIDC Hingna",
+      "estimated_mins": 45,
+      "is_active": true,
+      "last_triggered_at": "2026-12-15T17:13:29.630311+00:00",
+      "created_at": "2026-12-19T17:13:29.630330+00:00"
+    }
+  ],
+  "workload": [
+    {
+      "assignee_name": "Priya Kulkarni",
+      "total": 4,
+      "open": 4,
+      "done": 0,
+      "critical": 0,
+      "blocked": 1,
+      "remaining_mins": 115
+    },
+    {
+      "assignee_name": "Arjun Deshmukh",
+      "total": 3,
+      "open": 2,
+      "done": 1,
+      "critical": 1,
+      "blocked": 0,
+      "remaining_mins": 80
+    },
+    {
+      "assignee_name": "Rohan Joshi",
+      "total": 3,
+      "open": 2,
+      "done": 1,
+      "critical": 0,
+      "blocked": 0,
+      "remaining_mins": 45
+    },
+    {
+      "assignee_name": "S. Patil",
+      "total": 2,
+      "open": 2,
+      "done": 0,
+      "critical": 0,
+      "blocked": 0,
+      "remaining_mins": 65
+    }
+  ],
+  "billing": {
+    "plans": {
+      "starter": {
+        "price_inr": 1000,
+        "listing_limit": 50,
+        "ai_quota_monthly": 250,
+        "features": [
+          "Exact & hybrid matching",
+          "CSV import",
+          "Basic task board"
+        ]
+      },
+      "pro": {
+        "price_inr": 4999,
+        "listing_limit": 500,
+        "ai_quota_monthly": 2500,
+        "features": [
+          "Priority SLA escalation",
+          "OCR catalogue parsing",
+          "Image-assisted discovery",
+          "Audit exports"
+        ]
+      },
+      "enterprise": {
+        "price_inr": 14999,
+        "listing_limit": 10000,
+        "ai_quota_monthly": 50000,
+        "features": [
+          "Multi-plant RBAC & SSO",
+          "PostgreSQL dedicated cluster",
+          "ERP/Webhook integration",
+          "24x7 SLA support"
+        ]
+      }
+    },
+    "subscriptions": [
+      {
+        "org_id": "org-buyer-1",
+        "plan_tier": "pro",
+        "monthly_price_inr": 4999,
+        "listing_limit": 500,
+        "ai_quota_monthly": 2500,
+        "ai_used_monthly": 42,
+        "status": "active",
+        "updated_at": "2026-12-19T17:13:29.630639+00:00",
+        "legal_name": "Vidarbha Precision Forge Pvt. Ltd.",
+        "type": "buyer_factory",
+        "cluster": "MIDC Hingna"
+      },
+      {
+        "org_id": "org-sup-1",
+        "plan_tier": "pro",
+        "monthly_price_inr": 4999,
+        "listing_limit": 500,
+        "ai_quota_monthly": 2500,
+        "ai_used_monthly": 42,
+        "status": "active",
+        "updated_at": "2026-12-19T17:13:29.630726+00:00",
+        "legal_name": "Deccan Bearings & Drives",
+        "type": "supplier_dealer",
+        "cluster": "MIDC Hingna"
+      },
+      {
+        "org_id": "org-buyer-2",
+        "plan_tier": "starter",
+        "monthly_price_inr": 1000,
+        "listing_limit": 50,
+        "ai_quota_monthly": 250,
+        "ai_used_monthly": 14,
+        "status": "active",
+        "updated_at": "2026-12-19T17:13:29.630707+00:00",
+        "legal_name": "Butibori Agro Machinery Ltd.",
+        "type": "buyer_factory",
+        "cluster": "MIDC Butibori"
+      },
+      {
+        "org_id": "org-sup-2",
+        "plan_tier": "starter",
+        "monthly_price_inr": 1000,
+        "listing_limit": 50,
+        "ai_quota_monthly": 250,
+        "ai_used_monthly": 14,
+        "status": "active",
+        "updated_at": "2026-12-19T17:13:29.630740+00:00",
+        "legal_name": "Central India Electricals & Automation",
+        "type": "supplier_dealer",
+        "cluster": "Wadi Estate"
+      },
+      {
+        "org_id": "org-sup-3",
+        "plan_tier": "starter",
+        "monthly_price_inr": 1000,
+        "listing_limit": 50,
+        "ai_quota_monthly": 250,
+        "ai_used_monthly": 14,
+        "status": "active",
+        "updated_at": "2026-12-19T17:13:29.630752+00:00",
+        "legal_name": "Kalmeshwar Hydraulics & Seals",
+        "type": "supplier_dealer",
+        "cluster": "Kalmeshwar MIDC"
+      },
+      {
+        "org_id": "org-rep-1",
+        "plan_tier": "starter",
+        "monthly_price_inr": 1000,
+        "listing_limit": 50,
+        "ai_quota_monthly": 250,
+        "ai_used_monthly": 14,
+        "status": "active",
+        "updated_at": "2026-12-19T17:13:29.630763+00:00",
+        "legal_name": "Nagpur Rotating Equipment Refurbishers",
+        "type": "repair_shop",
+        "cluster": "Kamptee Road"
+      },
+      {
+        "org_id": "org-admin",
+        "plan_tier": "enterprise",
+        "monthly_price_inr": 0,
+        "listing_limit": 10000,
+        "ai_quota_monthly": 50000,
+        "ai_used_monthly": 14,
+        "status": "active",
+        "updated_at": "2026-12-19T17:13:29.630779+00:00",
+        "legal_name": "PartBridge Network Operations",
+        "type": "platform_admin",
+        "cluster": "Sitabuldi"
+      }
+    ],
+    "estimated_mrr_inr": 13998,
+    "estimated_arr_inr": 167976,
+    "notice": "Simulated billing ledger for commercial SaaS readiness preview."
+  },
+  "forecast": {
+    "items": [
+      {
+        "category": "Seals & Gaskets",
+        "current_stock": 5,
+        "projected_monthly_demand": 7,
+        "days_of_cover": 21.4,
+        "reorder_recommended": false
+      },
+      {
+        "category": "Motors & Drives",
+        "current_stock": 11,
+        "projected_monthly_demand": 5,
+        "days_of_cover": 66.0,
+        "reorder_recommended": false
+      },
+      {
+        "category": "Electrical & Automation",
+        "current_stock": 15,
+        "projected_monthly_demand": 5,
+        "days_of_cover": 90.0,
+        "reorder_recommended": false
+      },
+      {
+        "category": "Belts & Transmission",
+        "current_stock": 25,
+        "projected_monthly_demand": 5,
+        "days_of_cover": 150.0,
+        "reorder_recommended": false
+      },
+      {
+        "category": "Bearings",
+        "current_stock": 46,
+        "projected_monthly_demand": 5,
+        "days_of_cover": 276.0,
+        "reorder_recommended": false
+      },
+      {
+        "category": "Pumps & Impellers",
+        "current_stock": 3,
+        "projected_monthly_demand": 3,
+        "days_of_cover": 30.0,
+        "reorder_recommended": false
+      },
+      {
+        "category": "Pneumatics & Valves",
+        "current_stock": 5,
+        "projected_monthly_demand": 3,
+        "days_of_cover": 50.0,
+        "reorder_recommended": false
+      },
+      {
+        "category": "Hydraulics",
+        "current_stock": 12,
+        "projected_monthly_demand": 2,
+        "days_of_cover": 180.0,
+        "reorder_recommended": false
+      }
+    ],
+    "notice": "Directional reorder preview computed from simulated cluster stock & request velocity."
+  },
+  "matches": {
+    "req-101": {
+      "ranked": [
+        {
+          "listing_id": "lst-01",
+          "part_id": "part-6205",
+          "canonical_name": "Deep Groove Ball Bearing 6205-2RS",
+          "mpn": "6205-2RS",
+          "manufacturer": "SKF",
+          "category": "Bearings",
+          "supplier_org_id": "org-sup-1",
+          "supplier_name": "Deccan Bearings & Drives",
+          "supplier_cluster": "MIDC Hingna",
+          "verification_status": "verified",
+          "quantity": 18,
+          "unit_price": 420.0,
+          "currency": "INR",
+          "condition": "new_oem",
+          "bin_location": "R1-B04",
+          "warranty_months": 12,
+          "distance_km": 1.0,
+          "freshness_status": "fresh",
+          "age_days": 0.4,
+          "rank_score": 1.0,
+          "attribute_match": 1.0,
+          "stock_confidence": 1.0,
+          "supplier_verification": 1.0,
+          "proximity_score": 0.983,
+          "response_reliability": 0.96,
+          "match_type": "exact_match",
+          "explanation": {
+            "matched_fields": [
+              "MPN exact: 6205-2RS",
+              "Category: Bearings",
+              "Manufacturer: SKF",
+              "Keywords: 25x52x15, 2rs, 6205, ball, bearing",
+              "bore_mm=25.0mm",
+              "width_mm=15.0mm",
+              "outer_diameter_mm=52.0mm",
+              "Condition: new_oem"
+            ],
+            "missing_fields": [],
+            "conflicts": [],
+            "warnings": [],
+            "formula": "0.40*attr + 0.20*stock + 0.15*verify + 0.15*prox + 0.10*resp",
+            "components": {
+              "attribute_match": 1.0,
+              "stock_confidence": 1.0,
+              "supplier_verification": 1.0,
+              "proximity_score": 0.983,
+              "response_reliability": 0.96
+            },
+            "hard_filter_passed": true,
+            "safety_disclaimer": "AI assists discovery; compatibility requires verified specifications and qualified human approval."
+          }
+        },
+        {
+          "listing_id": "lst-02",
+          "part_id": "part-6205",
+          "canonical_name": "Deep Groove Ball Bearing 6205-2RS",
+          "mpn": "6205-2RS",
+          "manufacturer": "SKF",
+          "category": "Bearings",
+          "supplier_org_id": "org-sup-2",
+          "supplier_name": "Central India Electricals & Automation",
+          "supplier_cluster": "Wadi Estate",
+          "verification_status": "verified",
+          "quantity": 6,
+          "unit_price": 445.0,
+          "currency": "INR",
+          "condition": "new_oem",
+          "bin_location": "E2-A11",
+          "warranty_months": 12,
+          "distance_km": 3.94,
+          "freshness_status": "recent",
+          "age_days": 2.1,
+          "rank_score": 0.9681,
+          "attribute_match": 1.0,
+          "stock_confidence": 0.85,
+          "supplier_verification": 1.0,
+          "proximity_score": 0.934,
+          "response_reliability": 0.88,
+          "match_type": "exact_match",
+          "explanation": {
+            "matched_fields": [
+              "MPN exact: 6205-2RS",
+              "Category: Bearings",
+              "Manufacturer: SKF",
+              "Keywords: 25x52x15, 2rs, 6205, ball, bearing",
+              "bore_mm=25.0mm",
+              "width_mm=15.0mm",
+              "outer_diameter_mm=52.0mm",
+              "Condition: new_oem"
+            ],
+            "missing_fields": [],
+            "conflicts": [],
+            "warnings": [],
+            "formula": "0.40*attr + 0.20*stock + 0.15*verify + 0.15*prox + 0.10*resp",
+            "components": {
+              "attribute_match": 1.0,
+              "stock_confidence": 0.85,
+              "supplier_verification": 1.0,
+              "proximity_score": 0.934,
+              "response_reliability": 0.88
+            },
+            "hard_filter_passed": true,
+            "safety_disclaimer": "AI assists discovery; compatibility requires verified specifications and qualified human approval."
+          }
+        },
+        {
+          "listing_id": "lst-03",
+          "part_id": "part-6205-alt",
+          "canonical_name": "Deep Groove Ball Bearing 6205-ZZ",
+          "mpn": "6205-ZZ",
+          "manufacturer": "NSK",
+          "category": "Bearings",
+          "supplier_org_id": "org-rep-1",
+          "supplier_name": "Nagpur Rotating Equipment Refurbishers",
+          "supplier_cluster": "Kamptee Road",
+          "verification_status": "verified",
+          "quantity": 10,
+          "unit_price": 290.0,
+          "currency": "INR",
+          "condition": "new_aftermarket",
+          "bin_location": "C3-B02",
+          "warranty_months": 6,
+          "distance_km": 16.2,
+          "freshness_status": "fresh",
+          "age_days": 1.0,
+          "rank_score": 0.878,
+          "attribute_match": 0.819,
+          "stock_confidence": 1.0,
+          "supplier_verification": 1.0,
+          "proximity_score": 0.73,
+          "response_reliability": 0.91,
+          "match_type": "possible_alternative",
+          "explanation": {
+            "matched_fields": [
+              "Category: Bearings",
+              "Keywords: 6205, ball, bearing, bearings, deep",
+              "bore_mm=25.0mm",
+              "width_mm=15.0mm",
+              "outer_diameter_mm=52.0mm"
+            ],
+            "missing_fields": [],
+            "conflicts": [],
+            "warnings": [
+              "Discovery match only — qualified engineer must approve compatibility"
+            ],
+            "formula": "0.40*attr + 0.20*stock + 0.15*verify + 0.15*prox + 0.10*resp",
+            "components": {
+              "attribute_match": 0.819,
+              "stock_confidence": 1.0,
+              "supplier_verification": 1.0,
+              "proximity_score": 0.73,
+              "response_reliability": 0.91
+            },
+            "hard_filter_passed": true,
+            "safety_disclaimer": "AI assists discovery; compatibility requires verified specifications and qualified human approval."
+          }
+        }
+      ],
+      "excluded_or_review": [
+        {
+          "listing_id": "lst-04",
+          "part_id": "part-6308",
+          "canonical_name": "Deep Groove Ball Bearing 6308-2RS",
+          "mpn": "6308-2RS",
+          "manufacturer": "SKF",
+          "category": "Bearings",
+          "supplier_org_id": "org-sup-1",
+          "supplier_name": "Deccan Bearings & Drives",
+          "supplier_cluster": "MIDC Hingna",
+          "verification_status": "verified",
+          "quantity": 8,
+          "unit_price": 1280.0,
+          "currency": "INR",
+          "condition": "new_oem",
+          "bin_location": "R1-C09",
+          "warranty_months": 12,
+          "distance_km": 1.0,
+          "freshness_status": "fresh",
+          "age_days": 0.8,
+          "rank_score": 0.7822,
+          "attribute_match": 0.422,
+          "stock_confidence": 1.0,
+          "supplier_verification": 1.0,
+          "proximity_score": 0.983,
+          "response_reliability": 0.96,
+          "match_type": "requires_engineer_review",
+          "explanation": {
+            "matched_fields": [
+              "Category: Bearings",
+              "Manufacturer: SKF",
+              "Keywords: 2rs, ball, bearing, bearings, deep",
+              "Condition: new_oem"
+            ],
+            "missing_fields": [],
+            "conflicts": [
+              "Critical bore_mm mismatch: required 25.0mm, listing has 40.0mm",
+              "Critical width_mm mismatch: required 15.0mm, listing has 23.0mm",
+              "Critical outer_diameter_mm mismatch: required 52.0mm, listing has 90.0mm"
+            ],
+            "warnings": [
+              "Discovery match only — qualified engineer must approve compatibility"
+            ],
+            "formula": "0.40*attr + 0.20*stock + 0.15*verify + 0.15*prox + 0.10*resp",
+            "components": {
+              "attribute_match": 0.422,
+              "stock_confidence": 1.0,
+              "supplier_verification": 1.0,
+              "proximity_score": 0.983,
+              "response_reliability": 0.96
+            },
+            "hard_filter_passed": false,
+            "safety_disclaimer": "AI assists discovery; compatibility requires verified specifications and qualified human approval."
+          }
+        },
+        {
+          "listing_id": "lst-05",
+          "part_id": "part-30207",
+          "canonical_name": "Tapered Roller Bearing 30207",
+          "mpn": "30207",
+          "manufacturer": "Timken",
+          "category": "Bearings",
+          "supplier_org_id": "org-sup-1",
+          "supplier_name": "Deccan Bearings & Drives",
+          "supplier_cluster": "MIDC Hingna",
+          "verification_status": "verified",
+          "quantity": 4,
+          "unit_price": 1590.0,
+          "currency": "INR",
+          "condition": "new_oem",
+          "bin_location": "R2-A03",
+          "warranty_months": 12,
+          "distance_km": 1.0,
+          "freshness_status": "recent",
+          "age_days": 5.0,
+          "rank_score": 0.6885,
+          "attribute_match": 0.263,
+          "stock_confidence": 0.85,
+          "supplier_verification": 1.0,
+          "proximity_score": 0.983,
+          "response_reliability": 0.96,
+          "match_type": "requires_engineer_review",
+          "explanation": {
+            "matched_fields": [
+              "Category: Bearings",
+              "Keywords: bearing, bearings, roller, tapered",
+              "Condition: new_oem"
+            ],
+            "missing_fields": [],
+            "conflicts": [
+              "Critical bore_mm mismatch: required 25.0mm, listing has 35.0mm",
+              "Critical width_mm mismatch: required 15.0mm, listing has 18.25mm",
+              "Critical outer_diameter_mm mismatch: required 52.0mm, listing has 72.0mm"
+            ],
+            "warnings": [
+              "Discovery match only — qualified engineer must approve compatibility"
+            ],
+            "formula": "0.40*attr + 0.20*stock + 0.15*verify + 0.15*prox + 0.10*resp",
+            "components": {
+              "attribute_match": 0.263,
+              "stock_confidence": 0.85,
+              "supplier_verification": 1.0,
+              "proximity_score": 0.983,
+              "response_reliability": 0.96
+            },
+            "hard_filter_passed": false,
+            "safety_disclaimer": "AI assists discovery; compatibility requires verified specifications and qualified human approval."
+          }
+        }
+      ],
+      "total_evaluated": 16,
+      "eligible_count": 3,
+      "excluded_count": 2
+    },
+    "req-102": {
+      "ranked": [
+        {
+          "listing_id": "lst-07",
+          "part_id": "part-seal-28",
+          "canonical_name": "Cartridge Mechanical Seal 28mm SiC/SiC",
+          "mpn": "GRF-MS28",
+          "manufacturer": "Grundfos",
+          "category": "Seals & Gaskets",
+          "supplier_org_id": "org-rep-1",
+          "supplier_name": "Nagpur Rotating Equipment Refurbishers",
+          "supplier_cluster": "Kamptee Road",
+          "verification_status": "verified",
+          "quantity": 2,
+          "unit_price": 4100.0,
+          "currency": "INR",
+          "condition": "refurbished",
+          "bin_location": "W1-R05",
+          "warranty_months": 3,
+          "distance_km": 16.2,
+          "freshness_status": "fresh",
+          "age_days": 1.3,
+          "rank_score": 0.9505,
+          "attribute_match": 1.0,
+          "stock_confidence": 1.0,
+          "supplier_verification": 1.0,
+          "proximity_score": 0.73,
+          "response_reliability": 0.91,
+          "match_type": "exact_match",
+          "explanation": {
+            "matched_fields": [
+              "MPN exact: GRF-MS28",
+              "Category: Seals & Gaskets",
+              "Manufacturer: Grundfos",
+              "Keywords: 28mm, cartridge, gaskets, grf, grundfos",
+              "pressure_bar=25.0bar",
+              "shaft_mm=28.0mm"
+            ],
+            "missing_fields": [],
+            "conflicts": [],
+            "warnings": [
+              "Refurbished / inspected reusable part — verify inspection report"
+            ],
+            "formula": "0.40*attr + 0.20*stock + 0.15*verify + 0.15*prox + 0.10*resp",
+            "components": {
+              "attribute_match": 1.0,
+              "stock_confidence": 1.0,
+              "supplier_verification": 1.0,
+              "proximity_score": 0.73,
+              "response_reliability": 0.91
+            },
+            "hard_filter_passed": true,
+            "safety_disclaimer": "AI assists discovery; compatibility requires verified specifications and qualified human approval."
+          }
+        },
+        {
+          "listing_id": "lst-06",
+          "part_id": "part-seal-28",
+          "canonical_name": "Cartridge Mechanical Seal 28mm SiC/SiC",
+          "mpn": "GRF-MS28",
+          "manufacturer": "Grundfos",
+          "category": "Seals & Gaskets",
+          "supplier_org_id": "org-sup-3",
+          "supplier_name": "Kalmeshwar Hydraulics & Seals",
+          "supplier_cluster": "Kalmeshwar MIDC",
+          "verification_status": "pending",
+          "quantity": 3,
+          "unit_price": 6450.0,
+          "currency": "INR",
+          "condition": "new_oem",
+          "bin_location": "H1-S02",
+          "warranty_months": 6,
+          "distance_km": 15.67,
+          "freshness_status": "stale",
+          "age_days": 19.5,
+          "rank_score": 0.7313,
+          "attribute_match": 1.0,
+          "stock_confidence": 0.3,
+          "supplier_verification": 0.55,
+          "proximity_score": 0.739,
+          "response_reliability": 0.78,
+          "match_type": "exact_match",
+          "explanation": {
+            "matched_fields": [
+              "MPN exact: GRF-MS28",
+              "Category: Seals & Gaskets",
+              "Manufacturer: Grundfos",
+              "Keywords: 28mm, cartridge, gaskets, grf, grundfos",
+              "pressure_bar=25.0bar",
+              "shaft_mm=28.0mm"
+            ],
+            "missing_fields": [],
+            "conflicts": [],
+            "warnings": [
+              "Stale inventory: last confirmed 19 days ago — confirm stock before dispatch",
+              "Supplier verification status: pending"
+            ],
+            "formula": "0.40*attr + 0.20*stock + 0.15*verify + 0.15*prox + 0.10*resp",
+            "components": {
+              "attribute_match": 1.0,
+              "stock_confidence": 0.3,
+              "supplier_verification": 0.55,
+              "proximity_score": 0.739,
+              "response_reliability": 0.78
+            },
+            "hard_filter_passed": true,
+            "safety_disclaimer": "AI assists discovery; compatibility requires verified specifications and qualified human approval."
+          }
+        },
+        {
+          "listing_id": "lst-15",
+          "part_id": "part-impeller",
+          "canonical_name": "Closed Centrifugal Pump Impeller 165mm",
+          "mpn": "KRS-IMP-165",
+          "manufacturer": "Kirloskar",
+          "category": "Pumps & Impellers",
+          "supplier_org_id": "org-rep-1",
+          "supplier_name": "Nagpur Rotating Equipment Refurbishers",
+          "supplier_cluster": "Kamptee Road",
+          "verification_status": "verified",
+          "quantity": 3,
+          "unit_price": 5200.0,
+          "currency": "INR",
+          "condition": "reusable_inspected",
+          "bin_location": "W2-IMP",
+          "warranty_months": 6,
+          "distance_km": 16.2,
+          "freshness_status": "fresh",
+          "age_days": 2.0,
+          "rank_score": 0.5843,
+          "attribute_match": 0.084,
+          "stock_confidence": 1.0,
+          "supplier_verification": 1.0,
+          "proximity_score": 0.73,
+          "response_reliability": 0.91,
+          "match_type": "requires_engineer_review",
+          "explanation": {
+            "matched_fields": [
+              "Keywords: centrifugal, impeller, pump"
+            ],
+            "missing_fields": [
+              "pressure_bar (not listed by supplier)",
+              "shaft_mm (not listed by supplier)"
+            ],
+            "conflicts": [],
+            "warnings": [
+              "Refurbished / inspected reusable part — verify inspection report",
+              "Discovery match only — qualified engineer must approve compatibility"
+            ],
+            "formula": "0.40*attr + 0.20*stock + 0.15*verify + 0.15*prox + 0.10*resp",
+            "components": {
+              "attribute_match": 0.084,
+              "stock_confidence": 1.0,
+              "supplier_verification": 1.0,
+              "proximity_score": 0.73,
+              "response_reliability": 0.91
+            },
+            "hard_filter_passed": true,
+            "safety_disclaimer": "AI assists discovery; compatibility requires verified specifications and qualified human approval."
+          }
+        }
+      ],
+      "excluded_or_review": [
+        {
+          "listing_id": "lst-13",
+          "part_id": "part-pump-hyd",
+          "canonical_name": "External Gear Hydraulic Pump AZPF-11",
+          "mpn": "RXR-AZPF11",
+          "manufacturer": "Bosch Rexroth",
+          "category": "Hydraulics",
+          "supplier_org_id": "org-sup-3",
+          "supplier_name": "Kalmeshwar Hydraulics & Seals",
+          "supplier_cluster": "Kalmeshwar MIDC",
+          "verification_status": "pending",
+          "quantity": 0,
+          "unit_price": 18900.0,
+          "currency": "INR",
+          "condition": "new_oem",
+          "bin_location": "H2-P03",
+          "warranty_months": 12,
+          "distance_km": 15.67,
+          "freshness_status": "fresh",
+          "age_days": 1.2,
+          "rank_score": 0.3276,
+          "attribute_match": 0.141,
+          "stock_confidence": 0.0,
+          "supplier_verification": 0.55,
+          "proximity_score": 0.739,
+          "response_reliability": 0.78,
+          "match_type": "excluded_hard_filter",
+          "explanation": {
+            "matched_fields": [
+              "Keywords: bar, gear, hydraulic, pump, rated"
+            ],
+            "missing_fields": [],
+            "conflicts": [
+              "Critical pressure_bar mismatch: required 25.0bar, listing has 250.0bar",
+              "Critical shaft_mm mismatch: required 28.0mm, listing has 18.0mm",
+              "Zero available stock / sold out"
+            ],
+            "warnings": [
+              "Supplier verification status: pending",
+              "Discovery match only — qualified engineer must approve compatibility"
+            ],
+            "formula": "0.40*attr + 0.20*stock + 0.15*verify + 0.15*prox + 0.10*resp",
+            "components": {
+              "attribute_match": 0.141,
+              "stock_confidence": 0.0,
+              "supplier_verification": 0.55,
+              "proximity_score": 0.739,
+              "response_reliability": 0.78
+            },
+            "hard_filter_passed": false,
+            "safety_disclaimer": "AI assists discovery; compatibility requires verified specifications and qualified human approval."
+          }
+        }
+      ],
+      "total_evaluated": 16,
+      "eligible_count": 3,
+      "excluded_count": 1
+    },
+    "req-103": {
+      "ranked": [
+        {
+          "listing_id": "lst-08",
+          "part_id": "part-motor-5kw",
+          "canonical_name": "3-Phase Induction Motor 5.5 kW 415V",
+          "mpn": "1LE1001-1CB23",
+          "manufacturer": "Siemens",
+          "category": "Motors & Drives",
+          "supplier_org_id": "org-sup-2",
+          "supplier_name": "Central India Electricals & Automation",
+          "supplier_cluster": "Wadi Estate",
+          "verification_status": "verified",
+          "quantity": 2,
+          "unit_price": 24800.0,
+          "currency": "INR",
+          "condition": "new_oem",
+          "bin_location": "M1-FLOOR",
+          "warranty_months": 24,
+          "distance_km": 24.8,
+          "freshness_status": "fresh",
+          "age_days": 0.6,
+          "rank_score": 0.9461,
+          "attribute_match": 1.0,
+          "stock_confidence": 1.0,
+          "supplier_verification": 1.0,
+          "proximity_score": 0.587,
+          "response_reliability": 0.88,
+          "match_type": "exact_match",
+          "explanation": {
+            "matched_fields": [
+              "MPN exact: 1LE1001-1CB23",
+              "Category: Motors & Drives",
+              "Manufacturer: Siemens",
+              "Keywords: 1450, 1cb23, 1le1001, 415v, cage",
+              "voltage_v=415.0V",
+              "power_kw=5.5kW",
+              "Condition: new_oem"
+            ],
+            "missing_fields": [],
+            "conflicts": [],
+            "warnings": [],
+            "formula": "0.40*attr + 0.20*stock + 0.15*verify + 0.15*prox + 0.10*resp",
+            "components": {
+              "attribute_match": 1.0,
+              "stock_confidence": 1.0,
+              "supplier_verification": 1.0,
+              "proximity_score": 0.587,
+              "response_reliability": 0.88
+            },
+            "hard_filter_passed": true,
+            "safety_disclaimer": "AI assists discovery; compatibility requires verified specifications and qualified human approval."
+          }
+        },
+        {
+          "listing_id": "lst-15",
+          "part_id": "part-impeller",
+          "canonical_name": "Closed Centrifugal Pump Impeller 165mm",
+          "mpn": "KRS-IMP-165",
+          "manufacturer": "Kirloskar",
+          "category": "Pumps & Impellers",
+          "supplier_org_id": "org-rep-1",
+          "supplier_name": "Nagpur Rotating Equipment Refurbishers",
+          "supplier_cluster": "Kamptee Road",
+          "verification_status": "verified",
+          "quantity": 3,
+          "unit_price": 5200.0,
+          "currency": "INR",
+          "condition": "reusable_inspected",
+          "bin_location": "W2-IMP",
+          "warranty_months": 6,
+          "distance_km": 32.78,
+          "freshness_status": "fresh",
+          "age_days": 2.0,
+          "rank_score": 0.5429,
+          "attribute_match": 0.084,
+          "stock_confidence": 1.0,
+          "supplier_verification": 1.0,
+          "proximity_score": 0.454,
+          "response_reliability": 0.91,
+          "match_type": "requires_engineer_review",
+          "explanation": {
+            "matched_fields": [
+              "Keywords: centrifugal, impeller, pump"
+            ],
+            "missing_fields": [
+              "voltage_v (not listed by supplier)",
+              "power_kw (not listed by supplier)"
+            ],
+            "conflicts": [],
+            "warnings": [
+              "Refurbished / inspected reusable part — verify inspection report",
+              "Discovery match only — qualified engineer must approve compatibility"
+            ],
+            "formula": "0.40*attr + 0.20*stock + 0.15*verify + 0.15*prox + 0.10*resp",
+            "components": {
+              "attribute_match": 0.084,
+              "stock_confidence": 1.0,
+              "supplier_verification": 1.0,
+              "proximity_score": 0.454,
+              "response_reliability": 0.91
+            },
+            "hard_filter_passed": true,
+            "safety_disclaimer": "AI assists discovery; compatibility requires verified specifications and qualified human approval."
+          }
+        },
+        {
+          "listing_id": "lst-16",
+          "part_id": "part-fan",
+          "canonical_name": "Motor Cooling Fan 210mm Polypropylene",
+          "mpn": "CG-FAN-210",
+          "manufacturer": "Crompton Greaves",
+          "category": "Motors & Drives",
+          "supplier_org_id": "org-rep-1",
+          "supplier_name": "Nagpur Rotating Equipment Refurbishers",
+          "supplier_cluster": "Kamptee Road",
+          "verification_status": "verified",
+          "quantity": 9,
+          "unit_price": 480.0,
+          "currency": "INR",
+          "condition": "new_aftermarket",
+          "bin_location": "W1-F07",
+          "warranty_months": 6,
+          "distance_km": 32.78,
+          "freshness_status": "stale",
+          "age_days": 26.0,
+          "rank_score": 0.4854,
+          "attribute_match": 0.291,
+          "stock_confidence": 0.3,
+          "supplier_verification": 1.0,
+          "proximity_score": 0.454,
+          "response_reliability": 0.91,
+          "match_type": "requires_engineer_review",
+          "explanation": {
+            "matched_fields": [
+              "Category: Motors & Drives",
+              "Keywords: cooling, drives, impeller, motor, motors"
+            ],
+            "missing_fields": [
+              "voltage_v (not listed by supplier)",
+              "power_kw (not listed by supplier)"
+            ],
+            "conflicts": [],
+            "warnings": [
+              "Stale inventory: last confirmed 26 days ago — confirm stock before dispatch",
+              "Discovery match only — qualified engineer must approve compatibility"
+            ],
+            "formula": "0.40*attr + 0.20*stock + 0.15*verify + 0.15*prox + 0.10*resp",
+            "components": {
+              "attribute_match": 0.291,
+              "stock_confidence": 0.3,
+              "supplier_verification": 1.0,
+              "proximity_score": 0.454,
+              "response_reliability": 0.91
+            },
+            "hard_filter_passed": true,
+            "safety_disclaimer": "AI assists discovery; compatibility requires verified specifications and qualified human approval."
+          }
+        }
+      ],
+      "excluded_or_review": [
+        {
+          "listing_id": "lst-13",
+          "part_id": "part-pump-hyd",
+          "canonical_name": "External Gear Hydraulic Pump AZPF-11",
+          "mpn": "RXR-AZPF11",
+          "manufacturer": "Bosch Rexroth",
+          "category": "Hydraulics",
+          "supplier_org_id": "org-sup-3",
+          "supplier_name": "Kalmeshwar Hydraulics & Seals",
+          "supplier_cluster": "Kalmeshwar MIDC",
+          "verification_status": "pending",
+          "quantity": 0,
+          "unit_price": 18900.0,
+          "currency": "INR",
+          "condition": "new_oem",
+          "bin_location": "H2-P03",
+          "warranty_months": 12,
+          "distance_km": 34.91,
+          "freshness_status": "fresh",
+          "age_days": 1.2,
+          "rank_score": 0.277,
+          "attribute_match": 0.084,
+          "stock_confidence": 0.0,
+          "supplier_verification": 0.55,
+          "proximity_score": 0.418,
+          "response_reliability": 0.78,
+          "match_type": "excluded_hard_filter",
+          "explanation": {
+            "matched_fields": [
+              "Keywords: gear, hydraulic, pump",
+              "Condition: new_oem"
+            ],
+            "missing_fields": [
+              "voltage_v (not listed by supplier)",
+              "power_kw (not listed by supplier)"
+            ],
+            "conflicts": [
+              "Zero available stock / sold out"
+            ],
+            "warnings": [
+              "Supplier verification status: pending",
+              "Discovery match only — qualified engineer must approve compatibility"
+            ],
+            "formula": "0.40*attr + 0.20*stock + 0.15*verify + 0.15*prox + 0.10*resp",
+            "components": {
+              "attribute_match": 0.084,
+              "stock_confidence": 0.0,
+              "supplier_verification": 0.55,
+              "proximity_score": 0.418,
+              "response_reliability": 0.78
+            },
+            "hard_filter_passed": false,
+            "safety_disclaimer": "AI assists discovery; compatibility requires verified specifications and qualified human approval."
+          }
+        }
+      ],
+      "total_evaluated": 16,
+      "eligible_count": 3,
+      "excluded_count": 1
+    },
+    "req-104": {
+      "ranked": [
+        {
+          "listing_id": "lst-10",
+          "part_id": "part-plc",
+          "canonical_name": "SIMATIC S7-1200 CPU 1214C DC/DC/DC",
+          "mpn": "6ES7214-1AG40-0XB0",
+          "manufacturer": "Siemens",
+          "category": "Electrical & Automation",
+          "supplier_org_id": "org-sup-2",
+          "supplier_name": "Central India Electricals & Automation",
+          "supplier_cluster": "Wadi Estate",
+          "verification_status": "verified",
+          "quantity": 1,
+          "unit_price": 31500.0,
+          "currency": "INR",
+          "condition": "new_oem",
+          "bin_location": "E4-LOCK",
+          "warranty_months": 12,
+          "distance_km": 3.94,
+          "freshness_status": "recent",
+          "age_days": 3.2,
+          "rank_score": 0.9681,
+          "attribute_match": 1.0,
+          "stock_confidence": 0.85,
+          "supplier_verification": 1.0,
+          "proximity_score": 0.934,
+          "response_reliability": 0.88,
+          "match_type": "exact_match",
+          "explanation": {
+            "matched_fields": [
+              "MPN exact: 6ES7214-1AG40-0XB0",
+              "Category: Electrical & Automation",
+              "Manufacturer: Siemens",
+              "Keywords: 0xb0, 1200, 1214c, 1ag40, 6es7214",
+              "voltage_v=24.0V",
+              "Condition: new_oem"
+            ],
+            "missing_fields": [],
+            "conflicts": [],
+            "warnings": [],
+            "formula": "0.40*attr + 0.20*stock + 0.15*verify + 0.15*prox + 0.10*resp",
+            "components": {
+              "attribute_match": 1.0,
+              "stock_confidence": 0.85,
+              "supplier_verification": 1.0,
+              "proximity_score": 0.934,
+              "response_reliability": 0.88
+            },
+            "hard_filter_passed": true,
+            "safety_disclaimer": "AI assists discovery; compatibility requires verified specifications and qualified human approval."
+          }
+        }
+      ],
+      "excluded_or_review": [
+        {
+          "listing_id": "lst-09",
+          "part_id": "part-contactor",
+          "canonical_name": "Power Contactor AF16-30-10 (24-60V Coil)",
+          "mpn": "AF16-30-10",
+          "manufacturer": "ABB",
+          "category": "Electrical & Automation",
+          "supplier_org_id": "org-sup-2",
+          "supplier_name": "Central India Electricals & Automation",
+          "supplier_cluster": "Wadi Estate",
+          "verification_status": "verified",
+          "quantity": 14,
+          "unit_price": 1650.0,
+          "currency": "INR",
+          "condition": "new_oem",
+          "bin_location": "E1-D08",
+          "warranty_months": 12,
+          "distance_km": 3.94,
+          "freshness_status": "fresh",
+          "age_days": 1.5,
+          "rank_score": 0.6806,
+          "attribute_match": 0.206,
+          "stock_confidence": 1.0,
+          "supplier_verification": 1.0,
+          "proximity_score": 0.934,
+          "response_reliability": 0.88,
+          "match_type": "requires_engineer_review",
+          "explanation": {
+            "matched_fields": [
+              "Category: Electrical & Automation",
+              "Keywords: automation, electrical",
+              "Condition: new_oem"
+            ],
+            "missing_fields": [],
+            "conflicts": [
+              "Critical voltage_v mismatch: required 24.0V, listing has 415.0V"
+            ],
+            "warnings": [
+              "Discovery match only — qualified engineer must approve compatibility"
+            ],
+            "formula": "0.40*attr + 0.20*stock + 0.15*verify + 0.15*prox + 0.10*resp",
+            "components": {
+              "attribute_match": 0.206,
+              "stock_confidence": 1.0,
+              "supplier_verification": 1.0,
+              "proximity_score": 0.934,
+              "response_reliability": 0.88
+            },
+            "hard_filter_passed": false,
+            "safety_disclaimer": "AI assists discovery; compatibility requires verified specifications and qualified human approval."
+          }
+        }
+      ],
+      "total_evaluated": 16,
+      "eligible_count": 1,
+      "excluded_count": 1
+    },
+    "req-105": {
+      "ranked": [
+        {
+          "listing_id": "lst-11",
+          "part_id": "part-vbelt",
+          "canonical_name": "Hi-Power II V-Belt B-52",
+          "mpn": "B-52",
+          "manufacturer": "Gates",
+          "category": "Belts & Transmission",
+          "supplier_org_id": "org-sup-1",
+          "supplier_name": "Deccan Bearings & Drives",
+          "supplier_cluster": "MIDC Hingna",
+          "verification_status": "verified",
+          "quantity": 25,
+          "unit_price": 340.0,
+          "currency": "INR",
+          "condition": "new_oem",
+          "bin_location": "B1-RACK",
+          "warranty_months": 6,
+          "distance_km": 21.53,
+          "freshness_status": "fresh",
+          "age_days": 0.9,
+          "rank_score": 0.9422,
+          "attribute_match": 1.0,
+          "stock_confidence": 1.0,
+          "supplier_verification": 1.0,
+          "proximity_score": 0.641,
+          "response_reliability": 0.96,
+          "match_type": "exact_match",
+          "explanation": {
+            "matched_fields": [
+              "MPN exact: B-52",
+              "Category: Belts & Transmission",
+              "Manufacturer: Gates",
+              "Keywords: 52, belt, belts, compressor, drive"
+            ],
+            "missing_fields": [],
+            "conflicts": [],
+            "warnings": [],
+            "formula": "0.40*attr + 0.20*stock + 0.15*verify + 0.15*prox + 0.10*resp",
+            "components": {
+              "attribute_match": 1.0,
+              "stock_confidence": 1.0,
+              "supplier_verification": 1.0,
+              "proximity_score": 0.641,
+              "response_reliability": 0.96
+            },
+            "hard_filter_passed": true,
+            "safety_disclaimer": "AI assists discovery; compatibility requires verified specifications and qualified human approval."
+          }
+        }
+      ],
+      "excluded_or_review": [],
+      "total_evaluated": 16,
+      "eligible_count": 1,
+      "excluded_count": 0
+    }
+  }
+}

@@ -1,11 +1,13 @@
+import { useWorkspace } from '../lib/WorkspaceContext';
 import React, { useState, useEffect } from 'react';
 import {
   ShieldCheck, Play, CheckCircle2, XCircle, Building2, FileText,
   Loader2, UploadCloud, CreditCard, Bell, Cpu, TrendingUp, Download
 } from 'lucide-react';
-import { api, formatDateShort, formatINR } from '../lib/api';
+import { formatDateShort, formatINR } from '../lib/api';
 
 export default function AdminQAView({ organisations, audit, onRefresh }) {
+  const { api } = useWorkspace();
   const [tab, setTab] = useState('qa'); // qa | kyb | ai | billing | alerts
   const [testResult, setTestResult] = useState(null);
   const [running, setRunning] = useState(false);

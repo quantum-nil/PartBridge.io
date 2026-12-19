@@ -266,7 +266,7 @@ def parse_free_text_request(free_text: str, user_specs: dict[str, Any] | None = 
             expansions.extend([s for s in syns if s not in expansions][:4])
 
     engine_mode = "deterministic_local"
-    llm_key_present = bool(os.environ.get("GEMINI_API_KEY") or os.environ.get("OPENAI_API_KEY"))
+    llm_key_present = bool(os.environ.get("GEMINI_API_KEY", "").strip())
 
     return {
         "engine": engine_mode,

@@ -11,11 +11,13 @@ import AdminQAView from './components/AdminQAView';
 import LandingPage from './components/LandingPage';
 import LoginPage from './components/LoginPage';
 import VisionScannerView from './components/VisionScannerView';
-import { api } from './lib/api';
+import { WorkspaceProvider, useWorkspace } from './lib/WorkspaceContext';
 import { CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
 
-export default function App() {
+function AppContent({ initialRole = 'buyer', onExitDemo }) {
+  const { api, demo } = useWorkspace();
   const [view, setView] = useState(() => {
+    if (demo) return 'app';
     try {
       const saved = localStorage.getItem('partbridge_session');
       return saved ? 'app' : 'landing';
@@ -24,8 +26,10 @@ export default function App() {
     }
   });
   const [loginMode, setLoginMode] = useState('signin');
+  const [demoRole, setDemoRole] = useState('buyer');
   const [activeTab, setActiveTab] = useState('dashboard');
   const [role, setRole] = useState(() => {
+    if (demo) return initialRole;
     try {
       const saved = JSON.parse(localStorage.getItem('partbridge_session') || 'null');
       return saved?.role || 'buyer';
@@ -80,7 +84,7 @@ export default function App() {
     } finally {
       setInitialLoading(false);
     }
-  }, [notify]);
+  }, [notify, api]);
 
   useEffect(() => {
     refreshAll();
@@ -98,7 +102,7 @@ export default function App() {
     } finally {
       setMatchLoading(false);
     }
-  }, [notify]);
+  }, [notify, api]);
 
   useEffect(() => {
     if (activeTab === 'matches' && selectedRequest && !matchData) {
@@ -150,13 +154,8 @@ export default function App() {
   }
 
   function handleQuickEnterRole(targetRole) {
-    setRole(targetRole);
-    try {
-      localStorage.setItem('partbridge_session', JSON.stringify({ role: targetRole, name: targetRole }));
-    } catch {}
-    setView('app');
-    setActiveTab('dashboard');
-    notify(`Entered workspace as ${targetRole.toUpperCase()}`);
+    setDemoRole(targetRole);
+    setView('demo');
   }
 
   function handleOpenScanner() {
@@ -175,6 +174,10 @@ export default function App() {
   }
 
   function handleSignOut() {
+    if (demo) {
+      onExitDemo();
+      return;
+    }
     try {
       localStorage.removeItem('partbridge_session');
     } catch {}
@@ -194,6 +197,14 @@ export default function App() {
       <span>{toast.msg}</span>
     </div>
   );
+
+  if (view === 'demo') {
+    return (
+      <WorkspaceProvider demo>
+        <AppContent initialRole={demoRole} onExitDemo={() => setView('login')} />
+      </WorkspaceProvider>
+    );
+  }
 
   if (view === 'landing') {
     return (
@@ -221,6 +232,7 @@ export default function App() {
           initialMode={loginMode}
           onBackHome={() => setView('landing')}
           onLoginSuccess={handleLoginSuccess}
+          onDemoSignIn={handleQuickEnterRole}
         />
         {toastEl}
       </>
@@ -229,7 +241,14 @@ export default function App() {
 
   return (
     <>
+      {demo && (
+        <div className="bg-[#24211D] text-[#F6F3EE] px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
+          <span className="font-bold tracking-wide">Synthetic demo workspace · Changes last for this preview</span>
+          <button type="button" className="underline cursor-pointer" onClick={onExitDemo}>Exit demo</button>
+        </div>
+      )}
       <Layout
+        demo={demo}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         role={role}
@@ -244,7 +263,7 @@ export default function App() {
         onSelectRequest={handleSelectRequestAndMatch}
         globalSearch={globalSearch}
         setGlobalSearch={setGlobalSearch}
-        onGoHome={() => setView('landing')}
+        onGoHome={() => demo ? onExitDemo() : setView('landing')}
         onSignOut={handleSignOut}
         onQuickAction={{ refresh: () => { refreshAll(); notify('Live metrics synced'); } }}
       >
@@ -257,6 +276,11 @@ export default function App() {
               notify(`RFQ sent to ${seller.name} for ${items.length} part(s)!`);
             }}
             onInspect3D={(part) => {
+              if (demo) {
+                setActiveTab('studio');
+                window.dispatchEvent(new CustomEvent('partbridge:studio-tool', { detail: 5 }));
+                return;
+              }
               setSelected3DPart({ ...part, _ts: Date.now() });
               setView('landing');
               notify(`Opening 3D CAD viewer for ${part.name}`);
@@ -354,4 +378,8 @@ export default function App() {
       {toastEl}
     </>
   );
+}
+
+export default function App() {
+  return <WorkspaceProvider><AppContent /></WorkspaceProvider>;
 }

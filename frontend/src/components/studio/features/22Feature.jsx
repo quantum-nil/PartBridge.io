@@ -1,3 +1,4 @@
+import { useWorkspace } from '../../../lib/WorkspaceContext';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Panel, Field, Action, Empty, Notice, DataTable, PartSelect, money, numeric, uid, today, useRecords, downloadFile, csvCell, attributesOf, compareParts } from '../StudioKit';
 import { readRecords } from '../StudioKit';
@@ -6,8 +7,9 @@ export const title="Machine Downtime Dashboard";
 export const group="Analytics";
 export const description="Log stoppages and review downtime by machine.";
 export default function Feature({inventory=[],requests=[],offers=[],tasks=[],navigate,onRefresh}) {
+  const { api, storage, session, demo } = useWorkspace();
 
- const equipment=readRecords('equipment');const [events,setEvents,err]=useRecords('downtime');const [id,setId]=useState(''),[date,setDate]=useState(today()),[minutes,setMinutes]=useState(60),[reason,setReason]=useState('');
+ const equipment=readRecords('equipment', storage);const [events,setEvents,err]=useRecords('downtime');const [id,setId]=useState(''),[date,setDate]=useState(today()),[minutes,setMinutes]=useState(60),[reason,setReason]=useState('');
  function add(e){e.preventDefault();setEvents(v=>[{id:uid(),equipmentId:id,date,minutes:Number(minutes),reason},...v]);setReason('');}
  const total=events.reduce((s,e)=>s+e.minutes,0);
  return <><Notice>Recorded downtime · {(total/60).toFixed(1)} hours across {events.length} events</Notice>

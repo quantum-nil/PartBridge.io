@@ -73,6 +73,8 @@ export const api = {
   // AI, OCR, Image Discovery & Logs
   parseText: (free_text, specs = {}) =>
     request('/parse', { method: 'POST', body: JSON.stringify({ free_text, specs }) }),
+  visionScan: (payload) => request('/vision-scan', { method: 'POST', body: JSON.stringify(payload) }),
+  aiInsight: (kind, data) => request('/ai/insight', { method: 'POST', body: JSON.stringify({ kind, data }) }),
   getAILogs: (limit = 30) => request(`/ai/logs?limit=${limit}`),
   ocrExtract: (raw_text) =>
     request('/ocr/extract', { method: 'POST', body: JSON.stringify({ raw_text }) }),

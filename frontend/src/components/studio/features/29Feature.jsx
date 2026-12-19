@@ -1,11 +1,13 @@
+import { useWorkspace } from '../../../lib/WorkspaceContext';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Panel, Field, Action, Empty, Notice, DataTable, PartSelect, money, numeric, uid, today, useRecords, downloadFile, csvCell, attributesOf, compareParts } from '../StudioKit';
-import { api } from '../../../lib/api';
+
 export const number=29;
 export const title="Notification Center";
 export const group="Experience";
 export const description="Review role-scoped notifications and mark them as read.";
 export default function Feature({inventory=[],requests=[],offers=[],tasks=[],role,navigate,onRefresh}) {
+  const { api } = useWorkspace();
 
  const [items,setItems]=useState([]),[filter,setFilter]=useState('all'),[error,setError]=useState(''),[loading,setLoading]=useState(true);
  async function refresh(){setLoading(true);try{setItems(await api.getNotifications(role||'all'));setError('');}catch(e){setError(e.message);}finally{setLoading(false);}}

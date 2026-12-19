@@ -1,3 +1,4 @@
+import GeminiInsight from '../GeminiInsight';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Panel, Field, Action, Empty, Notice, DataTable, PartSelect, money, numeric, uid, today, useRecords, downloadFile, csvCell, attributesOf, compareParts } from '../StudioKit';
 
@@ -13,7 +14,7 @@ export default function Feature({inventory=[],requests=[],offers=[],tasks=[],nav
  return <><Field label="Request"><select value={selected} onChange={e=>setId(e.target.value)}>{requests.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}</select></Field>
  {rows.length?<Panel title="Quote summary"><p>{rows.length} recorded offer(s).</p>{cheapest&&<p>Lowest quoted total · {cheapest.supplier_name} at {money(cheapest.price_optional*cheapest.quantity_offered)}.</p>}
  {fastest&&<p>Shortest lead time · {fastest.supplier_name} at {fastest.lead_time_hours} hours.</p>}<p>Totals exclude unrecorded taxes and delivery charges. Check quantities before comparing.</p></Panel>:<Empty>No quoted offers for this request.</Empty>}
- <Action onClick={()=>navigate('offers')}>Review offers</Action></>
+ <Action onClick={()=>navigate('offers')}>Review offers</Action><GeminiInsight key={selected} kind='quotes' data={rows.map(o=>({supplier:o.supplier_name,quantity:o.quantity_offered,unitPrice:o.price_optional,leadHours:o.lead_time_hours}))}/></>
 
 }
 
