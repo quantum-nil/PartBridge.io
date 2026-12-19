@@ -209,6 +209,93 @@ CREATE INDEX IF NOT EXISTS idx_matches_request ON matches(request_id);
 CREATE INDEX IF NOT EXISTS idx_offers_request ON offers(request_id);
 CREATE INDEX IF NOT EXISTS idx_tasks_status ON industrial_tasks(status);
 CREATE INDEX IF NOT EXISTS idx_tasks_priority ON industrial_tasks(priority);
+
+CREATE TABLE IF NOT EXISTS ai_extraction_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    model_version TEXT NOT NULL,
+    engine TEXT NOT NULL,
+    raw_input TEXT NOT NULL,
+    output_json TEXT NOT NULL,
+    user_correction_json TEXT NOT NULL DEFAULT '{}',
+    actor_role TEXT NOT NULL DEFAULT 'buyer',
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS attachments (
+    id TEXT PRIMARY KEY,
+    entity_type TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    original_filename TEXT NOT NULL,
+    stored_filename TEXT NOT NULL,
+    content_type TEXT NOT NULL,
+    size_bytes INTEGER NOT NULL,
+    category TEXT NOT NULL DEFAULT 'document',
+    uploaded_by TEXT NOT NULL DEFAULT 'system',
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id TEXT PRIMARY KEY,
+    target_role TEXT NOT NULL DEFAULT 'all',
+    severity TEXT NOT NULL DEFAULT 'info' CHECK(severity IN ('critical', 'warning', 'info', 'success')),
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    channel TEXT NOT NULL DEFAULT 'in_app',
+    is_read INTEGER NOT NULL DEFAULT 0,
+    entity_type TEXT,
+    entity_id TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS task_comments (
+    id TEXT PRIMARY KEY,
+    task_id TEXT NOT NULL REFERENCES industrial_tasks(id) ON DELETE CASCADE,
+    author_name TEXT NOT NULL,
+    author_role TEXT NOT NULL,
+    body TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS recurring_task_templates (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    category TEXT NOT NULL DEFAULT 'maintenance',
+    priority TEXT NOT NULL DEFAULT 'medium',
+    cadence_label TEXT NOT NULL DEFAULT 'Weekly (Mon 08:00)',
+    rrule TEXT NOT NULL DEFAULT 'FREQ=WEEKLY;BYDAY=MO',
+    assignee_name TEXT NOT NULL DEFAULT 'Arjun Deshmukh',
+    department TEXT NOT NULL DEFAULT 'Maintenance',
+    plant_cluster TEXT NOT NULL DEFAULT 'MIDC Hingna',
+    estimated_mins INTEGER NOT NULL DEFAULT 45,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    last_triggered_at TEXT,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS shipments (
+    id TEXT PRIMARY KEY,
+    offer_id TEXT NOT NULL REFERENCES offers(id) ON DELETE CASCADE,
+    request_id TEXT NOT NULL REFERENCES requests(id) ON DELETE CASCADE,
+    carrier TEXT NOT NULL,
+    tracking_code TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'label_created' CHECK(status IN ('label_created', 'picked_up', 'in_transit', 'out_for_delivery', 'delivered')),
+    eta_hours INTEGER NOT NULL DEFAULT 12,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS subscriptions (
+    org_id TEXT PRIMARY KEY REFERENCES organisations(id) ON DELETE CASCADE,
+    plan_tier TEXT NOT NULL DEFAULT 'starter' CHECK(plan_tier IN ('starter', 'pro', 'enterprise')),
+    monthly_price_inr INTEGER NOT NULL DEFAULT 1000,
+    listing_limit INTEGER NOT NULL DEFAULT 50,
+    ai_quota_monthly INTEGER NOT NULL DEFAULT 250,
+    ai_used_monthly INTEGER NOT NULL DEFAULT 18,
+    status TEXT NOT NULL DEFAULT 'active',
+    updated_at TEXT NOT NULL
+);
 """
 
 
@@ -216,6 +303,10 @@ def init_db() -> None:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with db_session() as conn:
         conn.executescript(SCHEMA_SQL)
+        # Safe additive migration for existing DBs: add users.password_hash if missing
+        cols = {row["name"] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
+        if "password_hash" not in cols:
+            conn.execute("ALTER TABLE users ADD COLUMN password_hash TEXT NOT NULL DEFAULT ''")
 
 
 def log_audit(

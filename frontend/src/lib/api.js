@@ -1,10 +1,24 @@
-const API_BASE = '/api';
+const API_BASE = import.meta.env?.VITE_API_BASE_URL || '/api';
+
+export function getAuthToken() {
+  try { return localStorage.getItem('pb_token') || ''; } catch { return ''; }
+}
+export function setAuthToken(token) {
+  try {
+    if (token) localStorage.setItem('pb_token', token);
+    else localStorage.removeItem('pb_token');
+  } catch { /* ignore */ }
+}
 
 async function request(path, options = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-    ...options,
-  });
+  const token = getAuthToken();
+  const isForm = options.body instanceof FormData;
+  const headers = {
+    ...(isForm ? {} : { 'Content-Type': 'application/json' }),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options.headers || {}),
+  };
+  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
   if (!res.ok) {
     let errText = `HTTP ${res.status}`;
     try {
@@ -15,11 +29,20 @@ async function request(path, options = {}) {
     }
     throw new Error(errText);
   }
-  return res.json();
+  const ct = res.headers.get('content-type') || '';
+  return ct.includes('application/json') ? res.json() : res.text();
 }
 
 export const api = {
   health: () => request('/health'),
+
+  // Auth & RBAC
+  login: (email, password) =>
+    request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  register: (payload) =>
+    request('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
+  me: () => request('/auth/me'),
+
   getOrganisations: () => request('/organisations'),
   verifyOrganisation: (id, verification_status) =>
     request(`/organisations/${id}/verify`, {
@@ -47,9 +70,36 @@ export const api = {
       body: JSON.stringify({ csv_text, supplier_org_id }),
     }),
 
+  // AI, OCR, Image Discovery & Logs
   parseText: (free_text, specs = {}) =>
     request('/parse', { method: 'POST', body: JSON.stringify({ free_text, specs }) }),
+  getAILogs: (limit = 30) => request(`/ai/logs?limit=${limit}`),
+  ocrExtract: (raw_text) =>
+    request('/ocr/extract', { method: 'POST', body: JSON.stringify({ raw_text }) }),
+  imageDiscover: (file, hint_text = '') => {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('hint_text', hint_text);
+    return request('/discovery/image', { method: 'POST', body: fd });
+  },
 
+  // Attachments
+  getAttachments: (entity_type = '', entity_id = '') => {
+    const qs = new URLSearchParams(
+      Object.entries({ entity_type, entity_id }).filter(([, v]) => v)
+    ).toString();
+    return request(`/attachments${qs ? `?${qs}` : ''}`);
+  },
+  uploadAttachment: (file, entity_type = 'organisation', entity_id = 'org-sup-3', category = 'kyb_document') => {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('entity_type', entity_type);
+    fd.append('entity_id', entity_id);
+    fd.append('category', category);
+    return request('/attachments', { method: 'POST', body: fd });
+  },
+
+  // Requests & Matches
   getRequests: (params = {}) => {
     const qs = new URLSearchParams(
       Object.entries(params).filter(([, v]) => v !== '' && v !== undefined)
@@ -68,6 +118,7 @@ export const api = {
     request(`/requests/${requestId}/match`, { method: 'POST' }),
   getMatches: (requestId) => request(`/requests/${requestId}/matches`),
 
+  // Offers & Logistics Shipments
   getOffers: (status = '') => request(`/offers${status ? `?status=${status}` : ''}`),
   createOffer: (requestId, payload) =>
     request(`/requests/${requestId}/offers`, {
@@ -76,12 +127,24 @@ export const api = {
     }),
   updateOffer: (offerId, payload) =>
     request(`/offers/${offerId}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  getShipments: () => request('/shipments'),
+  createShipment: (offerId, payload) =>
+    request(`/offers/${offerId}/shipment`, { method: 'POST', body: JSON.stringify(payload) }),
+  updateShipment: (shipmentId, payload) =>
+    request(`/shipments/${shipmentId}`, { method: 'PATCH', body: JSON.stringify(payload) }),
 
+  // Industrial-Scale Tasks
   getTasks: (params = {}) => {
     const qs = new URLSearchParams(
       Object.entries(params).filter(([, v]) => v !== '' && v !== undefined)
     ).toString();
     return request(`/tasks${qs ? `?${qs}` : ''}`);
+  },
+  getTasksPaged: (params = {}) => {
+    const qs = new URLSearchParams(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== undefined)
+    ).toString();
+    return request(`/tasks/paged${qs ? `?${qs}` : ''}`);
   },
   createTask: (payload) =>
     request('/tasks', { method: 'POST', body: JSON.stringify(payload) }),
@@ -90,6 +153,27 @@ export const api = {
   bulkUpdateTasks: (payload) =>
     request('/tasks/bulk', { method: 'PATCH', body: JSON.stringify(payload) }),
   deleteTask: (id) => request(`/tasks/${id}`, { method: 'DELETE' }),
+  getTaskWorkload: () => request('/tasks/workload'),
+  escalateTasks: () => request('/tasks/escalate', { method: 'POST' }),
+  getRecurringTasks: () => request('/tasks/recurring'),
+  createRecurringTask: (payload) =>
+    request('/tasks/recurring', { method: 'POST', body: JSON.stringify(payload) }),
+  triggerRecurringTask: (id) =>
+    request(`/tasks/recurring/${id}/trigger`, { method: 'POST' }),
+  getTaskComments: (id) => request(`/tasks/${id}/comments`),
+  addTaskComment: (id, payload) =>
+    request(`/tasks/${id}/comments`, { method: 'POST', body: JSON.stringify(payload) }),
+  tasksExportUrl: () => `${API_BASE}/tasks/export.csv`,
+
+  // Notifications, Billing & Forecast
+  getNotifications: (role = 'all') => request(`/notifications?role=${role}`),
+  markNotificationRead: (id) => request(`/notifications/${id}/read`, { method: 'PATCH' }),
+  testWebhook: (payload) =>
+    request('/notifications/webhook-test', { method: 'POST', body: JSON.stringify(payload) }),
+  getBilling: () => request('/billing'),
+  upgradePlan: (org_id, plan_tier) =>
+    request('/billing/upgrade', { method: 'POST', body: JSON.stringify({ org_id, plan_tier }) }),
+  getForecast: () => request('/analytics/forecast'),
 
   getMetrics: () => request('/admin/metrics'),
   getAudit: (limit = 40) => request(`/admin/audit?limit=${limit}`),
@@ -136,15 +220,15 @@ export const CONDITION_LABELS = {
 };
 
 export const URGENCY_STYLES = {
-  production_stopped: { label: 'Production Stopped', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
-  high: { label: 'High Priority', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-  medium: { label: 'Medium', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
-  low: { label: 'Low', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+  production_stopped: { label: 'Production Stopped', cls: 'bg-[#7A2E2E]/10 text-[#6B2323] border-[#7A2E2E]/25' },
+  high: { label: 'High Priority', cls: 'bg-[#7D5A3B]/12 text-[#6B4A2E] border-[#7D5A3B]/30' },
+  medium: { label: 'Medium', cls: 'bg-[#1D1B18]/[0.06] text-[#3A352E] border-[#1D1B18]/12' },
+  low: { label: 'Low', cls: 'bg-white/60 text-[#6E6254] border-[#1D1B18]/10' },
 };
 
 export const PRIORITY_STYLES = {
-  critical: { label: 'Critical', cls: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-rose-500' },
-  high: { label: 'High', cls: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500' },
-  medium: { label: 'Medium', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
-  low: { label: 'Low', cls: 'bg-slate-100 text-slate-600 border-slate-200', dot: 'bg-slate-400' },
+  critical: { label: 'Critical', cls: 'bg-[#7A2E2E]/10 text-[#6B2323] border-[#7A2E2E]/25', dot: 'bg-[#7A2E2E]' },
+  high: { label: 'High', cls: 'bg-[#7D5A3B]/12 text-[#6B4A2E] border-[#7D5A3B]/30', dot: 'bg-[#7D5A3B]' },
+  medium: { label: 'Medium', cls: 'bg-[#1D1B18]/[0.06] text-[#3A352E] border-[#1D1B18]/12', dot: 'bg-[#3A352E]' },
+  low: { label: 'Low', cls: 'bg-white/60 text-[#6E6254] border-[#1D1B18]/10', dot: 'bg-[#8E8070]' },
 };
