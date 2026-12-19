@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   GitCompare, MapPin, ShieldCheck, AlertTriangle, CheckCircle2,
-  XCircle, Send, ChevronDown, ChevronUp, ShieldAlert, Clock, Package
+  XCircle, Send, ChevronDown, ChevronUp, ShieldAlert, Clock, Package, Download
 } from 'lucide-react';
 import { api, formatINR, CONDITION_LABELS } from '../lib/api';
 
@@ -26,6 +26,38 @@ export default function MatchResultsView({
   const [enqQty, setEnqQty] = useState(1);
   const [enqMsg, setEnqMsg] = useState('');
   const [sending, setSending] = useState(false);
+
+  function handleExportReport() {
+    if (!selectedRequest || !matchData) return;
+    const report = {
+      generated_at: new Date().toISOString(),
+      platform: 'PartBridge.io',
+      safety_disclaimer: 'AI assists discovery only. Engineering compatibility requires verified specifications and qualified human approval.',
+      request: {
+        id: selectedRequest.id,
+        title: selectedRequest.title,
+        mpn: selectedRequest.mpn,
+        category: selectedRequest.category,
+        quantity: selectedRequest.quantity,
+        urgency: selectedRequest.urgency,
+        delivery_cluster: selectedRequest.delivery_cluster,
+      },
+      summary: {
+        total_evaluated: matchData.total_evaluated,
+        eligible_count: matchData.eligible_count,
+        excluded_count: matchData.excluded_count,
+      },
+      ranked_candidates: matchData.ranked || [],
+      excluded_or_review: matchData.excluded_or_review || [],
+    };
+    const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `partbridge-match-report-${selectedRequest.id}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   async function handleSendEnquiry(e) {
     e.preventDefault();
@@ -75,13 +107,20 @@ export default function MatchResultsView({
           </div>
         </div>
         {matchData && (
-          <div className="flex items-center gap-2 shrink-0 text-xs font-bold tabular-nums">
+          <div className="flex flex-wrap items-center gap-2 shrink-0 text-xs font-bold tabular-nums">
             <span className="px-3.5 py-1.5 rounded-full bg-[#24211D] text-[#F6F3EE]">
               {matchData.eligible_count} Eligible
             </span>
             <span className="px-3.5 py-1.5 rounded-full bg-[#7A2E2E]/10 text-[#6B2323] border border-[#7A2E2E]/25">
               {matchData.excluded_count} Blocked / Review
             </span>
+            <button
+              onClick={handleExportReport}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#1D1B18]/15 bg-white/80 hover:bg-white text-[#24211D] cursor-pointer"
+              title="Download explainable match report (JSON)"
+            >
+              <Download className="w-3.5 h-3.5 text-[#7D5A3B]" /> Report
+            </button>
           </div>
         )}
       </div>
