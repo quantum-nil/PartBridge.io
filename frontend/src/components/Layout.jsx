@@ -1,28 +1,27 @@
 import React, { useState } from 'react';
 import {
-  Home, LayoutGrid, Sparkles, GitCompare, CheckSquare, Package,
+  Home, Sparkles, GitCompare, CheckSquare, Package,
   ClipboardList, MessageSquare, ShieldCheck, Search, ArrowRight,
-  Play, Bell, X
+  Play, Bell, X, LogOut, ScanLine, Menu
 } from 'lucide-react';
 
-const TOP_NAV = [
-  { id: 'dashboard', label: 'Overview' },
-  { id: 'finder', label: 'Part Finder' },
-  { id: 'matches', label: 'Matches' },
-  { id: 'tasks', label: 'Task Board' },
-  { id: 'inventory', label: 'Inventory' },
-  { id: 'admin', label: 'Admin QA' },
-];
+// Role-specific navigation so Buyer, Supplier, and Admin each get tailored workflows
+const ROLE_NAV_IDS = {
+  buyer: ['dashboard', 'scanner', 'finder', 'matches', 'requests', 'offers'],
+  supplier: ['dashboard', 'inventory', 'offers', 'tasks', 'scanner'],
+  admin: ['dashboard', 'admin', 'inventory', 'tasks', 'requests', 'matches'],
+};
 
-const RAIL_NAV = [
+const ALL_NAV_ITEMS = [
   { id: 'dashboard', label: 'Overview', icon: Home },
-  { id: 'finder', label: 'AI Part Finder', icon: Sparkles },
-  { id: 'matches', label: 'Match Results', icon: GitCompare },
-  { id: 'tasks', label: 'Task Board', icon: CheckSquare },
-  { id: 'inventory', label: 'Inventory Hub', icon: Package },
-  { id: 'requests', label: 'Request Queue', icon: ClipboardList },
-  { id: 'offers', label: 'Enquiries & Quotes', icon: MessageSquare },
-  { id: 'admin', label: 'Admin & QA Suite', icon: ShieldCheck },
+  { id: 'scanner', label: 'AI Scan', icon: ScanLine },
+  { id: 'finder', label: 'Part Finder', icon: Sparkles },
+  { id: 'matches', label: 'Matches', icon: GitCompare },
+  { id: 'requests', label: 'Requests', icon: ClipboardList },
+  { id: 'offers', label: 'Quotes', icon: MessageSquare },
+  { id: 'inventory', label: 'Inventory', icon: Package },
+  { id: 'tasks', label: 'Tasks', icon: CheckSquare },
+  { id: 'admin', label: 'Admin QA', icon: ShieldCheck },
 ];
 
 const ROLES = [
@@ -39,12 +38,19 @@ export default function Layout({
   metrics,
   globalSearch,
   setGlobalSearch,
+  onGoHome,
+  onSignOut,
   children,
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const currentUser = ROLES.find((r) => r.id === role) || ROLES[0];
+  const visibleIds = ROLE_NAV_IDS[role] || ROLE_NAV_IDS.buyer;
+  const visibleNav = visibleIds
+    .map((id) => ALL_NAV_ITEMS.find((it) => it.id === id))
+    .filter(Boolean);
   const isHome = activeTab === 'dashboard';
   const alertCount = (metrics?.urgent_requests || 0) + (metrics?.stale_listings || 0);
 
@@ -91,7 +97,8 @@ export default function Layout({
         <header className="relative z-30 px-5 sm:px-7 lg:px-9 pt-5 pb-3 flex items-center justify-between gap-4">
           {/* Left: Minimalist Monogram + Tracked Brand Wordmark */}
           <button
-            onClick={() => setActiveTab('dashboard')}
+            onClick={() => (onGoHome ? onGoHome() : setActiveTab('dashboard'))}
+            title={onGoHome ? 'Back to PartBridge Landing Page' : 'Overview'}
             className="flex items-center gap-3 text-left group cursor-pointer shrink-0"
           >
             <div className="w-9 h-9 rounded-full bg-[#1D1B18] text-[#F6F3EE] flex items-center justify-center font-bold text-[13px] tracking-tight shadow-md ring-1 ring-white/20">
@@ -107,15 +114,15 @@ export default function Layout({
             </div>
           </button>
 
-          {/* Center: Frosted Glass Capsule Navigation */}
-          <nav className="luxury-nav-pill hidden lg:flex items-center gap-1 rounded-full p-1.5">
-            {TOP_NAV.map((item) => {
+          {/* Center: Role-Specific Frosted Glass Capsule Navigation */}
+          <nav aria-label="Primary navigation" className="luxury-nav-pill hidden xl:flex items-center gap-1 rounded-full p-1.5">
+            {visibleNav.map((item) => {
               const active = activeTab === item.id;
               return (
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
-                  className={`px-4 py-1.5 rounded-full text-[12px] transition cursor-pointer whitespace-nowrap ${
+                  className={`px-3.5 py-1.5 rounded-full text-[11.5px] transition cursor-pointer whitespace-nowrap ${
                     active
                       ? 'bg-[#24211D] text-[#F6F3EE] font-bold shadow-sm'
                       : 'text-[#3F3931] hover:text-[#1D1B18] hover:bg-white/50'
@@ -127,10 +134,19 @@ export default function Layout({
             })}
           </nav>
 
-          {/* Right: Circular Search + Alerts + Dark Pill CTA with white arrow circle */}
+          {/* Right: Circular Search + Alerts + Role Menu (mobile/tablet) + Dark Pill CTA */}
           <div className="flex items-center gap-2 shrink-0">
             <button
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label="Toggle navigation menu"
+              title="Menu"
+              className="xl:hidden luxury-nav-pill w-10 h-10 rounded-full flex items-center justify-center text-[#24211D] hover:bg-white/80 transition cursor-pointer"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
+            <button
               onClick={() => setSearchOpen((v) => !v)}
+              aria-label="Search inventory or MPN"
               title="Search inventory / MPN"
               className="luxury-nav-pill w-10 h-10 rounded-full flex items-center justify-center text-[#24211D] hover:bg-white/80 transition cursor-pointer"
             >
@@ -140,6 +156,7 @@ export default function Layout({
             <div className="relative">
               <button
                 onClick={() => setNotifOpen((v) => !v)}
+                aria-label="View industrial alerts"
                 title="Industrial Alerts"
                 className="luxury-nav-pill w-10 h-10 rounded-full flex items-center justify-center text-[#24211D] hover:bg-white/80 transition relative cursor-pointer"
               >
@@ -185,6 +202,41 @@ export default function Layout({
           </div>
         </header>
 
+        {/* Responsive Mobile / Tablet Dropdown Menu */}
+        {mobileMenuOpen && (
+          <div className="xl:hidden relative z-40 px-5 sm:px-7 pb-3">
+            <div className="luxury-glass-strong rounded-2xl p-3 space-y-2">
+              <div className="flex items-center justify-between px-2 pb-1.5 border-b border-[#1D1B18]/10 text-[10px] font-bold uppercase tracking-wider text-[#6E6254]">
+                <span>{role} Workspace</span>
+                <button onClick={cycleRole} className="text-[#7D5A3B] hover:underline cursor-pointer">
+                  Switch Role
+                </button>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                {visibleNav.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => {
+                        setActiveTab(item.id);
+                        setMobileMenuOpen(false);
+                      }}
+                      className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer ${
+                        active ? 'bg-[#24211D] text-[#F6F3EE]' : 'bg-white/70 text-[#1D1B18] hover:bg-white'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Expandable Inline Search Strip */}
         {searchOpen && (
           <div className="relative z-30 px-5 sm:px-7 lg:px-9 pb-2 flex justify-end">
@@ -211,15 +263,16 @@ export default function Layout({
 
         {/* Body Area: Left Floating Vertical Icon Rail + Main Workspace */}
         <div className="relative z-20 flex-1 flex gap-4 lg:gap-6 px-4 sm:px-6 lg:px-8 pb-8 pt-2 items-start">
-          {/* Left Floating Vertical Glass Icon Pill (matching reference exactly) */}
-          <aside className="hidden md:flex flex-col items-center gap-2 luxury-rail rounded-full py-2.5 px-2 sticky top-6 shrink-0">
-            {RAIL_NAV.map((item) => {
+          {/* Left Floating Vertical Glass Icon Pill (Role-specific) */}
+          <aside aria-label="Workspace navigation" className="hidden md:flex flex-col items-center gap-2 luxury-rail rounded-full py-2.5 px-2 sticky top-6 shrink-0">
+            {visibleNav.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
               return (
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
+                  aria-label={item.label}
                   title={item.label}
                   className={`w-10 h-10 rounded-full flex items-center justify-center transition cursor-pointer ${
                     active
@@ -256,13 +309,26 @@ export default function Layout({
                 QA<br />Suite
               </span>
             </button>
+
+            {onSignOut && (
+              <>
+                <div className="w-6 h-px bg-[#1D1B18]/12 my-1" />
+                <button
+                  onClick={onSignOut}
+                  title="Sign out / Back to Landing"
+                  className="w-9 h-9 rounded-full bg-white/60 border border-[#1D1B18]/10 flex items-center justify-center text-[#5C5246] hover:bg-[#24211D] hover:text-[#F6F3EE] transition cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                </button>
+              </>
+            )}
           </aside>
 
           {/* Main Content Slot */}
           <main className="flex-1 min-w-0">
             {/* Compact Mobile Nav Bar */}
-            <div className="lg:hidden mb-4 flex gap-1.5 overflow-x-auto pb-1">
-              {RAIL_NAV.map((item) => (
+            <div className="md:hidden mb-4 flex gap-1.5 overflow-x-auto pb-1">
+              {visibleNav.map((item) => (
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}

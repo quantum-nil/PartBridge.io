@@ -7,13 +7,33 @@ import TaskBoardView from './components/TaskBoardView';
 import InventoryView from './components/InventoryView';
 import { RequestsView, OffersView } from './components/RequestsAndOffersViews';
 import AdminQAView from './components/AdminQAView';
+import LandingPage from './components/LandingPage';
+import LoginPage from './components/LoginPage';
+import VisionScannerView from './components/VisionScannerView';
 import { api } from './lib/api';
 import { CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
 
 export default function App() {
+  const [view, setView] = useState(() => {
+    try {
+      const saved = localStorage.getItem('partbridge_session');
+      return saved ? 'app' : 'landing';
+    } catch {
+      return 'landing';
+    }
+  });
+  const [loginMode, setLoginMode] = useState('signin');
   const [activeTab, setActiveTab] = useState('dashboard');
-  const [role, setRole] = useState('buyer');
+  const [role, setRole] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('partbridge_session') || 'null');
+      return saved?.role || 'buyer';
+    } catch {
+      return 'buyer';
+    }
+  });
   const [globalSearch, setGlobalSearch] = useState('');
+  const [selected3DPart, setSelected3DPart] = useState(null);
 
   const [metrics, setMetrics] = useState(null);
   const [inventory, setInventory] = useState([]);
@@ -104,7 +124,7 @@ export default function App() {
     refreshAll();
   }
 
-  if (initialLoading) {
+  if (initialLoading && view === 'app') {
     return (
       <div className="luxury-backdrop flex flex-col items-center justify-center gap-3 text-[#1D1B18]">
         <div className="luxury-glass-strong px-8 py-7 rounded-3xl flex flex-col items-center gap-3">
@@ -113,6 +133,96 @@ export default function App() {
           <div className="text-xs text-[#6E6254]">Connecting to industrial network & matching engine...</div>
         </div>
       </div>
+    );
+  }
+
+  function handleLoginSuccess(session) {
+    setRole(session.role || 'buyer');
+    if (session.remember) {
+      try {
+        localStorage.setItem('partbridge_session', JSON.stringify(session));
+      } catch {}
+    }
+    setView('app');
+    setActiveTab('dashboard');
+    notify(`Signed in as ${session.name} (${(session.role || 'buyer').toUpperCase()})`);
+  }
+
+  function handleQuickEnterRole(targetRole) {
+    setRole(targetRole);
+    try {
+      localStorage.setItem('partbridge_session', JSON.stringify({ role: targetRole, name: targetRole }));
+    } catch {}
+    setView('app');
+    setActiveTab('dashboard');
+    notify(`Entered workspace as ${targetRole.toUpperCase()}`);
+  }
+
+  function handleOpenScanner() {
+    setRole('buyer');
+    setView('app');
+    setActiveTab('scanner');
+    notify('AI Vision Part Scanner ready — upload any part photo!');
+  }
+
+  function handleSourcePartFrom3D(part) {
+    setGlobalSearch(part?.mpn || '');
+    setRole('buyer');
+    setView('app');
+    setActiveTab('inventory');
+    notify(`Filtering inventory for ${part?.mpn || 'component'}`);
+  }
+
+  function handleSignOut() {
+    try {
+      localStorage.removeItem('partbridge_session');
+    } catch {}
+    setView('login');
+    notify('Signed out of workspace');
+  }
+
+  const toastEl = toast && (
+    <div
+      className={`fixed top-5 right-5 z-50 px-4 py-3 rounded-full shadow-2xl border text-xs font-bold flex items-center gap-2 transition backdrop-blur-xl ${
+        toast.type === 'error'
+          ? 'bg-rose-700/95 text-white border-rose-400/50'
+          : 'bg-[#24211D]/95 text-[#F6F3EE] border-[#D8CBB8]/30'
+      }`}
+    >
+      {toast.type === 'error' ? <AlertTriangle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4 text-[#D8CBB8]" />}
+      <span>{toast.msg}</span>
+    </div>
+  );
+
+  if (view === 'landing') {
+    return (
+      <>
+        <LandingPage
+          metrics={metrics}
+          initial3DPart={selected3DPart}
+          onGoToLogin={(m = 'signin') => {
+            setLoginMode(m);
+            setView('login');
+          }}
+          onQuickEnterRole={handleQuickEnterRole}
+          onOpenScanner={handleOpenScanner}
+          onSourcePart={handleSourcePartFrom3D}
+        />
+        {toastEl}
+      </>
+    );
+  }
+
+  if (view === 'login') {
+    return (
+      <>
+        <LoginPage
+          initialMode={loginMode}
+          onBackHome={() => setView('landing')}
+          onLoginSuccess={handleLoginSuccess}
+        />
+        {toastEl}
+      </>
     );
   }
 
@@ -129,8 +239,24 @@ export default function App() {
         metrics={metrics}
         globalSearch={globalSearch}
         setGlobalSearch={setGlobalSearch}
+        onGoHome={() => setView('landing')}
+        onSignOut={handleSignOut}
         onQuickAction={{ refresh: () => { refreshAll(); notify('Live metrics synced'); } }}
       >
+        {activeTab === 'scanner' && (
+          <VisionScannerView
+            inventory={inventory}
+            onSendEnquiry={(seller, items) => {
+              notify(`RFQ sent to ${seller.name} for ${items.length} part(s)!`);
+            }}
+            onInspect3D={(part) => {
+              setSelected3DPart({ ...part, _ts: Date.now() });
+              setView('landing');
+              notify(`Opening 3D CAD viewer for ${part.name}`);
+            }}
+          />
+        )}
+
         {activeTab === 'dashboard' && (
           <DashboardView
             metrics={metrics}
@@ -144,7 +270,10 @@ export default function App() {
         )}
 
         {activeTab === 'finder' && (
-          <PartFinderView onRequestCreatedAndMatch={handleRequestCreatedAndMatch} />
+          <PartFinderView
+            existingRequests={requests}
+            onRequestCreatedAndMatch={handleRequestCreatedAndMatch}
+          />
         )}
 
         {activeTab === 'matches' && (
@@ -215,19 +344,7 @@ export default function App() {
         )}
       </Layout>
 
-      {/* Toast Notification */}
-      {toast && (
-        <div
-          className={`fixed top-5 right-5 z-50 px-4 py-3 rounded-full shadow-2xl border text-xs font-bold flex items-center gap-2 transition backdrop-blur-xl ${
-            toast.type === 'error'
-              ? 'bg-rose-700/95 text-white border-rose-400/50'
-              : 'bg-[#24211D]/95 text-[#F6F3EE] border-[#D8CBB8]/30'
-          }`}
-        >
-          {toast.type === 'error' ? <AlertTriangle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4 text-[#D8CBB8]" />}
-          <span>{toast.msg}</span>
-        </div>
-      )}
+      {toastEl}
     </>
   );
 }
