@@ -4,7 +4,6 @@ import {
   XCircle, Send, ChevronDown, ChevronUp, ShieldAlert, Clock, Package
 } from 'lucide-react';
 import { api, formatINR, CONDITION_LABELS } from '../lib/api';
-import WorkspaceLoading from './WorkspaceLoading';
 
 const MATCH_BADGES = {
   exact_match: { label: 'Exact Match', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
@@ -99,7 +98,9 @@ export default function MatchResultsView({
       </div>
 
       {loading ? (
-        <WorkspaceLoading label="Running matching pipeline"/>
+        <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-sm text-slate-500">
+          Running 7-stage hybrid matching pipeline...
+        </div>
       ) : (
         <div className="space-y-4">
           {/* Eligible Ranked Candidates */}

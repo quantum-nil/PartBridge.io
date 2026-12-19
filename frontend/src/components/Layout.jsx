@@ -8,9 +8,9 @@ import {
 
 // Role-specific navigation so Buyer, Supplier, and Admin each get tailored workflows
 const ROLE_NAV_IDS = {
-  buyer: ['dashboard', 'studio', 'scanner', 'finder', 'matches', 'requests', 'offers'],
-  supplier: ['dashboard', 'studio', 'inventory', 'offers', 'tasks', 'scanner'],
-  admin: ['dashboard', 'studio', 'admin', 'inventory', 'tasks', 'requests', 'matches'],
+  buyer: ['dashboard', 'scanner', 'finder', 'matches', 'requests', 'offers', 'studio'],
+  supplier: ['dashboard', 'inventory', 'offers', 'tasks', 'scanner', 'studio'],
+  admin: ['dashboard', 'admin', 'inventory', 'tasks', 'requests', 'matches', 'studio'],
 };
 
 const ALL_NAV_ITEMS = [
@@ -45,6 +45,7 @@ export default function Layout({
   onSignOut,
   children,
 }) {
+  const [searchOpen, setSearchOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -63,7 +64,6 @@ export default function Layout({
 
   return (
     <div className="luxury-backdrop relative overflow-x-hidden p-2.5 sm:p-4 lg:p-6">
-      <a href="#workspace-main" className="workspace-skip">Skip to workspace content</a>
       <CommandSearch inventory={inventory} requests={requests} tasks={tasks} navigate={setActiveTab} setGlobalSearch={setGlobalSearch} onSelectRequest={onSelectRequest} />
       {/* Blurred outer atmospheric echo of hero background */}
       <img
@@ -149,7 +149,7 @@ export default function Layout({
               {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
             <button
-              onClick={() => window.dispatchEvent(new Event('partbridge:command'))}
+              onClick={() => setSearchOpen((v) => !v)}
               aria-label="Search inventory or MPN"
               title="Search inventory / MPN"
               className="luxury-nav-pill w-10 h-10 rounded-full flex items-center justify-center text-[#24211D] hover:bg-white/80 transition cursor-pointer"
@@ -177,7 +177,6 @@ export default function Layout({
                     <span className="font-bold text-[#1D1B18] tracking-wide uppercase text-[10px]">Live Alerts</span>
                     <button onClick={() => setNotifOpen(false)} className="text-[#6E6254] hover:text-[#1D1B18] cursor-pointer"><X className="w-3.5 h-3.5" /></button>
                   </div>
-                  <button onClick={() => { try {sessionStorage.setItem('partbridge_studio_selected','29');} catch {} setActiveTab('studio'); setNotifOpen(false); }} className="w-full text-left p-2.5 rounded-xl bg-white/70 font-bold">Open notification center</button>
                   <button onClick={() => { setActiveTab('requests'); setNotifOpen(false); }} className="w-full text-left p-2.5 rounded-xl bg-white/70 hover:bg-white transition border border-[#1D1B18]/8 cursor-pointer">
                     <div className="font-bold text-[#1D1B18]">{metrics?.urgent_requests || 0} Production-Stopped Request</div>
                     <div className="text-[11px] text-[#6E6254] mt-0.5">Prioritize sourcing & dispatch approval.</div>
@@ -196,7 +195,6 @@ export default function Layout({
 
             {/* Signature Dark Obsidian Pill CTA with right circular white arrow */}
             <button
-              aria-label="New request"
               onClick={() => setActiveTab('finder')}
               className="luxury-dark-glass pl-4 sm:pl-5 pr-1.5 py-1.5 rounded-full flex items-center gap-3 text-[12px] font-bold tracking-wide hover:scale-[1.02] active:scale-[0.99] transition cursor-pointer"
             >
@@ -239,7 +237,30 @@ export default function Layout({
                   );
                 })}
               </div>
-              <button onClick={onSignOut} className="px-3 py-2 text-xs font-bold text-[#5C5246]">Sign out</button>
+            </div>
+          </div>
+        )}
+
+        {/* Expandable Inline Search Strip */}
+        {searchOpen && (
+          <div className="relative z-30 px-5 sm:px-7 lg:px-9 pb-2 flex justify-end">
+            <div className="luxury-glass-strong rounded-full px-4 py-2 flex items-center gap-2.5 w-full max-w-md">
+              <Search className="w-4 h-4 text-[#7D5A3B]" />
+              <input
+                autoFocus
+                type="text"
+                value={globalSearch}
+                onChange={(e) => setGlobalSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') { setActiveTab('inventory'); setSearchOpen(false); }
+                  if (e.key === 'Escape') setSearchOpen(false);
+                }}
+                placeholder="Search MPN (e.g. 6205-2RS), supplier, bin..."
+                className="flex-1 bg-transparent text-xs text-[#1D1B18] placeholder:text-[#7E7366] focus:outline-none"
+              />
+              <button onClick={() => setSearchOpen(false)} className="text-[#6E6254] hover:text-[#1D1B18] cursor-pointer">
+                <X className="w-3.5 h-3.5" />
+              </button>
             </div>
           </div>
         )}
@@ -256,7 +277,6 @@ export default function Layout({
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
                   aria-label={item.label}
-                  aria-current={active ? "page" : undefined}
                   title={item.label}
                   className={`w-10 h-10 rounded-full flex items-center justify-center transition cursor-pointer ${
                     active
@@ -283,7 +303,6 @@ export default function Layout({
             {/* Bottom Play/QA Trigger matching reference */}
             <button
               onClick={() => setActiveTab('admin')}
-              aria-label="Open QA suite"
               title="Run 8-Point QA Suite"
               className="mt-1 flex flex-col items-center gap-1 group cursor-pointer"
             >
@@ -300,7 +319,6 @@ export default function Layout({
                 <div className="w-6 h-px bg-[#1D1B18]/12 my-1" />
                 <button
                   onClick={onSignOut}
-                  aria-label="Sign out"
                   title="Sign out / Back to Landing"
                   className="w-9 h-9 rounded-full bg-white/60 border border-[#1D1B18]/10 flex items-center justify-center text-[#5C5246] hover:bg-[#24211D] hover:text-[#F6F3EE] transition cursor-pointer"
                 >
@@ -311,7 +329,7 @@ export default function Layout({
           </aside>
 
           {/* Main Content Slot */}
-          <main id="workspace-main" tabIndex={-1} className="flex-1 min-w-0">
+          <main className="flex-1 min-w-0">
             {/* Compact Mobile Nav Bar */}
             <div className="md:hidden mb-4 flex gap-1.5 overflow-x-auto pb-1">
               {visibleNav.map((item) => (

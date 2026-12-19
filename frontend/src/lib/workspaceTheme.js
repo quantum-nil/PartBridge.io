@@ -1,6 +1,6 @@
 const key='partbridge_workspace_theme';
 export function getTheme() {
-  try {return ['light','dark','system'].includes(localStorage.getItem(key))?localStorage.getItem(key):'system';} catch {return 'system';}
+  try {return ['light','dark','system'].includes(localStorage.getItem(key))?localStorage.getItem(key):'light';} catch {return 'light';}
 }
 export function applyTheme(theme=getTheme()) {
   const dark=theme==='dark'||(theme==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);

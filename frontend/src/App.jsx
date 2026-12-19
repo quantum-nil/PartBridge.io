@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import Layout from './components/Layout';
 import OperationsStudio from './components/OperationsStudio';
-import WorkspaceLoading from './components/WorkspaceLoading';
 import DashboardView from './components/DashboardView';
 import PartFinderView from './components/PartFinderView';
 import MatchResultsView from './components/MatchResultsView';
@@ -13,7 +12,7 @@ import LandingPage from './components/LandingPage';
 import LoginPage from './components/LoginPage';
 import VisionScannerView from './components/VisionScannerView';
 import { api } from './lib/api';
-import { CheckCircle2, AlertTriangle } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
 
 export default function App() {
   const [view, setView] = useState(() => {
@@ -127,7 +126,15 @@ export default function App() {
   }
 
   if (initialLoading && view === 'app') {
-    return <div className="luxury-backdrop"><WorkspaceLoading label="Connecting to PartBridge workspace"/></div>;
+    return (
+      <div className="luxury-backdrop flex flex-col items-center justify-center gap-3 text-[#1D1B18]">
+        <div className="luxury-glass-strong px-8 py-7 rounded-3xl flex flex-col items-center gap-3">
+          <Loader2 className="w-7 h-7 text-[#7D5A3B] animate-spin" />
+          <div className="text-lg font-bold tracking-[0.18em] uppercase">PartBridge</div>
+          <div className="text-xs text-[#6E6254]">Connecting to industrial network & matching engine...</div>
+        </div>
+      </div>
+    );
   }
 
   function handleLoginSuccess(session) {
