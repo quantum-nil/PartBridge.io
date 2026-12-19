@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  ClipboardList, MessageSquare, CheckCircle2, XCircle, ArrowRight, Clock, MapPin, Download
+  ClipboardList, MessageSquare, CheckCircle2, XCircle, ArrowRight, Clock, MapPin, Download, Search
 } from 'lucide-react';
 import { api, formatINR, formatDateShort } from '../lib/api';
 
@@ -12,10 +12,27 @@ const URGENCY_LUXURY = {
 };
 
 export function RequestsView({ requests, onSelectRequest, onRefresh }) {
+  const [search, setSearch] = React.useState('');
+  const [urgencyFilter, setUrgencyFilter] = React.useState('');
+  const [statusFilter, setStatusFilter] = React.useState('');
+
   async function updateStatus(id, status) {
     await api.updateRequestStatus(id, status);
     onRefresh();
   }
+
+  const filteredRequests = React.useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return (requests || []).filter((r) => {
+      if (urgencyFilter && r.urgency !== urgencyFilter) return false;
+      if (statusFilter && r.status !== statusFilter) return false;
+      if (q) {
+        const hay = `${r.title} ${r.mpn || ''} ${r.free_text || ''} ${r.delivery_cluster || ''} ${r.buyer_name || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [requests, search, urgencyFilter, statusFilter]);
 
   return (
     <div className="space-y-5">
@@ -38,13 +55,50 @@ export function RequestsView({ requests, onSelectRequest, onRefresh }) {
             <Download className="w-3.5 h-3.5 text-[#7D5A3B]" /> Export CSV
           </a>
           <span className="text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#1D1B18]/[0.06] text-[#24211D] tabular-nums">
-            {requests.length} total requests
+            {filteredRequests.length} / {requests.length} requests
           </span>
         </div>
       </div>
 
+      {/* Filter Bar */}
+      <div className="surface-card p-3.5 flex flex-wrap items-center gap-2.5">
+        <div className="relative flex-1 min-w-[200px] max-w-sm">
+          <Search className="w-3.5 h-3.5 text-[#6E6254] absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search request, MPN, cluster, buyer..."
+            className="w-full pl-8 pr-3 py-2 rounded-full border border-[#1D1B18]/12 bg-white/75 text-xs focus:outline-none focus:border-[#7D5A3B]"
+          />
+        </div>
+        <select
+          value={urgencyFilter}
+          onChange={(e) => setUrgencyFilter(e.target.value)}
+          className="px-3 py-2 rounded-full border border-[#1D1B18]/12 text-xs bg-white/75 font-bold text-[#2E2923]"
+        >
+          <option value="">All Urgencies</option>
+          <option value="production_stopped">Production Stopped</option>
+          <option value="high">High Priority</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="px-3 py-2 rounded-full border border-[#1D1B18]/12 text-xs bg-white/75 font-bold text-[#2E2923]"
+        >
+          <option value="">All Statuses</option>
+          <option value="open">Open</option>
+          <option value="matched">Matched</option>
+          <option value="enquired">Enquired</option>
+          <option value="progressing">Progressing</option>
+          <option value="fulfilled">Fulfilled</option>
+          <option value="closed">Closed</option>
+        </select>
+      </div>
+
       <div className="space-y-3.5">
-        {requests.map((r) => {
+        {filteredRequests.map((r) => {
           const u = URGENCY_LUXURY[r.urgency] || URGENCY_LUXURY.medium;
           return (
             <div key={r.id} className="kpi-card p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
