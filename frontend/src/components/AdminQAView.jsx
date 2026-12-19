@@ -20,6 +20,15 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
   const [forecast, setForecast] = useState([]);
   const [integrations, setIntegrations] = useState(null);
   const [uploadMsg, setUploadMsg] = useState('');
+  const [showOnboard, setShowOnboard] = useState(false);
+  const [newOrg, setNewOrg] = useState({
+    legal_name: '',
+    type: 'supplier_dealer',
+    cluster: 'MIDC Hingna',
+    address: '',
+    contact_email: '',
+    gst_code: '',
+  });
 
   useEffect(() => {
     if (tab === 'kyb') api.getAttachments().then(setAttachments).catch(() => {});
@@ -72,6 +81,15 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
     setCorrectionText('');
     setCorrectionMsg(`Saved human correction for log #${logId}.`);
     setAiLogs(await api.getAILogs(30));
+  }
+
+  async function handleCreateSupplier(e) {
+    e.preventDefault();
+    if (!newOrg.legal_name.trim() || !newOrg.address.trim()) return;
+    await api.createSupplier(newOrg);
+    setShowOnboard(false);
+    setNewOrg({ legal_name: '', type: 'supplier_dealer', cluster: 'MIDC Hingna', address: '', contact_email: '', gst_code: '' });
+    onRefresh();
   }
 
   return (
@@ -139,7 +157,15 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
 
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-stretch">
             <section className="surface-card p-5 space-y-3">
-              <h3 className="text-sm font-bold text-[#1D1B18] flex items-center gap-2"><Building2 className="w-4 h-4 text-[#7D5A3B]" /> Organisation KYB Verification</h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-[#1D1B18] flex items-center gap-2"><Building2 className="w-4 h-4 text-[#7D5A3B]" /> Organisation KYB Verification</h3>
+                <button
+                  onClick={() => setShowOnboard(true)}
+                  className="px-3 py-1 rounded-full bg-[#24211D] hover:bg-[#7D5A3B] text-[#F6F3EE] text-[10.5px] font-bold transition cursor-pointer"
+                >
+                  + Onboard Supplier
+                </button>
+              </div>
               <div className="space-y-2.5">
                 {organisations.map((o) => (
                   <div key={o.id} className="p-3 rounded-2xl bg-white/70 border border-white flex items-center justify-between gap-3 text-xs">
@@ -394,6 +420,40 @@ export default function AdminQAView({ organisations, audit, onRefresh }) {
             </div>
           )}
         </section>
+      )}
+
+      {/* Supplier Onboarding Modal */}
+      {showOnboard && (
+        <div className="fixed inset-0 bg-[#1D1B18]/45 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <form onSubmit={handleCreateSupplier} className="luxury-glass-strong rounded-3xl max-w-md w-full p-5 space-y-3.5 text-xs">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#1D1B18] flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-[#7D5A3B]" /> Onboard New Supplier Organisation
+              </h3>
+              <button type="button" onClick={() => setShowOnboard(false)} className="text-[#6E6254] cursor-pointer">Close</button>
+            </div>
+            <input required value={newOrg.legal_name} onChange={(e) => setNewOrg({ ...newOrg, legal_name: e.target.value })} placeholder="Legal Business Name *" className="w-full rounded-xl border border-[#1D1B18]/15 bg-white px-3 py-2" />
+            <div className="grid grid-cols-2 gap-2.5">
+              <select value={newOrg.type} onChange={(e) => setNewOrg({ ...newOrg, type: e.target.value })} className="rounded-xl border border-[#1D1B18]/15 bg-white px-2.5 py-2">
+                <option value="supplier_dealer">Supplier / Dealer</option>
+                <option value="repair_shop">Repair / Refurb Shop</option>
+              </select>
+              <select value={newOrg.cluster} onChange={(e) => setNewOrg({ ...newOrg, cluster: e.target.value })} className="rounded-xl border border-[#1D1B18]/15 bg-white px-2.5 py-2">
+                <option>MIDC Hingna</option><option>MIDC Butibori</option><option>Wadi Estate</option>
+                <option>Kalmeshwar MIDC</option><option>Kamptee Road</option><option>Sitabuldi</option>
+              </select>
+            </div>
+            <input required value={newOrg.address} onChange={(e) => setNewOrg({ ...newOrg, address: e.target.value })} placeholder="Warehouse / Plot Address *" className="w-full rounded-xl border border-[#1D1B18]/15 bg-white px-3 py-2" />
+            <div className="grid grid-cols-2 gap-2.5">
+              <input value={newOrg.contact_email} onChange={(e) => setNewOrg({ ...newOrg, contact_email: e.target.value })} placeholder="Contact Email" className="rounded-xl border border-[#1D1B18]/15 bg-white px-3 py-2" />
+              <input value={newOrg.gst_code} onChange={(e) => setNewOrg({ ...newOrg, gst_code: e.target.value })} placeholder="GSTIN (optional)" className="rounded-xl border border-[#1D1B18]/15 bg-white px-3 py-2 font-mono" />
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <button type="button" onClick={() => setShowOnboard(false)} className="px-4 py-2 rounded-full border border-[#1D1B18]/15 font-bold cursor-pointer">Cancel</button>
+              <button type="submit" className="px-5 py-2 rounded-full bg-[#24211D] hover:bg-[#7D5A3B] text-[#F6F3EE] font-bold cursor-pointer">Submit for KYB</button>
+            </div>
+          </form>
+        </div>
       )}
     </div>
   );
