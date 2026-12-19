@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import CommandSearch from './CommandSearch';
 import {
   Home, Sparkles, GitCompare, CheckSquare, Package,
   ClipboardList, MessageSquare, ShieldCheck, Search, ArrowRight,
@@ -37,13 +38,13 @@ export default function Layout({
   role,
   setRole,
   metrics,
+  inventory, requests, tasks, onSelectRequest,
   globalSearch,
   setGlobalSearch,
   onGoHome,
   onSignOut,
   children,
 }) {
-  const [searchOpen, setSearchOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -62,6 +63,7 @@ export default function Layout({
 
   return (
     <div className="luxury-backdrop relative overflow-x-hidden p-2.5 sm:p-4 lg:p-6">
+      <CommandSearch inventory={inventory} requests={requests} tasks={tasks} navigate={setActiveTab} setGlobalSearch={setGlobalSearch} onSelectRequest={onSelectRequest} />
       {/* Blurred outer atmospheric echo of hero background */}
       <img
         src="/luxury-industrial-hero.jpg"
@@ -146,7 +148,7 @@ export default function Layout({
               {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
             <button
-              onClick={() => setSearchOpen((v) => !v)}
+              onClick={() => window.dispatchEvent(new Event('partbridge:command'))}
               aria-label="Search inventory or MPN"
               title="Search inventory / MPN"
               className="luxury-nav-pill w-10 h-10 rounded-full flex items-center justify-center text-[#24211D] hover:bg-white/80 transition cursor-pointer"
@@ -236,30 +238,6 @@ export default function Layout({
                 })}
               </div>
               <button onClick={onSignOut} className="px-3 py-2 text-xs font-bold text-[#5C5246]">Sign out</button>
-            </div>
-          </div>
-        )}
-
-        {/* Expandable Inline Search Strip */}
-        {searchOpen && (
-          <div className="relative z-30 px-5 sm:px-7 lg:px-9 pb-2 flex justify-end">
-            <div className="luxury-glass-strong rounded-full px-4 py-2 flex items-center gap-2.5 w-full max-w-md">
-              <Search className="w-4 h-4 text-[#7D5A3B]" />
-              <input
-                autoFocus
-                type="text"
-                value={globalSearch}
-                onChange={(e) => setGlobalSearch(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') { setActiveTab('inventory'); setSearchOpen(false); }
-                  if (e.key === 'Escape') setSearchOpen(false);
-                }}
-                placeholder="Search MPN (e.g. 6205-2RS), supplier, bin..."
-                className="flex-1 bg-transparent text-xs text-[#1D1B18] placeholder:text-[#7E7366] focus:outline-none"
-              />
-              <button onClick={() => setSearchOpen(false)} className="text-[#6E6254] hover:text-[#1D1B18] cursor-pointer">
-                <X className="w-3.5 h-3.5" />
-              </button>
             </div>
           </div>
         )}

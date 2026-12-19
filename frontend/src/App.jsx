@@ -238,6 +238,10 @@ export default function App() {
           notify(`Switched workspace view to ${r.toUpperCase()} role`);
         }}
         metrics={metrics}
+        inventory={inventory}
+        requests={requests}
+        tasks={tasks}
+        onSelectRequest={handleSelectRequestAndMatch}
         globalSearch={globalSearch}
         setGlobalSearch={setGlobalSearch}
         onGoHome={() => setView('landing')}
@@ -305,7 +309,11 @@ export default function App() {
         {activeTab === 'inventory' && (
           <InventoryView
             inventory={inventory}
-            globalSearch={globalSearch}
+            inventory={inventory}
+        requests={requests}
+        tasks={tasks}
+        onSelectRequest={handleSelectRequestAndMatch}
+        globalSearch={globalSearch}
             onRefresh={() => {
               refreshAll();
               notify('Inventory updated');

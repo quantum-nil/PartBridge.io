@@ -259,3 +259,11 @@ html[data-workspace-theme="dark"] .luxury-backdrop :is(.surface-card,.kpi-card,.
 html[data-workspace-theme="dark"] .luxury-backdrop :is(input,select,textarea) { background: #29231e !important; color: #f3e8da !important; border-color: #625446 !important; }
 html[data-workspace-theme="dark"] .studio :is(.studio-empty,.studio-notice) { background:#44382c; color:#f3e8da; }
 html[data-workspace-theme="dark"] .studio p { color:#e1d2c0; }
+
+.command-dialog { width:min(560px, calc(100% - 2rem)); max-height:75vh; margin:12vh auto auto; border:1px solid #bfb1a1; border-radius:18px; background:#fffaf4; color:#28231e; padding:1rem; overflow:auto; }
+.command-dialog::backdrop { background:rgba(25,20,16,.55); }
+.command-dialog .studio-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:.7rem; }
+.command-dialog input { width:100%; padding:.7rem; border:1px solid #bfb1a1; border-radius:9px; }
+.command-dialog li button { display:flex; flex-direction:column; align-items:start; width:100%; padding:.6rem; border-bottom:1px solid #ded5c9; text-align:left; }
+.command-dialog small { color:#76634e; }
+html[data-workspace-theme="dark"] .command-dialog { background:#322b24; color:#f3e8da; }
