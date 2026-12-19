@@ -14,7 +14,7 @@ const PRESETS = [
 
 const CLUSTERS = ['MIDC Hingna', 'MIDC Butibori', 'Wadi Estate', 'Kalmeshwar MIDC', 'Kamptee Road', 'Sitabuldi'];
 
-export default function PartFinderView({ onRequestCreatedAndMatch }) {
+export default function PartFinderView({ existingRequests = [], onRequestCreatedAndMatch }) {
   const [title, setTitle] = useState('');
   const [freeText, setFreeText] = useState(PRESETS[0]);
   const [mpn, setMpn] = useState('');
@@ -82,6 +82,22 @@ export default function PartFinderView({ onRequestCreatedAndMatch }) {
       setError('Please describe the required spare part.');
       return;
     }
+
+    // Duplicate detection guardrail before creating urgent/new requests
+    const normMpn = (mpn || '').trim().toLowerCase();
+    const normTitle = (title.trim() || freeText.slice(0, 52)).trim().toLowerCase();
+    const duplicate = (existingRequests || []).find((r) => {
+      const rMpn = (r.mpn || '').trim().toLowerCase();
+      const rTitle = (r.title || '').trim().toLowerCase();
+      return (normMpn && rMpn === normMpn) || (normTitle.length >= 8 && rTitle === normTitle);
+    });
+    if (duplicate) {
+      const proceed = window.confirm(
+        `Possible duplicate detected:\n"${duplicate.title}" (${duplicate.mpn || 'No MPN'}) is already in the queue.\n\nCreate a new request anyway?`
+      );
+      if (!proceed) return;
+    }
+
     setSubmitting(true);
     setError('');
     try {
