@@ -9,41 +9,73 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
+import time
 import uuid
+from collections import defaultdict
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+import config  # noqa: F401 - loads local .env before other modules read os.environ
+from ai_services import extract_with_llm_or_fallback
 from database import db_session, init_db, log_audit, utc_now_iso
+from enterprise_routes import router as enterprise_router
 from matching import parse_free_text_request, run_matching_engine
 from seed import seed_database
+from seed_enterprise import seed_enterprise_data
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
     seed_database(force=False)
+    seed_enterprise_data()
     yield
 
 
 app = FastAPI(
     title="PartBridge API",
-    version="1.0.0",
-    description="AI-Powered Industrial Spare Parts Discovery, Explainable Matching & Large-Scale Task Management Platform",
+    version="2.0.0",
+    description="AI-Powered Industrial Spare Parts Discovery, Explainable Matching & Commercial Task Operations Platform",
     lifespan=lifespan,
 )
 
+# Strict configurable CORS allowlist (defaults to local dev origins)
+_cors_env = os.environ.get("PARTBRIDGE_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173")
+CORS_ORIGINS = [o.strip() for o in _cors_env.split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Lightweight in-memory rate limiter (300 req/min per IP)
+_RATE_LIMIT_MAX = int(os.environ.get("PARTBRIDGE_RATE_LIMIT_PER_MIN", "300"))
+_rate_buckets: dict[str, list[float]] = defaultdict(list)
+
+
+@app.middleware("http")
+async def rate_limit_middleware(request: Request, call_next):
+    client_ip = request.client.host if request.client else "local"
+    now = time.time()
+    bucket = [t for t in _rate_buckets[client_ip] if now - t < 60.0]
+    if len(bucket) >= _RATE_LIMIT_MAX:
+        return JSONResponse(status_code=429, content={"detail": "Rate limit exceeded. Try again shortly."})
+    bucket.append(now)
+    _rate_buckets[client_ip] = bucket
+    return await call_next(request)
+
+
+app.include_router(enterprise_router)
 
 CLUSTER_COORDS: dict[str, tuple[float, float]] = {
     "MIDC Hingna": (21.1162, 78.9963),
@@ -242,6 +274,10 @@ def _load_enriched_listings(conn, include_sold: bool = True, search: str = "", c
         d["aliases"] = json.loads(d.pop("aliases_json", "[]") or "[]")
         d["attributes"] = attrs_map.get(d["part_id"], {})
         d["is_private"] = bool(d["is_private"])
+        # Controlled disclosure for private listings (Report Section 14.2 / 15)
+        if d["is_private"]:
+            d["supplier_address"] = "Disclosed after enquiry acceptance"
+            d["supplier_name"] = f"Verified Private Supplier ({d['cluster']})"
         try:
             cdt = datetime.fromisoformat(d["confirmed_at"].replace("Z", "+00:00"))
             if cdt.tzinfo is None:
@@ -501,7 +537,14 @@ def import_inventory_csv(payload: CSVImportPayload):
 
 @app.post("/api/parse")
 def parse_request_text(payload: ParsePayload):
-    return parse_free_text_request(payload.free_text, payload.specs)
+    res = extract_with_llm_or_fallback(payload.free_text, payload.specs)
+    with db_session() as conn:
+        conn.execute(
+            """INSERT INTO ai_extraction_logs (model_version, engine, raw_input, output_json, actor_role, created_at)
+               VALUES (?, ?, ?, ?, 'buyer', ?)""",
+            (res.get("model_version", "deterministic-rules-v1"), res.get("engine", "deterministic_local"), payload.free_text[:1000], json.dumps(res.get("fields", {})), utc_now_iso()),
+        )
+    return res
 
 
 @app.get("/api/requests")

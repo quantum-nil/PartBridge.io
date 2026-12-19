@@ -84,6 +84,12 @@ export function RequestsView({ requests, onSelectRequest, onRefresh }) {
 }
 
 export function OffersView({ offers, role, onRefresh }) {
+  const [shipments, setShipments] = React.useState([]);
+
+  React.useEffect(() => {
+    api.getShipments().then(setShipments).catch(() => {});
+  }, [offers]);
+
   async function handleAction(id, status) {
     await api.updateOffer(id, {
       status,
@@ -91,6 +97,18 @@ export function OffersView({ offers, role, onRefresh }) {
       message: status === 'quoted' ? 'Stock confirmed on shelf. Ready for dispatch.' : undefined,
       buyer_note: status === 'accepted' ? 'Accepted for procurement PO.' : undefined,
     });
+    onRefresh();
+  }
+
+  async function handleCreateShipment(offerId) {
+    await api.createShipment(offerId, { carrier: 'MIDC Express Cargo', eta_hours: 6, notes: 'Dispatched from verified warehouse bay.' });
+    setShipments(await api.getShipments());
+    onRefresh();
+  }
+
+  async function handleAdvanceShipment(shpId, status) {
+    await api.updateShipment(shpId, { status });
+    setShipments(await api.getShipments());
     onRefresh();
   }
 
@@ -158,14 +176,47 @@ export function OffersView({ offers, role, onRefresh }) {
                 </button>
               )}
               {o.status === 'accepted' && (
-                <button onClick={() => handleAction(o.id, 'completed')} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#7D5A3B] hover:bg-[#24211D] text-[#F6F3EE] text-xs font-bold transition cursor-pointer">
-                  Mark Fulfilled
-                </button>
+                <>
+                  <button onClick={() => handleCreateShipment(o.id)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#24211D] hover:bg-[#7D5A3B] text-[#F6F3EE] text-xs font-bold transition cursor-pointer">
+                    Dispatch Shipment
+                  </button>
+                  <button onClick={() => handleAction(o.id, 'completed')} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#7D5A3B] hover:bg-[#24211D] text-[#F6F3EE] text-xs font-bold transition cursor-pointer">
+                    Mark Fulfilled
+                  </button>
+                </>
               )}
             </div>
           </div>
         ))}
       </div>
+
+      {/* Logistics & Shipment Tracking (P2) */}
+      {shipments.length > 0 && (
+        <div className="surface-card p-5 space-y-3">
+          <h3 className="text-sm font-bold text-[#1D1B18]">Active Logistics & Dispatch Tracking</h3>
+          <div className="space-y-2.5">
+            {shipments.map((s) => (
+              <div key={s.id} className="p-3.5 rounded-2xl bg-white/75 border border-white flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div>
+                  <div className="font-bold text-[#1D1B18]">{s.tracking_code} • {s.carrier}</div>
+                  <div className="text-[11px] text-[#6E6254]">{s.request_title} → {s.delivery_cluster} (ETA {s.eta_hours}h)</div>
+                </div>
+                <select
+                  value={s.status}
+                  onChange={(e) => handleAdvanceShipment(s.id, e.target.value)}
+                  className="rounded-full border border-[#1D1B18]/15 bg-white px-3 py-1 font-bold text-[11px]"
+                >
+                  <option value="label_created">label_created</option>
+                  <option value="picked_up">picked_up</option>
+                  <option value="in_transit">in_transit</option>
+                  <option value="out_for_delivery">out_for_delivery</option>
+                  <option value="delivered">delivered</option>
+                </select>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

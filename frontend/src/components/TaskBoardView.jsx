@@ -1,16 +1,16 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   CheckSquare, Plus, Search, LayoutGrid, List, Trash2, CheckCircle2,
-  Clock, Filter, User, Tag, X
+  Clock, Filter, User, Tag, X, Users, Repeat, Download, Zap, MessageSquare, Send
 } from 'lucide-react';
 import { api, PRIORITY_STYLES, timeUntil } from '../lib/api';
 
 const COLUMNS = [
-  { id: 'todo', label: 'To Do', accent: 'border-t-slate-400', bg: 'bg-slate-50/70' },
-  { id: 'in_progress', label: 'In Progress', accent: 'border-t-sky-500', bg: 'bg-sky-50/40' },
-  { id: 'review', label: 'Review / QA', accent: 'border-t-violet-500', bg: 'bg-violet-50/40' },
-  { id: 'blocked', label: 'Blocked', accent: 'border-t-rose-500', bg: 'bg-rose-50/40' },
-  { id: 'done', label: 'Completed', accent: 'border-t-emerald-500', bg: 'bg-emerald-50/40' },
+  { id: 'todo', label: 'To Do', accent: 'border-t-[#8E8070]' },
+  { id: 'in_progress', label: 'In Progress', accent: 'border-t-[#7D5A3B]' },
+  { id: 'review', label: 'Review / QA', accent: 'border-t-[#5E4A36]' },
+  { id: 'blocked', label: 'Blocked', accent: 'border-t-[#7A2E2E]' },
+  { id: 'done', label: 'Completed', accent: 'border-t-[#24211D]' },
 ];
 
 const CATEGORIES = [
@@ -19,22 +19,30 @@ const CATEGORIES = [
 ];
 
 export default function TaskBoardView({ tasks, onRefresh }) {
-  const [viewMode, setViewMode] = useState('kanban');
+  const [viewMode, setViewMode] = useState('kanban'); // kanban | list | workload | recurring
   const [search, setSearch] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [selectedIds, setSelectedIds] = useState([]);
   const [showCreate, setShowCreate] = useState(false);
+  const [bannerMsg, setBannerMsg] = useState('');
+
+  // Enterprise additions
+  const [workload, setWorkload] = useState([]);
+  const [recurring, setRecurring] = useState([]);
+  const [commentTask, setCommentTask] = useState(null);
+  const [comments, setComments] = useState([]);
+  const [newComment, setNewComment] = useState('');
+
   const [newTask, setNewTask] = useState({
-    title: '',
-    description: '',
-    category: 'procurement',
-    priority: 'high',
-    assignee_name: 'Arjun Deshmukh',
-    department: 'Maintenance',
-    plant_cluster: 'MIDC Hingna',
-    estimated_mins: 30,
+    title: '', description: '', category: 'procurement', priority: 'high',
+    assignee_name: 'Arjun Deshmukh', department: 'Maintenance', plant_cluster: 'MIDC Hingna', estimated_mins: 30,
   });
+
+  useEffect(() => {
+    if (viewMode === 'workload') api.getTaskWorkload().then(setWorkload).catch(() => {});
+    if (viewMode === 'recurring') api.getRecurringTasks().then(setRecurring).catch(() => {});
+  }, [viewMode, tasks]);
 
   const filtered = useMemo(() => {
     return (tasks || []).filter((t) => {
@@ -86,10 +94,36 @@ export default function TaskBoardView({ tasks, onRefresh }) {
   }
 
   async function handleBulkStatus(status) {
-    if (selectedIds.length === 0) return;
+    if (!selectedIds.length) return;
     await api.bulkUpdateTasks({ task_ids: selectedIds, status });
     setSelectedIds([]);
     onRefresh();
+  }
+
+  async function handleEscalate() {
+    const res = await api.escalateTasks();
+    setBannerMsg(`SLA Check complete: ${res.escalated_count} overdue task(s) escalated to Critical.`);
+    onRefresh();
+  }
+
+  async function handleTriggerRecurring(id) {
+    const res = await api.triggerRecurringTask(id);
+    setBannerMsg(`Created preventive maintenance task ${res.created_task_id}.`);
+    api.getRecurringTasks().then(setRecurring);
+    onRefresh();
+  }
+
+  async function openComments(task) {
+    setCommentTask(task);
+    setComments(await api.getTaskComments(task.id));
+  }
+
+  async function submitComment(e) {
+    e.preventDefault();
+    if (!commentTask || !newComment.trim()) return;
+    await api.addTaskComment(commentTask.id, { author_name: 'Arjun Deshmukh', author_role: 'buyer', body: newComment.trim() });
+    setNewComment('');
+    setComments(await api.getTaskComments(commentTask.id));
   }
 
   function toggleSelect(id) {
@@ -103,235 +137,180 @@ export default function TaskBoardView({ tasks, onRefresh }) {
 
   return (
     <div className="space-y-5">
-      {/* Task KPI Summary Strip */}
+      {/* KPI Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="kpi-card border-t-[3px] border-t-sky-500 px-4 py-3.5">
-          <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Open Tasks</div>
-          <div className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">{openCount}</div>
-          <div className="text-[11px] text-slate-500">Across {COLUMNS.length - 1} active stages</div>
+        <div className="kpi-card border-t-[3px] border-t-[#7D5A3B] px-4 py-3.5">
+          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#6E6254]">Open Tasks</div>
+          <div className="text-2xl font-bold text-[#1D1B18] mt-1 tabular-nums">{openCount}</div>
+          <div className="text-[11px] text-[#6E6254]">Across 4 active stages</div>
         </div>
-        <div className="kpi-card border-t-[3px] border-t-rose-500 px-4 py-3.5">
-          <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Critical Priority</div>
-          <div className="text-2xl font-bold text-rose-600 mt-1 tabular-nums">{critCount}</div>
-          <div className="text-[11px] text-slate-500">Immediate SLA attention</div>
+        <div className="kpi-card border-t-[3px] border-t-[#7A2E2E] px-4 py-3.5">
+          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#6E6254]">Critical Priority</div>
+          <div className="text-2xl font-bold text-[#6B2323] mt-1 tabular-nums">{critCount}</div>
+          <div className="text-[11px] text-[#6E6254]">Immediate SLA attention</div>
         </div>
-        <div className="kpi-card border-t-[3px] border-t-amber-500 px-4 py-3.5">
-          <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Blocked Items</div>
-          <div className="text-2xl font-bold text-amber-700 mt-1 tabular-nums">{blockedCount}</div>
-          <div className="text-[11px] text-slate-500">Waiting on stock/approval</div>
+        <div className="kpi-card border-t-[3px] border-t-[#A38362] px-4 py-3.5">
+          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#6E6254]">Blocked Items</div>
+          <div className="text-2xl font-bold text-[#7D5A3B] mt-1 tabular-nums">{blockedCount}</div>
+          <div className="text-[11px] text-[#6E6254]">Waiting on stock/approval</div>
         </div>
-        <div className="kpi-card border-t-[3px] border-t-emerald-500 px-4 py-3.5">
-          <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Completed</div>
-          <div className="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">{doneCountAll}</div>
-          <div className="text-[11px] text-slate-500">Logged to audit trail</div>
+        <div className="kpi-card border-t-[3px] border-t-[#24211D] px-4 py-3.5">
+          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#6E6254]">Completed</div>
+          <div className="text-2xl font-bold text-[#1D1B18] mt-1 tabular-nums">{doneCountAll}</div>
+          <div className="text-[11px] text-[#6E6254]">Logged to audit trail</div>
         </div>
       </div>
 
-      {/* Header Toolbar */}
-      <div className="surface-card p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1">
-          <div className="relative flex-1 min-w-[200px] max-w-xs">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search industrial tasks, owners, tags..."
-              className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-emerald-500"
-            />
+      {bannerMsg && (
+        <div className="luxury-dark-glass rounded-full px-5 py-2.5 text-xs font-bold flex items-center justify-between">
+          <span>{bannerMsg}</span>
+          <button onClick={() => setBannerMsg('')} className="text-[#D8CBB8] hover:text-white cursor-pointer"><X className="w-3.5 h-3.5" /></button>
+        </div>
+      )}
+
+      {/* Toolbar */}
+      <div className="surface-card p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2 flex-1">
+          <div className="relative flex-1 min-w-[180px] max-w-xs">
+            <Search className="w-3.5 h-3.5 text-[#6E6254] absolute left-3 top-1/2 -translate-y-1/2" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search tasks, owners, tags..." className="w-full pl-8 pr-3 py-2 rounded-full border border-[#1D1B18]/12 bg-white/75 text-xs focus:outline-none focus:border-[#7D5A3B]" />
           </div>
-          <select
-            value={priorityFilter}
-            onChange={(e) => setPriorityFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-bold text-slate-600"
-          >
+          <select value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)} className="px-3 py-2 rounded-full border border-[#1D1B18]/12 text-xs bg-white/75 font-bold text-[#2E2923]">
             <option value="">All Priorities</option>
-            <option value="critical">Critical</option>
-            <option value="high">High</option>
-            <option value="medium">Medium</option>
-            <option value="low">Low</option>
+            <option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
           </select>
-          <select
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-bold text-slate-600"
-          >
+          <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="px-3 py-2 rounded-full border border-[#1D1B18]/12 text-xs bg-white/75 font-bold text-[#2E2923]">
             <option value="">All Categories</option>
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>{c.replace(/_/g, ' ')}</option>
-            ))}
+            {CATEGORIES.map((c) => <option key={c} value={c}>{c.replace(/_/g, ' ')}</option>)}
           </select>
-          <span className="text-xs font-bold text-slate-400 inline-flex items-center gap-1">
-            <Filter className="w-3.5 h-3.5" /> {filtered.length} tasks
-          </span>
+          <span className="text-xs font-bold text-[#6E6254] inline-flex items-center gap-1 tabular-nums"><Filter className="w-3.5 h-3.5" /> {filtered.length}</span>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200/80">
-            <button
-              onClick={() => setViewMode('kanban')}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${viewMode === 'kanban' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500'}`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" /> Board
-            </button>
-            <button
-              onClick={() => setViewMode('list')}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${viewMode === 'list' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500'}`}
-            >
-              <List className="w-3.5 h-3.5" /> Table
-            </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="inline-flex bg-[#1D1B18]/[0.06] p-1 rounded-full">
+            {[
+              { id: 'kanban', label: 'Board', icon: LayoutGrid },
+              { id: 'list', label: 'Table', icon: List },
+              { id: 'workload', label: 'Workload', icon: Users },
+              { id: 'recurring', label: 'Recurring PM', icon: Repeat },
+            ].map((v) => {
+              const Icon = v.icon;
+              return (
+                <button key={v.id} onClick={() => setViewMode(v.id)} className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${viewMode === v.id ? 'bg-[#24211D] text-[#F6F3EE]' : 'text-[#4C453C]'}`}>
+                  <Icon className="w-3 h-3" /> {v.label}
+                </button>
+              );
+            })}
           </div>
-          <button
-            onClick={() => setShowCreate(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#24211D] hover:bg-[#7D5A3B] text-[#F6F3EE] text-xs font-bold shadow-sm transition cursor-pointer"
-          >
+          <button onClick={handleEscalate} title="Run SLA Escalation Check" className="inline-flex items-center gap-1 px-3 py-2 rounded-full border border-[#1D1B18]/15 bg-white/75 hover:bg-white text-[11px] font-bold text-[#24211D] cursor-pointer">
+            <Zap className="w-3.5 h-3.5 text-[#7D5A3B]" /> Escalate SLA
+          </button>
+          <a href={api.tasksExportUrl()} download className="inline-flex items-center gap-1 px-3 py-2 rounded-full border border-[#1D1B18]/15 bg-white/75 hover:bg-white text-[11px] font-bold text-[#24211D]">
+            <Download className="w-3.5 h-3.5 text-[#7D5A3B]" /> CSV
+          </a>
+          <button onClick={() => setShowCreate(true)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#24211D] hover:bg-[#7D5A3B] text-[#F6F3EE] text-xs font-bold shadow-sm transition cursor-pointer">
             <Plus className="w-4 h-4" /> New Task
           </button>
         </div>
       </div>
 
-      {/* Bulk Action Bar */}
+      {/* Bulk Bar */}
       {selectedIds.length > 0 && (
         <div className="luxury-dark-glass rounded-full px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs shadow">
-          <span className="font-bold">{selectedIds.length} industrial task(s) selected</span>
+          <span className="font-bold">{selectedIds.length} task(s) selected</span>
           <div className="flex items-center gap-2">
-            <button onClick={() => handleBulkStatus('in_progress')} className="px-3.5 py-1 rounded-full bg-[#7D5A3B] hover:bg-[#9B7550] text-white font-bold cursor-pointer">Move In Progress</button>
-            <button onClick={() => handleBulkStatus('done')} className="px-3.5 py-1 rounded-full bg-[#F6F3EE] text-[#1D1B18] hover:bg-white font-bold cursor-pointer">Mark Completed</button>
-            <button onClick={() => setSelectedIds([])} className="px-2 py-1 text-[#D8CBB8] hover:text-white cursor-pointer">Clear</button>
+            <button onClick={() => handleBulkStatus('in_progress')} className="px-3.5 py-1 rounded-full bg-[#7D5A3B] text-white font-bold cursor-pointer">In Progress</button>
+            <button onClick={() => handleBulkStatus('done')} className="px-3.5 py-1 rounded-full bg-[#F6F3EE] text-[#1D1B18] font-bold cursor-pointer">Mark Done</button>
+            <button onClick={() => setSelectedIds([])} className="px-2 py-1 text-[#D8CBB8] cursor-pointer">Clear</button>
           </div>
         </div>
       )}
 
-      {/* KANBAN BOARD VIEW */}
-      {viewMode === 'kanban' ? (
+      {/* KANBAN */}
+      {viewMode === 'kanban' && (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4 items-start">
           {COLUMNS.map((col) => {
             const colTasks = filtered.filter((t) => t.status === col.id);
             return (
-              <div key={col.id} className={`rounded-2xl border border-slate-200 border-t-[3px] ${col.accent} ${col.bg} p-3 space-y-2.5 min-h-[260px]`}>
+              <div key={col.id} className={`surface-card border-t-[3px] ${col.accent} p-3 space-y-2.5 min-h-[260px]`}>
                 <div className="flex items-center justify-between px-1">
-                  <span className="text-xs font-bold text-slate-800">{col.label}</span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">
-                    {colTasks.length}
-                  </span>
+                  <span className="text-xs font-bold text-[#1D1B18]">{col.label}</span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1D1B18]/[0.06] text-[#24211D] tabular-nums">{colTasks.length}</span>
                 </div>
                 {colTasks.map((t) => {
                   const p = PRIORITY_STYLES[t.priority] || PRIORITY_STYLES.medium;
-                  const doneCount = (t.checklist || []).filter((c) => c.done).length;
-                  const totalCheck = (t.checklist || []).length;
                   return (
-                    <div key={t.id} className="bg-white rounded-xl border border-slate-200 p-3 shadow-xs hover:shadow-md transition space-y-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <label className="flex items-start gap-2 cursor-pointer min-w-0">
-                          <input
-                            type="checkbox"
-                            checked={selectedIds.includes(t.id)}
-                            onChange={() => toggleSelect(t.id)}
-                            className="mt-0.5 rounded border-slate-300 text-emerald-600"
-                          />
-                          <span className={`text-xs font-bold leading-snug ${t.status === 'done' ? 'line-through text-slate-400' : 'text-slate-800'}`}>
-                            {t.title}
-                          </span>
-                        </label>
-                      </div>
+                    <div key={t.id} className="bg-white/80 hover:bg-white rounded-2xl border border-white p-3 shadow-xs space-y-2 transition">
+                      <label className="flex items-start gap-2 cursor-pointer">
+                        <input type="checkbox" checked={selectedIds.includes(t.id)} onChange={() => toggleSelect(t.id)} className="mt-0.5" />
+                        <span className={`text-xs font-bold leading-snug ${t.status === 'done' ? 'line-through text-[#8E8070]' : 'text-[#1D1B18]'}`}>{t.title}</span>
+                      </label>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${p.cls}`}>{p.label}</span>
-                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 capitalize">
-                          {t.category.replace(/_/g, ' ')}
-                        </span>
+                        <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border ${p.cls}`}>{p.label}</span>
+                        <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[#1D1B18]/[0.05] text-[#5C5347] capitalize">{t.category.replace(/_/g, ' ')}</span>
                       </div>
-
-                      {totalCheck > 0 && (
-                        <div className="space-y-1 pt-1 border-t border-slate-100">
-                          {(t.checklist || []).slice(0, 2).map((c) => (
-                            <button
-                              key={c.id}
-                              onClick={() => handleToggleChecklistItem(t, c.id)}
-                              className="w-full text-left flex items-center gap-1.5 text-[10px] text-slate-600 hover:text-slate-900"
-                            >
-                              <CheckCircle2 className={`w-3 h-3 shrink-0 ${c.done ? 'text-emerald-600' : 'text-slate-300'}`} />
-                              <span className={`truncate ${c.done ? 'line-through text-slate-400' : ''}`}>{c.text}</span>
-                            </button>
-                          ))}
-                          <div className="text-[9px] text-slate-400 font-bold">{doneCount}/{totalCheck} steps complete</div>
-                        </div>
-                      )}
-
-                      <div className="flex items-center justify-between pt-1.5 border-t border-slate-100 text-[10px] text-slate-500">
+                      {(t.checklist || []).slice(0, 2).map((c) => (
+                        <button key={c.id} onClick={() => handleToggleChecklistItem(t, c.id)} className="w-full text-left flex items-center gap-1.5 text-[10px] text-[#5C5347] cursor-pointer">
+                          <CheckCircle2 className={`w-3 h-3 shrink-0 ${c.done ? 'text-[#24211D]' : 'text-[#C9B49A]'}`} />
+                          <span className={`truncate ${c.done ? 'line-through opacity-60' : ''}`}>{c.text}</span>
+                        </button>
+                      ))}
+                      <div className="flex items-center justify-between pt-1.5 border-t border-[#1D1B18]/6 text-[10px] text-[#6E6254]">
                         <span className="truncate inline-flex items-center gap-1"><User className="w-3 h-3" /> {t.assignee_name.split(' ')[0]}</span>
-                        <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" /> {timeUntil(t.due_date)}</span>
+                        <span className="inline-flex items-center gap-1 tabular-nums"><Clock className="w-3 h-3" /> {timeUntil(t.due_date)}</span>
                       </div>
-
-                      <div className="flex items-center gap-1 pt-1">
-                        <select
-                          value={t.status}
-                          onChange={(e) => handleStatusChange(t, e.target.value)}
-                          className="flex-1 text-[10px] font-bold bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-1 text-slate-700"
-                        >
+                      <div className="flex items-center gap-1">
+                        <select value={t.status} onChange={(e) => handleStatusChange(t, e.target.value)} className="flex-1 text-[10px] font-bold bg-[#F6F3EE] border border-[#1D1B18]/10 rounded-lg px-1.5 py-1">
                           {COLUMNS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
                         </select>
-                        <button onClick={() => handleDelete(t.id)} className="p-1 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600" title="Delete task">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <button onClick={() => openComments(t)} title="Comments & thread" className="p-1 rounded-lg hover:bg-[#1D1B18]/8 text-[#6E6254] cursor-pointer"><MessageSquare className="w-3.5 h-3.5" /></button>
+                        <button onClick={() => handleDelete(t.id)} title="Delete" className="p-1 rounded-lg hover:bg-[#7A2E2E]/10 text-[#6E6254] hover:text-[#6B2323] cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
                       </div>
                     </div>
                   );
                 })}
-                {colTasks.length === 0 && (
-                  <div className="text-center py-6 text-[11px] text-slate-400">No tasks</div>
-                )}
               </div>
             );
           })}
         </div>
-      ) : (
-        /* LIST / TABLE VIEW */
+      )}
+
+      {/* TABLE */}
+      {viewMode === 'list' && (
         <div className="surface-card overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
+              <tr className="bg-[#1D1B18]/[0.03] text-[10px] uppercase tracking-[0.12em] text-[#6E6254]">
                 <th className="p-3 w-8"></th>
                 <th className="p-3 font-bold">Task</th>
-                <th className="p-3 font-bold">Category</th>
                 <th className="p-3 font-bold">Priority</th>
                 <th className="p-3 font-bold">Assignee</th>
                 <th className="p-3 font-bold">SLA Due</th>
                 <th className="p-3 font-bold">Status</th>
-                <th className="p-3 font-bold text-right">Action</th>
+                <th className="p-3 font-bold text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#1D1B18]/[0.06]">
               {filtered.map((t) => {
                 const p = PRIORITY_STYLES[t.priority] || PRIORITY_STYLES.medium;
                 return (
-                  <tr key={t.id} className="hover:bg-slate-50/70">
+                  <tr key={t.id} className="hover:bg-white/60">
+                    <td className="p-3"><input type="checkbox" checked={selectedIds.includes(t.id)} onChange={() => toggleSelect(t.id)} /></td>
                     <td className="p-3">
-                      <input type="checkbox" checked={selectedIds.includes(t.id)} onChange={() => toggleSelect(t.id)} />
+                      <div className="font-bold text-[#1D1B18]">{t.title}</div>
+                      <div className="text-[10px] text-[#6E6254] flex items-center gap-1"><Tag className="w-2.5 h-2.5" /> {t.plant_cluster} • {t.department}</div>
                     </td>
+                    <td className="p-3"><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${p.cls}`}>{p.label}</span></td>
+                    <td className="p-3 font-bold text-[#24211D]">{t.assignee_name}</td>
+                    <td className="p-3 text-[#6E6254] tabular-nums">{timeUntil(t.due_date)}</td>
                     <td className="p-3">
-                      <div className="font-bold text-slate-900">{t.title}</div>
-                      <div className="text-[10px] text-slate-400 flex items-center gap-1 mt-0.5">
-                        <Tag className="w-2.5 h-2.5" /> {t.plant_cluster} • {t.department}
-                      </div>
-                    </td>
-                    <td className="p-3 capitalize text-slate-600">{t.category.replace(/_/g, ' ')}</td>
-                    <td className="p-3">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${p.cls}`}>{p.label}</span>
-                    </td>
-                    <td className="p-3 text-slate-700 font-bold">{t.assignee_name}</td>
-                    <td className="p-3 text-slate-500">{timeUntil(t.due_date)}</td>
-                    <td className="p-3">
-                      <select
-                        value={t.status}
-                        onChange={(e) => handleStatusChange(t, e.target.value)}
-                        className="text-[11px] font-bold bg-slate-50 border border-slate-200 rounded-lg px-2 py-1"
-                      >
+                      <select value={t.status} onChange={(e) => handleStatusChange(t, e.target.value)} className="text-[11px] font-bold bg-white/80 border border-[#1D1B18]/12 rounded-full px-2.5 py-1">
                         {COLUMNS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
                       </select>
                     </td>
-                    <td className="p-3 text-right">
-                      <button onClick={() => handleDelete(t.id)} className="p-1.5 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600">
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                    <td className="p-3 text-right whitespace-nowrap">
+                      <button onClick={() => openComments(t)} className="p-1.5 text-[#6E6254] hover:text-[#1D1B18] cursor-pointer"><MessageSquare className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => handleDelete(t.id)} className="p-1.5 text-[#6E6254] hover:text-[#6B2323] cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
                     </td>
                   </tr>
                 );
@@ -341,54 +320,99 @@ export default function TaskBoardView({ tasks, onRefresh }) {
         </div>
       )}
 
+      {/* WORKLOAD VIEW */}
+      {viewMode === 'workload' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {workload.map((w) => (
+            <div key={w.assignee_name} className="kpi-card p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="font-bold text-sm text-[#1D1B18]">{w.assignee_name}</div>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#24211D] text-[#F6F3EE] text-[10px] font-bold tabular-nums">{w.open} open</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                <div className="p-2 rounded-xl bg-white/70"><div className="font-bold text-[#6B2323] tabular-nums">{w.critical}</div><div className="text-[9.5px] text-[#6E6254]">Critical</div></div>
+                <div className="p-2 rounded-xl bg-white/70"><div className="font-bold text-[#7D5A3B] tabular-nums">{w.blocked}</div><div className="text-[9.5px] text-[#6E6254]">Blocked</div></div>
+                <div className="p-2 rounded-xl bg-white/70"><div className="font-bold text-[#1D1B18] tabular-nums">{w.done}</div><div className="text-[9.5px] text-[#6E6254]">Done</div></div>
+              </div>
+              <div className="text-[11px] text-[#6E6254]">Remaining est. load: <strong className="text-[#1D1B18] tabular-nums">{Math.round(w.remaining_mins / 60 * 10) / 10} hrs</strong></div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* RECURRING PM SCHEDULES */}
+      {viewMode === 'recurring' && (
+        <div className="space-y-3">
+          {recurring.map((r) => (
+            <div key={r.id} className="kpi-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Repeat className="w-4 h-4 text-[#7D5A3B]" />
+                  <h4 className="text-sm font-bold text-[#1D1B18]">{r.title}</h4>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1D1B18]/[0.06] text-[#24211D]">{r.cadence_label}</span>
+                </div>
+                <p className="text-xs text-[#6E6254] mt-1">{r.description}</p>
+                <div className="text-[10.5px] text-[#7D5A3B] font-mono mt-1">{r.rrule} • Owner: {r.assignee_name}</div>
+              </div>
+              <button onClick={() => handleTriggerRecurring(r.id)} className="luxury-dark-glass px-4 py-2 rounded-full text-xs font-bold shrink-0 cursor-pointer">
+                Run Now
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Task Comments Modal */}
+      {commentTask && (
+        <div className="fixed inset-0 bg-[#1D1B18]/45 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="luxury-glass-strong rounded-3xl max-w-md w-full p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#1D1B18] truncate pr-2">Thread: {commentTask.title}</h3>
+              <button onClick={() => setCommentTask(null)} className="text-[#6E6254] cursor-pointer"><X className="w-4 h-4" /></button>
+            </div>
+            <div className="max-h-60 overflow-y-auto space-y-2">
+              {comments.length === 0 ? (
+                <div className="text-xs text-[#6E6254] text-center py-6">No comments yet. Add the first shift handoff note.</div>
+              ) : comments.map((c) => (
+                <div key={c.id} className="p-3 rounded-2xl bg-white/80 text-xs space-y-0.5">
+                  <div className="font-bold text-[#1D1B18]">{c.author_name} <span className="text-[9.5px] uppercase text-[#7D5A3B]">({c.author_role})</span></div>
+                  <div className="text-[#3A352E]">{c.body}</div>
+                </div>
+              ))}
+            </div>
+            <form onSubmit={submitComment} className="flex gap-2">
+              <input value={newComment} onChange={(e) => setNewComment(e.target.value)} placeholder="Write update or shift handoff note..." className="flex-1 rounded-full border border-[#1D1B18]/15 bg-white px-3.5 py-2 text-xs" />
+              <button type="submit" className="w-9 h-9 rounded-full bg-[#24211D] text-white flex items-center justify-center cursor-pointer"><Send className="w-3.5 h-3.5" /></button>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Create Task Modal */}
       {showCreate && (
-        <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <form onSubmit={handleCreateTask} className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full p-5 space-y-4">
+        <div className="fixed inset-0 bg-[#1D1B18]/45 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <form onSubmit={handleCreateTask} className="luxury-glass-strong rounded-3xl max-w-lg w-full p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <CheckSquare className="w-4 h-4 text-emerald-700" /> Create Industrial To-Do Task
-              </h3>
-              <button type="button" onClick={() => setShowCreate(false)} className="p-1 text-slate-400 hover:text-slate-700"><X className="w-4 h-4" /></button>
+              <h3 className="text-base font-bold text-[#1D1B18] flex items-center gap-2"><CheckSquare className="w-4 h-4 text-[#7D5A3B]" /> Create Industrial Task</h3>
+              <button type="button" onClick={() => setShowCreate(false)} className="text-[#6E6254] cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
-            <div className="space-y-3">
-              <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Task Title *</label>
-                <input required value={newTask.title} onChange={(e) => setNewTask({ ...newTask, title: e.target.value })} placeholder="e.g., Verify bearing seal batch before shift 2" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
-              </div>
-              <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">Description</label>
-                <textarea rows={2} value={newTask.description} onChange={(e) => setNewTask({ ...newTask, description: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2.5 text-xs" />
-              </div>
+            <div className="space-y-3 text-xs">
+              <input required value={newTask.title} onChange={(e) => setNewTask({ ...newTask, title: e.target.value })} placeholder="Task title *" className="w-full rounded-xl border border-[#1D1B18]/15 bg-white px-3 py-2" />
+              <textarea rows={2} value={newTask.description} onChange={(e) => setNewTask({ ...newTask, description: e.target.value })} placeholder="Description" className="w-full rounded-xl border border-[#1D1B18]/15 bg-white p-2.5" />
               <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Category</label>
-                  <select value={newTask.category} onChange={(e) => setNewTask({ ...newTask, category: e.target.value })} className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs bg-white">
-                    {CATEGORIES.map((c) => <option key={c} value={c}>{c.replace(/_/g, ' ')}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Priority</label>
-                  <select value={newTask.priority} onChange={(e) => setNewTask({ ...newTask, priority: e.target.value })} className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs bg-white">
-                    <option value="critical">Critical</option>
-                    <option value="high">High</option>
-                    <option value="medium">Medium</option>
-                    <option value="low">Low</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Assignee</label>
-                  <input value={newTask.assignee_name} onChange={(e) => setNewTask({ ...newTask, assignee_name: e.target.value })} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Plant Cluster</label>
-                  <input value={newTask.plant_cluster} onChange={(e) => setNewTask({ ...newTask, plant_cluster: e.target.value })} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
-                </div>
+                <select value={newTask.category} onChange={(e) => setNewTask({ ...newTask, category: e.target.value })} className="rounded-xl border border-[#1D1B18]/15 bg-white px-2.5 py-2">
+                  {CATEGORIES.map((c) => <option key={c} value={c}>{c.replace(/_/g, ' ')}</option>)}
+                </select>
+                <select value={newTask.priority} onChange={(e) => setNewTask({ ...newTask, priority: e.target.value })} className="rounded-xl border border-[#1D1B18]/15 bg-white px-2.5 py-2">
+                  <option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+                </select>
+                <input value={newTask.assignee_name} onChange={(e) => setNewTask({ ...newTask, assignee_name: e.target.value })} placeholder="Assignee" className="rounded-xl border border-[#1D1B18]/15 bg-white px-3 py-2" />
+                <input value={newTask.plant_cluster} onChange={(e) => setNewTask({ ...newTask, plant_cluster: e.target.value })} placeholder="Cluster" className="rounded-xl border border-[#1D1B18]/15 bg-white px-3 py-2" />
               </div>
             </div>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600">Cancel</button>
-              <button type="submit" className="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">Create Task</button>
+              <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 rounded-full border border-[#1D1B18]/15 text-xs font-bold cursor-pointer">Cancel</button>
+              <button type="submit" className="px-5 py-2 rounded-full bg-[#24211D] hover:bg-[#7D5A3B] text-white text-xs font-bold cursor-pointer">Create Task</button>
             </div>
           </form>
         </div>

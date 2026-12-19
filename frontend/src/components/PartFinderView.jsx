@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
-  Sparkles, Mic, MicOff, AlertTriangle, CheckCircle2, Info,
-  ArrowRight, ShieldAlert, Cpu, Loader2
+  Sparkles, Mic, MicOff, AlertTriangle, Info, ArrowRight,
+  ShieldAlert, Cpu, Loader2, Camera, FileSpreadsheet, UploadCloud, CheckCircle2
 } from 'lucide-react';
 import { api } from '../lib/api';
 
@@ -12,9 +12,16 @@ const PRESETS = [
   'Looking for 6205 bearing with bore 30mm (test critical dimension conflict guardrail).',
 ];
 
+const OCR_SAMPLE = `SKF 6204-2RS deep groove ball bearing qty 12 Rs 320
+Timken 30205 tapered roller bearing qty 6 INR 950
+Grundfos mechanical seal 28mm qty 3 Rs 6200`;
+
 const CLUSTERS = ['MIDC Hingna', 'MIDC Butibori', 'Wadi Estate', 'Kalmeshwar MIDC', 'Kamptee Road', 'Sitabuldi'];
 
 export default function PartFinderView({ onRequestCreatedAndMatch }) {
+  const [mode, setMode] = useState('text'); // text | image | ocr
+
+  // Natural Language State
   const [title, setTitle] = useState('');
   const [freeText, setFreeText] = useState(PRESETS[0]);
   const [mpn, setMpn] = useState('');
@@ -29,6 +36,18 @@ export default function PartFinderView({ onRequestCreatedAndMatch }) {
   const [submitting, setSubmitting] = useState(false);
   const [listening, setListening] = useState(false);
   const [error, setError] = useState('');
+
+  // Image-Assisted Discovery State
+  const [imgFile, setImgFile] = useState(null);
+  const [imgHint, setImgHint] = useState('SKF deep groove ball bearing 6205');
+  const [imgResult, setImgResult] = useState(null);
+  const [imgLoading, setImgLoading] = useState(false);
+
+  // OCR Catalogue State
+  const [ocrText, setOcrText] = useState(OCR_SAMPLE);
+  const [ocrResult, setOcrResult] = useState(null);
+  const [ocrLoading, setOcrLoading] = useState(false);
+  const [publishedMsg, setPublishedMsg] = useState('');
 
   async function handleParse() {
     if (!freeText.trim()) return;
@@ -107,17 +126,63 @@ export default function PartFinderView({ onRequestCreatedAndMatch }) {
     }
   }
 
+  async function handleImageDiscover() {
+    if (!imgFile) {
+      setError('Please select a component image file (.png, .jpg, .webp).');
+      return;
+    }
+    setImgLoading(true);
+    setError('');
+    try {
+      const res = await api.imageDiscover(imgFile, imgHint);
+      setImgResult(res);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setImgLoading(false);
+    }
+  }
+
+  async function handleOCRExtract() {
+    setOcrLoading(true);
+    setError('');
+    setPublishedMsg('');
+    try {
+      const res = await api.ocrExtract(ocrText);
+      setOcrResult(res);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setOcrLoading(false);
+    }
+  }
+
+  async function handlePublishOCRDrafts() {
+    if (!ocrResult?.drafts?.length) return;
+    const valid = ocrResult.drafts.filter((d) => d.mpn && d.quantity > 0);
+    if (!valid.length) {
+      setError('No rows with verified MPN and quantity > 0 to publish.');
+      return;
+    }
+    const header = 'mpn,canonical_name,category,manufacturer,quantity,unit_price,condition';
+    const rows = valid.map((d) =>
+      `${d.mpn},"${d.canonical_name.replace(/"/g, '')}",${d.category},${d.manufacturer},${d.quantity},${d.unit_price || ''},${d.condition}`
+    );
+    const res = await api.importInventoryCSV([header, ...rows].join('\n'));
+    setPublishedMsg(`Published ${res.imported_count} reviewed OCR draft(s) into live inventory.`);
+  }
+
   return (
     <div className="space-y-5">
-      {/* Safety Principle Banner */}
+      {/* Safety Banner */}
       <div className="luxury-dark-glass rounded-[24px] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#D8CBB8]">
-            <Cpu className="w-3.5 h-3.5" /> 7-Stage Hybrid Matching Engine
+            <Cpu className="w-3.5 h-3.5" /> 7-Stage Hybrid Matching Engine + P1/P2 Discovery
           </div>
-          <h2 className="text-xl font-bold text-[#F6F3EE]">Describe your spare part in plain language or MPN</h2>
+          <h2 className="text-xl font-bold text-[#F6F3EE]">Multi-modal spare-part discovery</h2>
           <p className="text-xs text-[#D8CBB8]/85">
-            AI extracts structured attributes with provenance tracking and deterministic unit normalization. Core search always works even without an external LLM.
+            Supports LLM-validated extraction (with deterministic fallback), image-assisted suggestions, and OCR supplier catalogue review.
           </p>
         </div>
         <div className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/10 border border-white/15 text-[11px] text-[#E9DFCE] shrink-0">
@@ -126,258 +191,288 @@ export default function PartFinderView({ onRequestCreatedAndMatch }) {
         </div>
       </div>
 
-      {/* Quick Presets */}
-      <div className="flex flex-wrap gap-2">
-        <span className="text-[11px] font-bold text-slate-500 self-center mr-1">Try Sample:</span>
-        {PRESETS.map((p, idx) => (
-          <button
-            key={idx}
-            type="button"
-            onClick={() => { setFreeText(p); setParsed(null); setMpn(''); setCategory(''); setTitle(''); setBoreMm(''); }}
-            className="text-[11px] px-3 py-1.5 rounded-full bg-white border border-slate-200 hover:border-emerald-400 text-slate-700 hover:text-emerald-800 transition truncate max-w-[260px]"
-          >
-            {idx === 3 ? 'Test Bore Conflict' : `Sample ${idx + 1}: ${p.slice(0, 26)}...`}
-          </button>
-        ))}
+      {/* Mode Switcher */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="luxury-nav-pill inline-flex p-1 rounded-full gap-1">
+          {[
+            { id: 'text', label: 'Natural Language AI', icon: Sparkles },
+            { id: 'image', label: 'Image Discovery (P2)', icon: Camera },
+            { id: 'ocr', label: 'OCR Catalogue Review (P2)', icon: FileSpreadsheet },
+          ].map((m) => {
+            const Icon = m.icon;
+            return (
+              <button
+                key={m.id}
+                onClick={() => { setMode(m.id); setError(''); }}
+                className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                  mode === m.id ? 'bg-[#24211D] text-[#F6F3EE] shadow-sm' : 'text-[#4C453C] hover:text-[#1D1B18]'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" /> {m.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {error && (
-        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
+        <div className="p-3 rounded-2xl bg-[#7A2E2E]/10 border border-[#7A2E2E]/25 text-[#6B2323] text-xs font-bold flex items-center gap-2">
           <AlertTriangle className="w-4 h-4" /> {error}
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 items-stretch">
-        {/* Left: Request Form */}
-        <form onSubmit={handleSubmit} className="lg:col-span-3 surface-card p-5 space-y-4 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <span className="w-5 h-5 rounded-full bg-violet-600 text-white text-[10px] font-bold flex items-center justify-center">1</span>
-              Natural-Language Request & Specs
-            </h3>
-            <button
-              type="button"
-              onClick={handleVoice}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition ${
-                listening
-                  ? 'bg-rose-50 text-rose-700 border-rose-300 animate-pulse'
-                  : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-              }`}
-            >
-              {listening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
-              {listening ? 'Listening...' : 'Voice Input'}
-            </button>
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-bold text-slate-600 mb-1">
-              Plain-Language Description *
-            </label>
-            <textarea
-              rows={4}
-              value={freeText}
-              onChange={(e) => setFreeText(e.target.value)}
-              placeholder="e.g., Conveyor line stopped. Need 4 pcs SKF 6205-2RS 25x52x15mm deep groove ball bearing urgently..."
-              className="w-full rounded-xl border border-slate-200 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
-            />
-            <div className="mt-2 flex items-center justify-between gap-2">
+      {/* MODE 1: Natural Language */}
+      {mode === 'text' && (
+        <>
+          <div className="flex flex-wrap gap-2">
+            <span className="text-[11px] font-bold text-[#6E6254] self-center mr-1">Try Sample:</span>
+            {PRESETS.map((p, idx) => (
               <button
+                key={idx}
                 type="button"
-                onClick={handleParse}
-                disabled={parsing}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#7D5A3B] hover:bg-[#24211D] text-[#F6F3EE] text-xs font-bold transition disabled:opacity-60 cursor-pointer"
+                onClick={() => { setFreeText(p); setParsed(null); setMpn(''); setCategory(''); setTitle(''); setBoreMm(''); }}
+                className="text-[11px] px-3 py-1.5 rounded-full bg-white/75 border border-[#1D1B18]/12 hover:border-[#7D5A3B] text-[#2E2923] transition truncate max-w-[260px] cursor-pointer"
               >
-                {parsing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                Extract Structured Fields
+                {idx === 3 ? 'Test Bore Conflict' : `Sample ${idx + 1}: ${p.slice(0, 26)}...`}
               </button>
-              <span className="text-[11px] text-slate-400">Preview parsed JSON & missing critical fields</span>
-            </div>
+            ))}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
-            <div className="sm:col-span-2">
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Request Title</label>
-              <input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Auto-filled from extraction if left blank"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">MPN / Part Number</label>
-              <input
-                value={mpn}
-                onChange={(e) => setMpn(e.target.value)}
-                placeholder="e.g., 6205-2RS"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Category</label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white focus:outline-none focus:border-emerald-500"
-              >
-                <option value="">Auto-detect</option>
-                <option>Bearings</option>
-                <option>Seals & Gaskets</option>
-                <option>Motors & Drives</option>
-                <option>Electrical & Automation</option>
-                <option>Belts & Transmission</option>
-                <option>Pneumatics & Valves</option>
-                <option>Hydraulics</option>
-                <option>Pumps & Impellers</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Quantity Needed</label>
-              <input
-                type="number"
-                min={1}
-                value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Critical Bore Override (mm)</label>
-              <input
-                type="number"
-                step="0.1"
-                value={boreMm}
-                onChange={(e) => setBoreMm(e.target.value)}
-                placeholder="Optional hard filter"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Urgency Level</label>
-              <select
-                value={urgency}
-                onChange={(e) => setUrgency(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white focus:outline-none focus:border-emerald-500"
-              >
-                <option value="production_stopped">Production Stopped (Critical)</option>
-                <option value="high">High Priority</option>
-                <option value="medium">Medium</option>
-                <option value="low">Low / Preventive</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-bold text-slate-600 mb-1">Delivery Cluster</label>
-              <select
-                value={cluster}
-                onChange={(e) => setCluster(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white focus:outline-none focus:border-emerald-500"
-              >
-                {CLUSTERS.map((c) => <option key={c}>{c}</option>)}
-              </select>
-            </div>
-          </div>
-
-          <div className="pt-2 flex items-center justify-end gap-3">
-            <button
-              type="submit"
-              disabled={submitting}
-              className="luxury-dark-glass inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-sm font-bold transition hover:scale-[1.02] disabled:opacity-60 cursor-pointer"
-            >
-              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4 text-[#D8CBB8]" />}
-              Submit & Run Matching Engine
-            </button>
-          </div>
-        </form>
-
-        {/* Right: AI Extraction Preview Panel */}
-        <div className="lg:col-span-2 surface-card p-5 space-y-4 flex flex-col">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <span className="w-5 h-5 rounded-full bg-emerald-700 text-white text-[10px] font-bold flex items-center justify-center">2</span>
-              Structured Extraction Preview
-            </h3>
-            {parsed && (
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                {Math.round(parsed.overall_confidence * 100)}% conf
-              </span>
-            )}
-          </div>
-
-          {!parsed ? (
-            <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center space-y-2">
-              <Sparkles className="w-6 h-6 text-violet-500 mx-auto" />
-              <div className="text-xs font-bold text-slate-700">Click "Extract Structured Fields"</div>
-              <p className="text-[11px] text-slate-500">
-                We normalize dimensions (mm/cm/in), power (kW/HP), pressure (bar/psi), detect MPNs, expand aliases, and flag missing critical specs before ranking.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <div className="text-[11px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                <span className="text-slate-500 font-bold">Parser Engine</span>
-                <span className="font-mono text-emerald-700 font-bold">{parsed.engine}</span>
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 items-stretch">
+            <form onSubmit={handleSubmit} className="lg:col-span-3 surface-card p-5 space-y-4 flex flex-col justify-between">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-[#1D1B18] flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-[#24211D] text-[#F6F3EE] text-[10px] font-bold flex items-center justify-center">1</span>
+                  Natural-Language Request & Specs
+                </h3>
+                <button
+                  type="button"
+                  onClick={handleVoice}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
+                    listening ? 'bg-[#7A2E2E]/15 text-[#6B2323] border-[#7A2E2E]/35 animate-pulse' : 'bg-white/75 text-[#24211D] border-[#1D1B18]/15 hover:bg-white'
+                  }`}
+                >
+                  {listening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+                  {listening ? 'Listening...' : 'Voice Input'}
+                </button>
               </div>
 
-              <div className="space-y-1.5">
-                {Object.entries(parsed.fields || {}).map(([key, meta]) => (
-                  <div key={key} className="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs">
-                    <div>
-                      <span className="font-bold text-slate-700">{key}</span>
-                      <span className={`ml-2 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${
-                        meta.source === 'user_provided'
-                          ? 'bg-sky-50 text-sky-700'
-                          : meta.source === 'extracted'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-amber-50 text-amber-700'
-                      }`}>
-                        {meta.source.replace('_', ' ')}
-                      </span>
+              <div>
+                <label className="block text-[11px] font-bold text-[#5C5347] mb-1">Plain-Language Description *</label>
+                <textarea
+                  rows={4}
+                  value={freeText}
+                  onChange={(e) => setFreeText(e.target.value)}
+                  className="w-full rounded-2xl border border-[#1D1B18]/15 bg-white/80 p-3 text-sm focus:outline-none focus:border-[#7D5A3B]"
+                />
+                <div className="mt-2.5 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={handleParse}
+                    disabled={parsing}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#7D5A3B] hover:bg-[#24211D] text-[#F6F3EE] text-xs font-bold transition disabled:opacity-60 cursor-pointer"
+                  >
+                    {parsing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                    Extract Structured Fields
+                  </button>
+                  <span className="text-[11px] text-[#6E6254]">Logged with model version (Sec. 5.6)</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#1D1B18]/8">
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-bold text-[#5C5347] mb-1">Request Title</label>
+                  <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Auto-filled from extraction if left blank" className="w-full rounded-xl border border-[#1D1B18]/15 bg-white/80 px-3 py-2 text-xs focus:outline-none focus:border-[#7D5A3B]" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#5C5347] mb-1">MPN / Part Number</label>
+                  <input value={mpn} onChange={(e) => setMpn(e.target.value)} placeholder="e.g., 6205-2RS" className="w-full rounded-xl border border-[#1D1B18]/15 bg-white/80 px-3 py-2 text-xs font-mono" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#5C5347] mb-1">Category</label>
+                  <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full rounded-xl border border-[#1D1B18]/15 bg-white/80 px-3 py-2 text-xs">
+                    <option value="">Auto-detect</option>
+                    <option>Bearings</option><option>Seals & Gaskets</option><option>Motors & Drives</option>
+                    <option>Electrical & Automation</option><option>Belts & Transmission</option><option>Pneumatics & Valves</option>
+                    <option>Hydraulics</option><option>Pumps & Impellers</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#5C5347] mb-1">Quantity Needed</label>
+                  <input type="number" min={1} value={quantity} onChange={(e) => setQuantity(e.target.value)} className="w-full rounded-xl border border-[#1D1B18]/15 bg-white/80 px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#5C5347] mb-1">Critical Bore Override (mm)</label>
+                  <input type="number" step="0.1" value={boreMm} onChange={(e) => setBoreMm(e.target.value)} placeholder="Optional hard filter" className="w-full rounded-xl border border-[#1D1B18]/15 bg-white/80 px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#5C5347] mb-1">Urgency Level</label>
+                  <select value={urgency} onChange={(e) => setUrgency(e.target.value)} className="w-full rounded-xl border border-[#1D1B18]/15 bg-white/80 px-3 py-2 text-xs">
+                    <option value="production_stopped">Production Stopped (Critical)</option>
+                    <option value="high">High Priority</option><option value="medium">Medium</option><option value="low">Low / Preventive</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#5C5347] mb-1">Delivery Cluster</label>
+                  <select value={cluster} onChange={(e) => setCluster(e.target.value)} className="w-full rounded-xl border border-[#1D1B18]/15 bg-white/80 px-3 py-2 text-xs">
+                    {CLUSTERS.map((c) => <option key={c}>{c}</option>)}
+                  </select>
+                </div>
+              </div>
+
+              <div className="pt-2 flex justify-end">
+                <button type="submit" disabled={submitting} className="luxury-dark-glass inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-sm font-bold hover:scale-[1.02] transition disabled:opacity-60 cursor-pointer">
+                  {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4 text-[#D8CBB8]" />}
+                  Submit & Run Matching Engine
+                </button>
+              </div>
+            </form>
+
+            <div className="lg:col-span-2 surface-card p-5 space-y-4 flex flex-col">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-[#1D1B18] flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-[#7D5A3B] text-[#F6F3EE] text-[10px] font-bold flex items-center justify-center">2</span>
+                  Structured Extraction Preview
+                </h3>
+                {parsed && (
+                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#24211D] text-[#F6F3EE] tabular-nums">
+                    {Math.round(parsed.overall_confidence * 100)}% conf
+                  </span>
+                )}
+              </div>
+
+              {!parsed ? (
+                <div className="rounded-2xl border border-dashed border-[#1D1B18]/20 bg-white/45 p-6 text-center space-y-2 flex-1 flex flex-col justify-center">
+                  <Sparkles className="w-6 h-6 text-[#7D5A3B] mx-auto" />
+                  <div className="text-xs font-bold text-[#1D1B18]">Click "Extract Structured Fields"</div>
+                  <p className="text-[11px] text-[#6E6254]">Sanitizes untrusted input, calls LLM if configured, else deterministic local parser.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="text-[11px] px-3 py-2 rounded-xl bg-white/65 border border-[#1D1B18]/10 flex items-center justify-between">
+                    <span className="text-[#6E6254] font-bold">Model / Engine</span>
+                    <span className="font-mono text-[#7D5A3B] font-bold">{parsed.model_version || parsed.engine}</span>
+                  </div>
+                  <div className="space-y-1.5">
+                    {Object.entries(parsed.fields || {}).map(([key, meta]) => (
+                      <div key={key} className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/75 border border-white text-xs">
+                        <div>
+                          <span className="font-bold text-[#1D1B18]">{key}</span>
+                          <span className="ml-2 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#1D1B18]/[0.06] text-[#5C5347]">
+                            {meta.source.replace('_', ' ')}
+                          </span>
+                        </div>
+                        <span className="font-mono font-bold text-[#1D1B18]">{meta.value}{meta.unit ? ` ${meta.unit}` : ''}</span>
+                      </div>
+                    ))}
+                  </div>
+                  {parsed.missing_critical_fields?.length > 0 && (
+                    <div className="p-3 rounded-xl bg-[#7D5A3B]/10 border border-[#7D5A3B]/25 text-xs text-[#5E4126]">
+                      <strong>Missing critical specs:</strong> {parsed.missing_critical_fields.join(', ')}
                     </div>
-                    <span className="font-mono font-bold text-slate-900">
-                      {meta.value}{meta.unit ? ` ${meta.unit}` : ''}
+                  )}
+                  <div className="p-2.5 rounded-xl bg-white/60 border border-[#1D1B18]/10 text-[11px] text-[#5C5347] flex items-start gap-2">
+                    <Info className="w-3.5 h-3.5 text-[#7D5A3B] shrink-0 mt-0.5" />
+                    <span>{parsed.safety_notice}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* MODE 2: Image-Assisted Discovery */}
+      {mode === 'image' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="surface-card p-6 space-y-4">
+            <h3 className="text-sm font-bold text-[#1D1B18] flex items-center gap-2"><Camera className="w-4 h-4 text-[#7D5A3B]" /> Upload Damaged Spare Part Photo</h3>
+            <label className="block border-2 border-dashed border-[#1D1B18]/20 rounded-2xl p-6 text-center bg-white/50 hover:bg-white/80 cursor-pointer transition">
+              <UploadCloud className="w-7 h-7 text-[#7D5A3B] mx-auto mb-2" />
+              <div className="text-xs font-bold text-[#1D1B18]">{imgFile ? imgFile.name : 'Click to select image (.jpg, .png, .webp)'}</div>
+              <div className="text-[10.5px] text-[#6E6254] mt-1">Stored securely via local attachments API (max 10 MB)</div>
+              <input type="file" accept="image/*" className="hidden" onChange={(e) => setImgFile(e.target.files?.[0] || null)} />
+            </label>
+            <div>
+              <label className="block text-[11px] font-bold text-[#5C5347] mb-1">Optional visual hint / stamped markings</label>
+              <input value={imgHint} onChange={(e) => setImgHint(e.target.value)} className="w-full rounded-xl border border-[#1D1B18]/15 bg-white/80 px-3 py-2 text-xs" />
+            </div>
+            <button onClick={handleImageDiscover} disabled={imgLoading} className="luxury-dark-glass px-5 py-2.5 rounded-full text-xs font-bold inline-flex items-center gap-2 cursor-pointer">
+              {imgLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5 text-[#D8CBB8]" />} Suggest Candidate Parts
+            </button>
+          </div>
+          <div className="surface-card p-6 space-y-3">
+            <h3 className="text-sm font-bold text-[#1D1B18]">Candidate Suggestions</h3>
+            {!imgResult ? (
+              <div className="text-xs text-[#6E6254] py-8 text-center">Upload a photo to surface possible category & inventory candidates.</div>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between p-3 rounded-xl bg-white/75 border border-white text-xs">
+                  <span className="font-bold text-[#1D1B18]">Detected Category: {imgResult.detected_category}</span>
+                  <span className="font-bold text-[#7D5A3B] tabular-nums">{Math.round(imgResult.confidence * 100)}%</span>
+                </div>
+                <div className="space-y-2">
+                  {imgResult.candidates.map((c) => (
+                    <div key={c.listing_id} className="p-3 rounded-xl bg-white/75 border border-[#1D1B18]/8 text-xs flex items-center justify-between">
+                      <div>
+                        <div className="font-bold text-[#1D1B18]">{c.canonical_name}</div>
+                        <div className="text-[10.5px] text-[#6E6254]">{c.mpn} • {c.supplier_name}</div>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-full bg-[#24211D] text-[#F6F3EE] text-[10px] font-bold tabular-nums">{Math.round(c.visual_similarity_score * 100)}%</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="p-2.5 rounded-xl bg-[#7D5A3B]/10 border border-[#7D5A3B]/25 text-[11px] text-[#5E4126]">{imgResult.safety_disclaimer}</div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* MODE 3: OCR Catalogue Upload */}
+      {mode === 'ocr' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="surface-card p-6 space-y-4">
+            <h3 className="text-sm font-bold text-[#1D1B18] flex items-center gap-2"><FileSpreadsheet className="w-4 h-4 text-[#7D5A3B]" /> Paste OCR / Scanned Catalogue Text</h3>
+            <textarea rows={7} value={ocrText} onChange={(e) => setOcrText(e.target.value)} className="w-full rounded-2xl border border-[#1D1B18]/15 bg-white/80 p-3 font-mono text-[11px]" />
+            <button onClick={handleOCRExtract} disabled={ocrLoading} className="luxury-dark-glass px-5 py-2.5 rounded-full text-xs font-bold inline-flex items-center gap-2 cursor-pointer">
+              {ocrLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileSpreadsheet className="w-3.5 h-3.5 text-[#D8CBB8]" />} Extract Draft Listings
+            </button>
+          </div>
+          <div className="surface-card p-6 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#1D1B18]">Human-Review Draft Table</h3>
+              {ocrResult?.drafts?.length > 0 && (
+                <button onClick={handlePublishOCRDrafts} className="px-3.5 py-1.5 rounded-full bg-[#7D5A3B] hover:bg-[#24211D] text-white text-[11px] font-bold cursor-pointer">
+                  Approve & Publish All
+                </button>
+              )}
+            </div>
+            {publishedMsg && (
+              <div className="p-2.5 rounded-xl bg-[#24211D] text-[#F6F3EE] text-xs font-bold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-[#D8CBB8]" /> {publishedMsg}
+              </div>
+            )}
+            {!ocrResult ? (
+              <div className="text-xs text-[#6E6254] py-8 text-center">Extract text to inspect draft inventory rows before publishing.</div>
+            ) : (
+              <div className="space-y-2 max-h-[280px] overflow-y-auto">
+                {ocrResult.drafts.map((d) => (
+                  <div key={d.row} className="p-3 rounded-xl bg-white/75 border border-[#1D1B18]/8 text-xs flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold text-[#1D1B18] truncate">{d.mpn} — {d.manufacturer}</div>
+                      <div className="text-[10.5px] text-[#6E6254]">{d.category} • Qty: {d.quantity} • ₹{d.unit_price || '—'}</div>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold ${d.needs_human_review ? 'bg-[#7D5A3B]/15 text-[#5E4126]' : 'bg-[#24211D] text-[#F6F3EE]'}`}>
+                      {d.needs_human_review ? 'Review' : 'Ready'}
                     </span>
                   </div>
                 ))}
               </div>
-
-              {parsed.missing_critical_fields?.length > 0 && (
-                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs space-y-1">
-                  <div className="font-bold text-amber-900 flex items-center gap-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5" /> Missing Critical Specifications
-                  </div>
-                  <div className="text-amber-800 text-[11px]">
-                    {parsed.missing_critical_fields.join(', ')}
-                  </div>
-                </div>
-              )}
-
-              {parsed.alias_expansions?.length > 0 && (
-                <div className="p-3 rounded-xl bg-violet-50 border border-violet-200 text-xs">
-                  <div className="font-bold text-violet-900 mb-1">Alias Expansions Applied</div>
-                  <div className="flex flex-wrap gap-1">
-                    {parsed.alias_expansions.map((a) => (
-                      <span key={a} className="text-[10px] px-2 py-0.5 rounded-full bg-white text-violet-700 border border-violet-200">
-                        {a}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 flex items-start gap-2">
-                <Info className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                <span>{parsed.safety_notice}</span>
-              </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -22,6 +22,10 @@ env/
 *.db-shm
 *.sqlite3
 
+# Local uploaded files
+backend/uploads/
+uploads/
+
 # Node / Vite / React
 node_modules/
 frontend/node_modules/
