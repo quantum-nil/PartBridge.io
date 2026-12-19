@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  ClipboardList, MessageSquare, CheckCircle2, XCircle, ArrowRight, Clock, MapPin
+  ClipboardList, MessageSquare, CheckCircle2, XCircle, ArrowRight, Clock, MapPin, Download
 } from 'lucide-react';
 import { api, formatINR, formatDateShort } from '../lib/api';
 
@@ -29,9 +29,18 @@ export function RequestsView({ requests, onSelectRequest, onRefresh }) {
             <p className="text-xs text-[#6E6254]">Ordered by operational urgency (production-stopped prioritized)</p>
           </div>
         </div>
-        <span className="text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#1D1B18]/[0.06] text-[#24211D] tabular-nums">
-          {requests.length} total requests
-        </span>
+        <div className="flex items-center gap-2">
+          <a
+            href={api.requestsExportUrl()}
+            download
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#1D1B18]/15 bg-white/75 hover:bg-white text-[11px] font-bold text-[#24211D]"
+          >
+            <Download className="w-3.5 h-3.5 text-[#7D5A3B]" /> Export CSV
+          </a>
+          <span className="text-[11px] font-bold px-3.5 py-1.5 rounded-full bg-[#1D1B18]/[0.06] text-[#24211D] tabular-nums">
+            {requests.length} total requests
+          </span>
+        </div>
       </div>
 
       <div className="space-y-3.5">

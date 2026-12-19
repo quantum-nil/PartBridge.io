@@ -606,6 +606,29 @@ def export_audit_csv():
     )
 
 
+@router.get("/api/requests/export.csv")
+def export_requests_csv():
+    with db_session() as conn:
+        rows = conn.execute(
+            """SELECT r.id, r.title, r.category, r.mpn, r.manufacturer, r.quantity, r.urgency, r.status,
+                      r.delivery_cluster, r.needed_by, o.legal_name AS buyer_name, r.created_at
+               FROM requests r
+               JOIN organisations o ON r.buyer_org_id = o.id
+               ORDER BY r.created_at DESC"""
+        ).fetchall()
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["id", "title", "category", "mpn", "manufacturer", "quantity", "urgency", "status", "delivery_cluster", "needed_by", "buyer_name", "created_at"])
+    for r in rows:
+        writer.writerow([r[k] for k in ("id", "title", "category", "mpn", "manufacturer", "quantity", "urgency", "status", "delivery_cluster", "needed_by", "buyer_name", "created_at")])
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=partbridge-requests.csv"},
+    )
+
+
 @router.get("/api/tasks/recurring")
 def list_recurring_templates():
     with db_session() as conn:
