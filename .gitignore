@@ -1,0 +1,43 @@
+# Environment & Secrets (NEVER commit real keys or .env files)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Python / FastAPI
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Local SQLite database runtime files
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+
+# Node / Vite / React
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.log
+*.tmp
