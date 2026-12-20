@@ -6,9 +6,11 @@ automating triage, measuring SLA adherence, and improving auditability.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, Field
 
-from database import db_session
+from database import db_session, log_audit, utc_now_iso
+from matching import normalize_mpn
 
 router = APIRouter()
 
@@ -46,3 +48,28 @@ def get_low_stock_inventory(threshold: int = Query(default=5, ge=0)):
         "critical_stockouts": sum(1 for x in flagged if x["quantity"] == 0),
         "items": flagged,
     }
+
+
+@router.get("/api/requests/duplicates")
+def detect_duplicate_requests():
+    """Feature 55: Detect open/active buyer requests sharing the same normalized MPN or title."""
+    with db_session() as conn:
+        rows = conn.execute(
+            """SELECT id, buyer_org_id, title, mpn, category, quantity, urgency, status, delivery_cluster, created_at
+               FROM requests WHERE status NOT IN ('fulfilled', 'closed')
+               ORDER BY created_at DESC"""
+        ).fetchall()
+
+    groups: dict[str, list[dict]] = {}
+    for r in rows:
+        key = normalize_mpn(r["mpn"] or "") or r["title"].strip().lower()[:40]
+        if not key:
+            continue
+        groups.setdefault(key, []).append(dict(r))
+
+    duplicates = [
+        {"match_key": k, "count": len(items), "requests": items}
+        for k, items in groups.items()
+        if len(items) > 1
+    ]
+    return {"duplicate_groups": len(duplicates), "groups": duplicates}
