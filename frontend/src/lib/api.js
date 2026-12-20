@@ -81,6 +81,16 @@ export const api = {
     const qs = new URLSearchParams({ q: q || '', limit: String(limit), use_ai: useAi ? 'true' : 'false' }).toString();
     return request(`/ai/suggest?${qs}`, { signal });
   },
+  universalSearch: (q, { manufacturer = '', category = '', limit = 20, signal } = {}) => {
+    const params = { q: q || '', limit: String(limit) };
+    if (manufacturer) params.manufacturer = manufacturer;
+    if (category) params.category = category;
+    return request(`/search/universal?${new URLSearchParams(params).toString()}`, { signal });
+  },
+  checkCompatibility: (query, part_id, specs = {}) =>
+    request('/search/compatibility', { method: 'POST', body: JSON.stringify({ query, part_id, specs }) }),
+  recordSearchFeedback: (payload) =>
+    request('/search/feedback', { method: 'POST', body: JSON.stringify(payload) }),
   getAILogs: (limit = 30) => request(`/ai/logs?limit=${limit}`),
   ocrExtract: (raw_text) =>
     request('/ocr/extract', { method: 'POST', body: JSON.stringify({ raw_text }) }),

@@ -1676,3 +1676,167 @@ def security_permissions_matrix():
         "permissions": list(ALL_PERMISSIONS),
         "roles": get_permission_matrix(),
     }
+
+
+def _load_universal_docs(conn) -> list[dict]:
+    from main import _load_enriched_listings
+
+    attr_map: dict[str, dict] = {}
+    for row in conn.execute("SELECT part_id, attribute_name, numeric_value, value_text FROM part_attributes").fetchall():
+        d = attr_map.setdefault(row["part_id"], {})
+        d[row["attribute_name"]] = row["numeric_value"] if row["numeric_value"] is not None else row["value_text"]
+
+    docs: list[dict] = []
+    seen_parts: set[str] = set()
+    for item in _load_enriched_listings(conn, include_sold=True):
+        pid = item.get("part_id") or item["id"]
+        seen_parts.add(pid)
+        docs.append({
+            "id": item["id"],
+            "part_id": pid,
+            "type": "part",
+            "mpn": item.get("mpn") or "",
+            "title": item.get("canonical_name") or "",
+            "manufacturer": item.get("manufacturer") or "",
+            "category": item.get("category") or "",
+            "supplier_name": item.get("supplier_name") or "",
+            "cluster": item.get("cluster") or "",
+            "quantity": int(item.get("quantity") or 0),
+            "unit_price": item.get("unit_price"),
+            "status": item.get("status") or "active",
+            "attrs": attr_map.get(pid, {}),
+            "search_text": f"{item.get('mpn','')} {item.get('canonical_name','')} {item.get('manufacturer','')} {item.get('category','')} {item.get('supplier_name','')} {item.get('description','')} {item.get('aliases_json','')}",
+        })
+    for p in conn.execute("SELECT id, mpn, canonical_name, manufacturer, category, description, aliases_json FROM parts").fetchall():
+        if p["id"] in seen_parts:
+            continue
+        docs.append({
+            "id": p["id"],
+            "part_id": p["id"],
+            "type": "part",
+            "mpn": p["mpn"] or "",
+            "title": p["canonical_name"] or "",
+            "manufacturer": p["manufacturer"] or "",
+            "category": p["category"] or "",
+            "supplier_name": "Catalog Only",
+            "cluster": "",
+            "quantity": 0,
+            "unit_price": None,
+            "status": "catalog",
+            "attrs": attr_map.get(p["id"], {}),
+            "search_text": f"{p['mpn'] or ''} {p['canonical_name'] or ''} {p['manufacturer'] or ''} {p['category'] or ''} {p['description'] or ''} {p['aliases_json'] or ''}",
+        })
+    return docs
+
+
+@router.get("/api/search/universal")
+def search_universal_industrial(
+    q: str = Query(default="", max_length=250),
+    manufacturer: str | None = Query(default=None),
+    category: str | None = Query(default=None),
+    bore_mm: float | None = Query(default=None),
+    voltage_v: float | None = Query(default=None),
+    pressure_bar: float | None = Query(default=None),
+    limit: int = Query(default=20, ge=1, le=50),
+):
+    """Prompt 04: Industrial Universal Search (Exact + Fuzzy + BM25 + RRF + 5-Class Compatibility)."""
+    from search_engine import universal_search
+
+    extra_specs = {}
+    if bore_mm is not None:
+        extra_specs["bore_mm"] = bore_mm
+    if voltage_v is not None:
+        extra_specs["voltage_v"] = voltage_v
+    if pressure_bar is not None:
+        extra_specs["pressure_bar"] = pressure_bar
+
+    with db_session() as conn:
+        docs = _load_universal_docs(conn)
+    return universal_search(
+        raw_query=q,
+        documents=docs,
+        manufacturer_filter=manufacturer,
+        category_filter=category,
+        extra_specs=extra_specs or None,
+        limit=limit,
+    )
+
+
+class CompatibilityCheckPayload(BaseModel):
+    query: str = Field(..., min_length=1)
+    part_id: str = Field(..., min_length=1)
+    specs: dict = Field(default_factory=dict)
+
+
+@router.post("/api/search/compatibility")
+def check_engineering_compatibility(payload: CompatibilityCheckPayload):
+    """Evaluate 5-class engineering compatibility between a target query/specs and a candidate part."""
+    from search_engine import evaluate_engineering_compatibility, normalize_query
+
+    q_info = normalize_query(payload.query)
+    if payload.specs:
+        q_info["extracted_specs"] = {**q_info["extracted_specs"], **payload.specs}
+    with db_session() as conn:
+        part = conn.execute("SELECT id, mpn, canonical_name, manufacturer, category FROM parts WHERE id = ?", (payload.part_id,)).fetchone()
+        if not part:
+            raise HTTPException(status_code=404, detail="Part not found")
+        attrs = {}
+        for r in conn.execute("SELECT attribute_name, numeric_value, value_text FROM part_attributes WHERE part_id = ?", (payload.part_id,)).fetchall():
+            attrs[r["attribute_name"]] = r["numeric_value"] if r["numeric_value"] is not None else r["value_text"]
+    return {
+        "query": payload.query,
+        "part": dict(part),
+        "candidate_attrs": attrs,
+        "compatibility": evaluate_engineering_compatibility(q_info, dict(part), attrs),
+    }
+
+
+@router.get("/api/catalog/duplicates")
+def get_duplicate_part_clusters():
+    """Manufacturer-aware duplicate material cluster detection (never merges distinct MPN suffixes)."""
+    from search_engine import detect_duplicate_part_clusters
+
+    with db_session() as conn:
+        parts = [dict(r) for r in conn.execute("SELECT id, mpn, manufacturer, canonical_name, category FROM parts").fetchall()]
+    clusters = detect_duplicate_part_clusters(parts)
+    return {"total_parts_scanned": len(parts), "cluster_count": len(clusters), "clusters": clusters}
+
+
+class SearchFeedbackPayload(BaseModel):
+    query_text: str = Field(..., min_length=1)
+    returned_ids: list[str] = Field(default_factory=list)
+    selected_id: str | None = None
+    rejected_id: str | None = None
+    compatibility_verdict: str | None = None
+    latency_ms: float | None = None
+    source: str = "universal_search"
+
+
+@router.post("/api/search/feedback")
+def post_search_feedback(payload: SearchFeedbackPayload):
+    """Record human-verified search click/compatibility feedback for future LTR training."""
+    from search_engine import record_search_feedback
+
+    with db_session() as conn:
+        return record_search_feedback(
+            conn,
+            query_text=payload.query_text,
+            returned_ids=payload.returned_ids,
+            selected_id=payload.selected_id,
+            rejected_id=payload.rejected_id,
+            compatibility_verdict=payload.compatibility_verdict,
+            latency_ms=payload.latency_ms,
+            source=payload.source,
+        )
+
+
+@router.get("/api/search/feedback/stats")
+def get_search_feedback_stats():
+    from search_engine import ensure_search_tables
+
+    with db_session() as conn:
+        ensure_search_tables(conn)
+        total = int(conn.execute("SELECT COUNT(*) FROM search_feedback_events").fetchone()[0])
+        selected = int(conn.execute("SELECT COUNT(*) FROM search_feedback_events WHERE selected_id IS NOT NULL").fetchone()[0])
+        rejected = int(conn.execute("SELECT COUNT(*) FROM search_feedback_events WHERE rejected_id IS NOT NULL").fetchone()[0])
+    return {"total_events": total, "with_selection": selected, "with_rejection": rejected}
