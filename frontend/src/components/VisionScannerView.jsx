@@ -368,10 +368,22 @@ export default function VisionScannerView({
                         onChange={(e) => updatePart(part.id, { checked: e.target.checked })}
                         className="accent-[#7D5A3B] cursor-pointer"
                       />
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="text-xs font-bold text-[#1D1B18] truncate">{part.name}</div>
-                        <div className="text-[10px] text-[#6E6254] flex items-center gap-2">
-                          <span className="font-bold text-[#7D5A3B]">{part.mpn}</span>
+                        <div className="text-[10px] text-[#6E6254] flex flex-wrap items-center gap-1.5 mt-0.5">
+                          <input
+                            type="text"
+                            aria-label={`Edit MPN for ${part.name}`}
+                            value={part.mpn || ''}
+                            onChange={(e) => updatePart(part.id, { mpn: e.target.value })}
+                            placeholder="MPN required"
+                            className="w-24 bg-white/80 border border-[#1D1B18]/15 rounded px-1.5 py-0.5 text-[10px] font-bold text-[#7D5A3B] focus:outline-none focus:border-[#7D5A3B]"
+                          />
+                          {(!part.mpn || !part.mpn.trim()) && (
+                            <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[9px]">
+                              Review specs
+                            </span>
+                          )}
                           {part.source === 'manual' ? (
                             <span className="px-1.5 py-0.5 rounded-full bg-[#24211D]/8 text-[#1D1B18] font-bold text-[9px]">
                               Manual
