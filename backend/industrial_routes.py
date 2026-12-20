@@ -197,3 +197,37 @@ def reserve_inventory_stock(listing_id: str, payload: ReserveStockPayload):
             "remaining_qty": new_qty,
         })
         return {"id": listing_id, "reserved_qty": payload.quantity, "remaining_qty": new_qty, "status": new_status}
+
+
+@router.get("/api/inventory/valuation")
+def get_inventory_valuation():
+    """Feature 60: Compute total stock value across categories, clusters, and conditions."""
+    from main import _load_enriched_listings
+
+    with db_session() as conn:
+        listings = _load_enriched_listings(conn, include_sold=False)
+
+    total_value = 0.0
+    total_units = 0
+    by_category: dict[str, float] = {}
+    by_cluster: dict[str, float] = {}
+    by_condition: dict[str, float] = {}
+
+    for it in listings:
+        qty = int(it.get("quantity") or 0)
+        price = float(it.get("unit_price") or 0.0)
+        val = qty * price
+        total_value += val
+        total_units += qty
+        by_category[it["category"]] = round(by_category.get(it["category"], 0.0) + val, 2)
+        by_cluster[it["cluster"]] = round(by_cluster.get(it["cluster"], 0.0) + val, 2)
+        by_condition[it["condition"]] = round(by_condition.get(it["condition"], 0.0) + val, 2)
+
+    return {
+        "currency": "INR",
+        "total_value_inr": round(total_value, 2),
+        "total_units": total_units,
+        "by_category": [{"name": k, "value_inr": v} for k, v in sorted(by_category.items(), key=lambda x: -x[1])],
+        "by_cluster": [{"name": k, "value_inr": v} for k, v in sorted(by_cluster.items(), key=lambda x: -x[1])],
+        "by_condition": [{"name": k, "value_inr": v} for k, v in sorted(by_condition.items(), key=lambda x: -x[1])],
+    }
