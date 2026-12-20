@@ -1261,3 +1261,255 @@ def ai_instant_suggest(
         "counts": counts,
         "results": candidates[:limit],
     }
+
+
+@router.get("/api/search/hybrid")
+def search_hybrid_rrf(
+    q: str = Query(default="", max_length=200),
+    limit: int = Query(default=20, ge=1, le=50),
+    use_ai: bool = Query(default=False),
+):
+    """Enterprise Hybrid Search (Okapi BM25 + Trigram Jaccard + Prefix + RRF)."""
+    import json
+    import os
+    from hybrid_search import hybrid_rank
+    from main import _load_enriched_listings
+
+    query = (q or "").strip()
+    if not query:
+        return {"query": "", "total": 0, "algorithm": "hybrid_bm25_trigram_rrf_v1", "latency_ms": 0.0, "ai_used": False, "results": []}
+
+    expanded_terms: list[str] = []
+    ai_used = False
+    ai_summary = ""
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if use_ai and len(query) >= 2 and gemini_key and gemini_key != "your_gemini_api_key_here":
+        try:
+            from gemini_client import generate_json
+            ai_data = generate_json(
+                "Return strictly JSON with keys expanded_terms (up to 6 short keywords/MPN prefixes) "
+                f"and summary (1 short sentence). Query: <QUERY>{query}</QUERY>",
+                timeout=6,
+            )
+            if isinstance(ai_data, dict):
+                expanded_terms = [str(t).strip() for t in (ai_data.get("expanded_terms") or []) if str(t).strip()][:6]
+                ai_summary = str(ai_data.get("summary") or "").strip()[:220]
+                ai_used = True
+        except Exception:
+            ai_used = False
+
+    docs: list[dict] = []
+    with db_session() as conn:
+        for item in _load_enriched_listings(conn, include_sold=True):
+            try:
+                al = json.loads(item.get("aliases_json") or "[]")
+            except Exception:
+                al = []
+            aliases_str = " ".join(str(a) for a in al)
+            docs.append({
+                "id": f"part-{item['id']}",
+                "entity_id": item["id"],
+                "type": "part",
+                "title": item.get("canonical_name") or "",
+                "mpn": item.get("mpn") or "",
+                "aliases": aliases_str,
+                "subtitle": f"{item.get('manufacturer') or ''} · {item.get('mpn') or ''} · {item.get('supplier_name') or ''}".strip(" ·"),
+                "quantity": int(item.get("quantity") or 0),
+                "cluster": item.get("cluster") or "",
+                "search_text": f"{item.get('mpn', '')} {item.get('canonical_name', '')} {aliases_str} {item.get('manufacturer', '')} {item.get('category', '')} {item.get('supplier_name', '')} {item.get('description', '')} {item.get('bin_location', '')}",
+            })
+        for r in conn.execute("SELECT id, title, mpn, category, manufacturer, free_text, status, delivery_cluster FROM requests").fetchall():
+            docs.append({
+                "id": f"req-{r['id']}",
+                "entity_id": r["id"],
+                "type": "request",
+                "title": r["title"],
+                "mpn": r["mpn"] or "",
+                "aliases": "",
+                "subtitle": f"Request · {r['mpn'] or 'No MPN'} · {r['status']}",
+                "status": r["status"],
+                "search_text": f"{r['title']} {r['mpn'] or ''} {r['category'] or ''} {r['manufacturer'] or ''} {r['free_text'] or ''} {r['delivery_cluster'] or ''}",
+            })
+        for t in conn.execute("SELECT id, title, description, category, assignee_name, department, status FROM industrial_tasks").fetchall():
+            docs.append({
+                "id": f"task-{t['id']}",
+                "entity_id": t["id"],
+                "type": "task",
+                "title": t["title"],
+                "mpn": "",
+                "aliases": "",
+                "subtitle": f"Task · {t['assignee_name'] or 'Unassigned'} · {t['status']}",
+                "status": t["status"],
+                "search_text": f"{t['title']} {t['description'] or ''} {t['category'] or ''} {t['assignee_name'] or ''} {t['department'] or ''}",
+            })
+
+    ranked = hybrid_rank(query, docs, limit=limit, expanded_terms=expanded_terms)
+    ranked["ai_used"] = ai_used
+    ranked["ai_summary"] = ai_summary
+    ranked["expanded_terms"] = expanded_terms
+    return ranked
+
+
+class RefreshTokenPayload(BaseModel):
+    refresh_token: str = Field(..., min_length=16)
+
+
+@router.post("/api/auth/refresh")
+def auth_refresh_token(payload: RefreshTokenPayload):
+    """Rotate a persisted refresh token and issue a fresh JWT + refresh token pair."""
+    from auth import rotate_refresh_session
+
+    with db_session() as conn:
+        result = rotate_refresh_session(conn, payload.refresh_token)
+        log_audit(conn, "system", "user", "auth_session", result["session_id"], "token_rotated", {})
+    return result
+
+
+@router.post("/api/auth/logout")
+def auth_logout(payload: RefreshTokenPayload):
+    """Revoke a persisted refresh token session."""
+    from auth import revoke_refresh_session
+
+    with db_session() as conn:
+        revoked = revoke_refresh_session(conn, payload.refresh_token)
+        log_audit(conn, "system", "user", "auth_session", "logout", "token_revoked", {"revoked": revoked})
+    return {"revoked": revoked}
+
+
+@router.get("/api/auth/sessions")
+def list_auth_sessions(limit: int = Query(default=25, ge=1, le=100)):
+    """List recent auth sessions (metadata only; never returns token hashes)."""
+    from auth import ensure_auth_sessions_table
+
+    with db_session() as conn:
+        ensure_auth_sessions_table(conn)
+        rows = conn.execute(
+            """SELECT id, user_id, org_id, role, created_at, expires_at, revoked_at, rotated_from
+               FROM auth_sessions ORDER BY created_at DESC LIMIT ?""",
+            (limit,),
+        ).fetchall()
+    return {"count": len(rows), "sessions": [dict(r) for r in rows]}
+
+
+@router.get("/api/forecasting/demand/{part_id}")
+def forecast_part_demand(part_id: str, alpha: float = Query(default=0.1, gt=0.0, lt=1.0)):
+    """Compute Croston, SBA, and TSB intermittent-demand forecasts from persisted requests."""
+    from forecasting import croston_forecast, sba_forecast, tsb_forecast
+
+    with db_session() as conn:
+        part = conn.execute("SELECT id, mpn, canonical_name, category FROM parts WHERE id = ?", (part_id,)).fetchone()
+        if not part:
+            raise HTTPException(status_code=404, detail="Part not found")
+        reqs = conn.execute(
+            "SELECT quantity, urgency, created_at FROM requests WHERE part_id = ? OR LOWER(mpn) = LOWER(?) ORDER BY created_at ASC",
+            (part_id, part["mpn"] or ""),
+        ).fetchall()
+
+    # Build a 12-period demand series anchored on observed request quantities (zero-filled for intermittent baseline)
+    series = [0.0] * 12
+    for idx, r in enumerate(reqs):
+        series[min(11, (idx * 3) % 12)] += float(r["quantity"] or 0)
+
+    return {
+        "part": dict(part),
+        "observed_requests": len(reqs),
+        "series": series,
+        "croston": croston_forecast(series, alpha=alpha),
+        "sba": sba_forecast(series, alpha=alpha),
+        "tsb": tsb_forecast(series, alpha=max(alpha, 0.15), beta=0.15),
+    }
+
+
+@router.get("/api/inventory/optimization")
+def get_inventory_optimization(
+    lead_time_days: float = Query(default=5.0, gt=0.1),
+    criticality: str = Query(default="essential"),
+):
+    """Compute EOQ, Safety Stock, and VED criticality-based ROP for every active SKU."""
+    from forecasting import compute_inventory_policy
+    from main import _load_enriched_listings
+
+    with db_session() as conn:
+        listings = _load_enriched_listings(conn, include_sold=True)
+        req_qty_rows = conn.execute(
+            "SELECT LOWER(COALESCE(mpn, '')) AS mpn_l, COALESCE(SUM(quantity), 0) AS q FROM requests GROUP BY mpn_l"
+        ).fetchall()
+        demand_by_mpn = {r["mpn_l"]: float(r["q"]) for r in req_qty_rows if r["mpn_l"]}
+
+    policies = []
+    for item in listings:
+        mpn_l = str(item.get("mpn") or "").lower()
+        observed_total = demand_by_mpn.get(mpn_l, 0.0)
+        avg_daily = max(0.05, observed_total / 30.0) if observed_total > 0 else 0.05
+        std_daily = avg_daily * 0.45
+        policy = compute_inventory_policy(
+            on_hand=int(item.get("quantity") or 0),
+            avg_daily_demand=avg_daily,
+            std_daily_demand=std_daily,
+            lead_time_days=lead_time_days,
+            unit_cost=float(item.get("unit_price") or 500.0),
+            criticality=criticality,
+        )
+        policies.append({
+            "listing_id": item["id"],
+            "mpn": item.get("mpn"),
+            "canonical_name": item.get("canonical_name"),
+            "cluster": item.get("cluster"),
+            **policy,
+        })
+
+    policies.sort(key=lambda x: (0 if x["risk_status"] == "stockout" else (1 if x["risk_status"] == "critical_low" else (2 if x["risk_status"] == "reorder_now" else 3)), x["on_hand"]))
+    return {
+        "total_skus": len(policies),
+        "reorder_needed_count": sum(1 for p in policies if p["needs_reorder"]),
+        "criticality": criticality,
+        "lead_time_days": lead_time_days,
+        "items": policies,
+    }
+
+
+@router.post("/api/sourcing/optimize/{request_id}")
+def optimize_sourcing_for_request(request_id: str):
+    """Run constrained multi-criteria supplier offer allocation optimizer for a request."""
+    from forecasting import optimize_supplier_allocation
+
+    with db_session() as conn:
+        req = conn.execute(
+            "SELECT id, title, mpn, quantity, urgency FROM requests WHERE id = ?",
+            (request_id,),
+        ).fetchone()
+        if not req:
+            raise HTTPException(status_code=404, detail="Request not found")
+        rows = conn.execute(
+            """SELECT o.id, o.supplier_org_id, o.quantity_offered, o.price_optional,
+                      o.lead_time_hours, o.status,
+                      org.legal_name AS supplier_name, org.response_reliability, org.verification_status
+               FROM offers o
+               JOIN organisations org ON o.supplier_org_id = org.id
+               WHERE o.request_id = ?""",
+            (request_id,),
+        ).fetchall()
+
+    result = optimize_supplier_allocation(int(req["quantity"] or 1), [dict(r) for r in rows])
+    return {"request": dict(req), **result}
+
+
+@router.get("/api/admin/outbox")
+def get_outbox_events(limit: int = Query(default=30, ge=1, le=100)):
+    """Inspect transactional outbox delivery and dead-letter status."""
+    from outbox import ensure_outbox_table
+
+    with db_session() as conn:
+        ensure_outbox_table(conn)
+        rows = conn.execute(
+            "SELECT * FROM outbox_events ORDER BY created_at DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+    items = [dict(r) for r in rows]
+    return {
+        "count": len(items),
+        "pending": sum(1 for x in items if x["status"] in ("pending", "retry")),
+        "delivered": sum(1 for x in items if x["status"] == "delivered"),
+        "dead_letter": sum(1 for x in items if x["status"] == "dead_letter"),
+        "events": items,
+    }
