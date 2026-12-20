@@ -2421,3 +2421,92 @@ def api_contract_variance(
 
     with db_session() as conn:
         return check_contract_price_variance(conn, supplier_org_id, mpn, quoted_unit_price)
+
+
+class DocumentExtractPayload(BaseModel):
+    raw_text: str = Field(..., min_length=1)
+    filename: str = "document.txt"
+    page: int = Field(default=1, ge=1)
+    use_gemini: bool = False
+
+
+@router.post("/api/ai/document/extract")
+def api_ai_document_extract(payload: DocumentExtractPayload):
+    """Prompt 10: Structured extraction with provenance, injection defense, and deterministic fallback."""
+    from multimodal_ai import extract_document_evidence, record_ai_eval_event
+
+    res = extract_document_evidence(
+        raw_text=payload.raw_text,
+        filename=payload.filename,
+        page=payload.page,
+        use_gemini=payload.use_gemini,
+    )
+    with db_session() as conn:
+        record_ai_eval_event(
+            conn,
+            workflow="document_extract",
+            engine_used=res["engine_used"],
+            latency_ms=res["latency_ms"],
+            confidence=res["avg_confidence"],
+            fallback_triggered=res["engine_used"] == "deterministic_fallback",
+            source_doc=payload.filename,
+        )
+    return res
+
+
+@router.get("/api/ai/assistant/tools")
+def api_ai_assistant_tools():
+    from multimodal_ai import ALLOWED_ASSISTANT_TOOLS, MODEL_VERSION
+
+    return {"model_version": MODEL_VERSION, "tools": ALLOWED_ASSISTANT_TOOLS}
+
+
+class AssistantQueryPayload(BaseModel):
+    question: str = Field(..., min_length=1)
+    actor_role: str = "buyer"
+    org_id: str | None = None
+    requested_tool: str | None = None
+
+
+@router.post("/api/ai/assistant")
+def api_ai_assistant(payload: AssistantQueryPayload):
+    """Secure allowlisted procurement AI assistant with RBAC & HITL proposal gates."""
+    from auth import is_auth_enforced
+    from multimodal_ai import run_secure_assistant
+
+    with db_session() as conn:
+        return run_secure_assistant(
+            conn,
+            question=payload.question,
+            actor_role=payload.actor_role,
+            org_id=payload.org_id,
+            requested_tool=payload.requested_tool,
+            enforce_rbac=is_auth_enforced(),
+        )
+
+
+@router.get("/api/ai/evaluation/metrics")
+def api_ai_eval_metrics():
+    from multimodal_ai import compute_ai_eval_metrics
+
+    with db_session() as conn:
+        return compute_ai_eval_metrics(conn)
+
+
+class AIEvalFeedbackPayload(BaseModel):
+    workflow: str = "document_extract"
+    engine_used: str = "deterministic_fallback"
+    latency_ms: float = 0.0
+    confidence: float | None = None
+    human_corrected: bool = False
+    fallback_triggered: bool = False
+    source_doc: str | None = None
+    notes: str = ""
+
+
+@router.post("/api/ai/evaluation/feedback")
+def api_ai_eval_feedback(payload: AIEvalFeedbackPayload):
+    from multimodal_ai import record_ai_eval_event
+
+    with db_session() as conn:
+        return record_ai_eval_event(conn, **payload.model_dump())
