@@ -375,7 +375,7 @@ export default function Layout({
               </span>
               {releaseInfo && (
                 <span className="font-mono text-[#5C5246]">
-                  PartBridge v{releaseInfo.version || '1.0.0'} · {releaseInfo.release_sha || 'dev'}
+                  UI {import.meta.env?.VITE_RELEASE_SHA || 'local'} · API v{releaseInfo.version || '1.0.0'} ({releaseInfo.release_sha || 'dev'})
                 </span>
               )}
             </footer>
