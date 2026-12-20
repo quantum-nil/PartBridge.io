@@ -1284,13 +1284,39 @@ def vision_scan_parts(payload: VisionScanRequest):
 
     try:
         parsed = generate_json(prompt, payload.image_base64, payload.mime_type)
+        raw_parts = parsed.get("parts") if isinstance(parsed.get("parts"), list) else []
+        clean_parts = []
+        for idx, p in enumerate(raw_parts):
+            if not isinstance(p, dict):
+                continue
+            name = str(p.get("name") or p.get("label_id") or f"Part {idx + 1}").strip()
+            if not name:
+                continue
+            try:
+                qty = max(1, int(round(float(p.get("qty") or 1))))
+            except (TypeError, ValueError):
+                qty = 1
+            try:
+                raw_conf = float(p.get("confidence"))
+                conf = int(round(raw_conf * 100)) if 0 < raw_conf <= 1 else int(round(raw_conf))
+                conf = max(0, min(100, conf))
+            except (TypeError, ValueError):
+                conf = 0
+            clean_parts.append({
+                "label_id": str(p.get("label_id") or "").strip().lower(),
+                "name": name,
+                "mpn": str(p.get("mpn") or "").strip(),
+                "material": str(p.get("material") or "").strip(),
+                "qty": qty,
+                "confidence": conf,
+            })
         return {
             "configured": True,
             "model": gemini_model(),
-            "summary": parsed.get("summary", ""),
-            "ocr_codes": parsed.get("ocr_codes", []),
-            "parts": parsed.get("parts", []),
-            "raw_text": parsed.get("raw_text", ""),
+            "summary": str(parsed.get("summary") or ""),
+            "ocr_codes": [str(c) for c in (parsed.get("ocr_codes") or []) if c] if isinstance(parsed.get("ocr_codes"), list) else [],
+            "parts": clean_parts,
+            "raw_text": str(parsed.get("raw_text") or ""),
         }
     except GeminiError as exc:
         return {"configured": False, "error": str(exc), "parts": [], "ocr_codes": []}

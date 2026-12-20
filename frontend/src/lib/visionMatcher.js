@@ -186,11 +186,16 @@ export async function analyzePartImage({ imageUrl, onProgress, scan = api.vision
   const detectedParts = (result.parts || []).map((part, index) => {
     const key = String(part.label_id || part.name || '').toLowerCase();
     const label = PART_LABELS.find((item) => key.includes(item.id) || item.name.toLowerCase().includes(key)) || PART_LABELS[0];
+    const rawConf = Number(part.confidence);
+    const normalizedConf = Number.isFinite(rawConf)
+      ? Math.max(0, Math.min(100, Math.round(rawConf > 0 && rawConf <= 1 ? rawConf * 100 : rawConf)))
+      : 0;
+    const rawQty = Number(part.qty);
     return {
       id: label.id + '-' + index, labelId: label.id, name: part.name || label.name,
       mpn: part.mpn || '', category: label.category, shape: label.shape, color: label.color,
-      accent: label.accent, material: part.material || '', confidence: Number(part.confidence || 0),
-      qty: Math.max(1, Number(part.qty || 1)), checked: true,
+      accent: label.accent, material: part.material || '', confidence: normalizedConf,
+      qty: Number.isFinite(rawQty) ? Math.max(1, Math.round(rawQty)) : 1, checked: true,
     };
   });
   onProgress?.({ stage: 'done', pct: 100, text: 'Analysis complete' });
