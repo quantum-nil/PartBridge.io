@@ -202,6 +202,12 @@ export const api = {
   getForecast: () => request('/analytics/forecast'),
 
   getMetrics: () => request('/admin/metrics'),
+  getSuppliersIntelligence: () => request('/suppliers/intelligence'),
+  getDuplicateSuppliers: () => request('/suppliers/duplicates'),
+  recommendSuppliers: (requestId, requireVerified = false) =>
+    request(`/suppliers/recommend/${requestId}?require_verified=${requireVerified ? 'true' : 'false'}`),
+  recordSupplierFeedback: (payload) =>
+    request('/suppliers/recommend/feedback', { method: 'POST', body: JSON.stringify(payload) }),
   getAudit: (limit = 40) => request(`/admin/audit?limit=${limit}`),
   runTests: () => request('/admin/run-tests', { method: 'POST' }),
   getIntegrations: () => request('/system/integrations'),

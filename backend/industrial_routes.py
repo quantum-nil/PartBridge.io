@@ -1850,3 +1850,176 @@ def get_search_feedback_stats():
         selected = int(conn.execute("SELECT COUNT(*) FROM search_feedback_events WHERE selected_id IS NOT NULL").fetchone()[0])
         rejected = int(conn.execute("SELECT COUNT(*) FROM search_feedback_events WHERE rejected_id IS NOT NULL").fetchone()[0])
     return {"total_events": total, "with_selection": selected, "with_rejection": rejected}
+
+
+@router.get("/api/suppliers/intelligence")
+def get_suppliers_intelligence():
+    """Prompt 05: Bayesian-smoothed reliability scorecards, risk flags, category & cluster coverage."""
+    from main import _load_enriched_listings
+    from supplier_intelligence import SUPPLIER_ORG_TYPES, compute_supplier_reliability, ensure_supplier_intel_tables
+
+    with db_session() as conn:
+        ensure_supplier_intel_tables(conn)
+        orgs = [dict(r) for r in conn.execute("SELECT * FROM organisations").fetchall() if r["type"] in SUPPLIER_ORG_TYPES]
+        all_offers = [dict(r) for r in conn.execute("SELECT * FROM offers").fetchall()]
+        all_listings = _load_enriched_listings(conn, include_sold=True)
+        all_certs = [dict(r) for r in conn.execute("SELECT * FROM supplier_certifications").fetchall()]
+
+    cards = []
+    region_cov: dict[str, int] = {}
+    cat_cov: dict[str, int] = {}
+    for org in orgs:
+        oid = org["id"]
+        o_offers = [o for o in all_offers if o.get("supplier_org_id") == oid]
+        o_list = [l for l in all_listings if l.get("supplier_org_id") == oid]
+        o_certs = [c for c in all_certs if c.get("org_id") == oid]
+        card = compute_supplier_reliability(org, o_offers, o_list, o_certs)
+        cards.append(card)
+        reg = org.get("cluster") or "Unknown"
+        region_cov[reg] = region_cov.get(reg, 0) + 1
+        for cat in card["categories"]:
+            cat_cov[cat] = cat_cov.get(cat, 0) + 1
+
+    cards.sort(key=lambda c: (-c["performance_score"], -c["reliability_confidence"]))
+    return {
+        "supplier_count": len(cards),
+        "verified_count": sum(1 for c in cards if c["eligibility_class"] == "verified"),
+        "region_coverage": region_cov,
+        "category_coverage": cat_cov,
+        "suppliers": cards,
+    }
+
+
+@router.get("/api/suppliers/duplicates")
+def get_duplicate_suppliers():
+    """Auditable duplicate supplier detection (GSTIN & normalized legal name; never auto-merges)."""
+    from supplier_intelligence import detect_duplicate_suppliers
+
+    with db_session() as conn:
+        orgs = [dict(r) for r in conn.execute("SELECT id, legal_name, gst_code, cluster, type FROM organisations").fetchall()]
+    clusters = detect_duplicate_suppliers(orgs)
+    return {"scanned": len(orgs), "cluster_count": len(clusters), "clusters": clusters}
+
+
+@router.get("/api/suppliers/recommend/{request_id}")
+def recommend_suppliers_endpoint(request_id: str, require_verified: bool = Query(default=False)):
+    """Historical RFQ supplier prediction with hard eligibility filters before weighted ranking."""
+    from main import _load_enriched_listings
+    from supplier_intelligence import (
+        SUPPLIER_ORG_TYPES,
+        compute_supplier_reliability,
+        ensure_supplier_intel_tables,
+        recommend_suppliers_for_rfq,
+    )
+
+    with db_session() as conn:
+        ensure_supplier_intel_tables(conn)
+        req = conn.execute("SELECT * FROM requests WHERE id = ?", (request_id,)).fetchone()
+        if not req:
+            raise HTTPException(status_code=404, detail="Request not found")
+        suppliers = [dict(r) for r in conn.execute("SELECT * FROM organisations").fetchall() if r["type"] in SUPPLIER_ORG_TYPES]
+        all_reqs = [dict(r) for r in conn.execute("SELECT id, mpn, category, delivery_cluster, status FROM requests").fetchall()]
+        all_offers = [dict(r) for r in conn.execute("SELECT * FROM offers").fetchall()]
+        all_listings = _load_enriched_listings(conn, include_sold=True)
+        all_certs = [dict(r) for r in conn.execute("SELECT * FROM supplier_certifications").fetchall()]
+
+    scorecards = {}
+    for sup in suppliers:
+        oid = sup["id"]
+        scorecards[oid] = compute_supplier_reliability(
+            sup,
+            [o for o in all_offers if o.get("supplier_org_id") == oid],
+            [l for l in all_listings if l.get("supplier_org_id") == oid],
+            [c for c in all_certs if c.get("org_id") == oid],
+        )
+    return recommend_suppliers_for_rfq(
+        target_req=dict(req),
+        suppliers=suppliers,
+        scorecards=scorecards,
+        historical_requests=all_reqs,
+        historical_offers=all_offers,
+        listings=all_listings,
+        require_verified=require_verified,
+    )
+
+
+class SupplierRecFeedbackPayload(BaseModel):
+    request_id: str
+    supplier_org_id: str
+    decision: str = Field(..., pattern="^(accepted|rejected|shortlisted)$")
+    reason: str = ""
+
+
+@router.post("/api/suppliers/recommend/feedback")
+def post_supplier_recommendation_feedback(payload: SupplierRecFeedbackPayload):
+    import uuid
+    from supplier_intelligence import MODEL_VERSION, _now_iso, ensure_supplier_intel_tables
+
+    fid = f"srf-{uuid.uuid4().hex[:10]}"
+    now = _now_iso()
+    with db_session() as conn:
+        ensure_supplier_intel_tables(conn)
+        conn.execute(
+            """INSERT INTO supplier_recommendation_feedback
+               (id, request_id, supplier_org_id, decision, reason, model_version, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (fid, payload.request_id, payload.supplier_org_id, payload.decision, payload.reason[:300], MODEL_VERSION, now),
+        )
+        log_audit(conn, "system", "buyer", "supplier_recommendation", fid, payload.decision, {"request_id": payload.request_id, "supplier_org_id": payload.supplier_org_id})
+    return {"id": fid, "decision": payload.decision, "model_version": MODEL_VERSION, "created_at": now}
+
+
+class SupplierCertPayload(BaseModel):
+    cert_type: str = Field(..., min_length=2)
+    cert_number: str = ""
+    issuer: str = ""
+    expires_at: str | None = None
+
+
+@router.post("/api/suppliers/{org_id}/certifications")
+def add_supplier_certification(org_id: str, payload: SupplierCertPayload):
+    import uuid
+    from supplier_intelligence import _now_iso, ensure_supplier_intel_tables
+
+    cid = f"cert-{uuid.uuid4().hex[:10]}"
+    now = _now_iso()
+    with db_session() as conn:
+        if not conn.execute("SELECT id FROM organisations WHERE id = ?", (org_id,)).fetchone():
+            raise HTTPException(status_code=404, detail="Organisation not found")
+        ensure_supplier_intel_tables(conn)
+        conn.execute(
+            """INSERT INTO supplier_certifications
+               (id, org_id, cert_type, cert_number, issuer, expires_at, verification_status, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)""",
+            (cid, org_id, payload.cert_type, payload.cert_number, payload.issuer, payload.expires_at, now),
+        )
+        log_audit(conn, "system", "admin", "supplier_certification", cid, "added", {"org_id": org_id, "cert_type": payload.cert_type})
+    return {"id": cid, "org_id": org_id, "verification_status": "pending", "created_at": now}
+
+
+class SupplierVerifyCheckPayload(BaseModel):
+    check_type: str = Field(..., min_length=2)
+    status: str = Field(..., pattern="^(verified|pending|rejected|suspended)$")
+    evidence_note: str = ""
+    reviewed_by: str = "admin"
+
+
+@router.post("/api/suppliers/{org_id}/verify-check")
+def record_supplier_verification_check(org_id: str, payload: SupplierVerifyCheckPayload):
+    import uuid
+    from supplier_intelligence import _now_iso, ensure_supplier_intel_tables
+
+    vid = f"ver-{uuid.uuid4().hex[:10]}"
+    now = _now_iso()
+    with db_session() as conn:
+        if not conn.execute("SELECT id FROM organisations WHERE id = ?", (org_id,)).fetchone():
+            raise HTTPException(status_code=404, detail="Organisation not found")
+        ensure_supplier_intel_tables(conn)
+        conn.execute(
+            """INSERT INTO supplier_verifications
+               (id, org_id, check_type, status, evidence_note, reviewed_by, reviewed_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (vid, org_id, payload.check_type, payload.status, payload.evidence_note[:400], payload.reviewed_by, now),
+        )
+        log_audit(conn, payload.reviewed_by, "admin", "supplier_verification", vid, payload.status, {"org_id": org_id, "check_type": payload.check_type})
+    return {"id": vid, "org_id": org_id, "check_type": payload.check_type, "status": payload.status, "reviewed_at": now}
