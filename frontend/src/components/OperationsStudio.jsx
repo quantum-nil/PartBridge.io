@@ -18,7 +18,7 @@ export default function OperationsStudio(props) {
   const visible = useMemo(() => features.filter(f => (f.title+' '+f.group).toLowerCase().includes(query.toLowerCase())), [query]);
   const Feature = current?.default;
   return <section className="studio">
-    <header className="studio-heading"><div><small>PARTBRIDGE WORKSPACE</small><h1>Operations Studio</h1><p>Tools for sourcing, maintenance and planning.</p></div></header>
+    <header className="studio-heading"><div><small>CALIBER WORKSPACE</small><h1>Operations Studio</h1><p>Tools for sourcing, maintenance and planning.</p></div></header>
     <div className="studio-layout">
       <nav className="studio-nav" aria-label="Studio tools">
         <input aria-label="Find a studio tool" placeholder="Find a tool…" value={query} onChange={e=>setQuery(e.target.value)} />

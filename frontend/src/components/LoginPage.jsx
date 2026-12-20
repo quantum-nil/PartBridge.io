@@ -26,7 +26,7 @@ const DEMO_USERS = [
     role: 'admin',
     name: 'Rohan Joshi',
     title: 'Network Admin',
-    org: 'PartBridge Governance',
+    org: 'Caliber Governance',
     email: 'rohan.j@partbridge.io',
     initials: 'RJ',
   },
@@ -108,15 +108,17 @@ export default function LoginPage({
               onClick={onBackHome}
               className="flex items-center gap-3 text-left group cursor-pointer"
             >
-              <div className="w-9 h-9 rounded-full bg-[#F6F3EE] text-[#1D1B18] flex items-center justify-center font-bold text-xs shadow">
-                PB
-              </div>
+              <img
+                src="/caliber-mark.svg"
+                alt="Caliber"
+                className="w-9 h-9 rounded-full object-cover shadow ring-1 ring-white/25"
+              />
               <div>
                 <div className="text-[11px] font-bold tracking-[0.26em] uppercase text-[#F6F3EE] leading-none">
-                  PartBridge
+                  Caliber
                 </div>
                 <div className="text-[9px] tracking-[0.2em] uppercase text-[#B9AA96] mt-1 leading-none">
-                  Industrial Network
+                  Industrial Sourcing
                 </div>
               </div>
             </button>
@@ -326,7 +328,7 @@ export default function LoginPage({
                 {submitting
                   ? 'Entering workspace...'
                   : mode === 'signin'
-                  ? 'Sign In to PartBridge'
+                  ? 'Sign In to Caliber'
                   : 'Create Workspace Access'}
               </span>
               <span className="w-8 h-8 rounded-full bg-[#F6F3EE] text-[#1D1B18] flex items-center justify-center shrink-0">

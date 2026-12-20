@@ -174,9 +174,10 @@ function AppContent({ initialRole = 'buyer', onExitDemo }) {
     return (
       <div className="luxury-backdrop flex flex-col items-center justify-center gap-3 text-[#1D1B18]">
         <div className="luxury-glass-strong px-8 py-7 rounded-3xl flex flex-col items-center gap-3">
-          <Loader2 className="w-7 h-7 text-[#7D5A3B] animate-spin" />
-          <div className="text-lg font-bold tracking-[0.18em] uppercase">PartBridge</div>
-          <div className="text-xs text-[#6E6254]">Connecting to industrial network & matching engine...</div>
+          <img src="/caliber-mark.svg" alt="Caliber" className="w-12 h-12 rounded-2xl shadow-md" />
+          <Loader2 className="w-5 h-5 text-[#7D5A3B] animate-spin" />
+          <div className="text-lg font-bold tracking-[0.26em] uppercase">Caliber</div>
+          <div className="text-xs text-[#6E6254]">The standard in industrial sourcing...</div>
         </div>
       </div>
     );

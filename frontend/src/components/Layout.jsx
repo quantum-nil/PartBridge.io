@@ -96,7 +96,7 @@ export default function Layout({
         {/* Background inside shell: architectural industrial hero for home, airy frosted tone for operational views */}
         <img
           src="/luxury-industrial-hero.jpg"
-          alt="PartBridge precision engineering studio"
+          alt="Caliber precision engineering studio"
           onError={(e) => { e.currentTarget.style.display = 'none'; }}
           className={`absolute inset-0 w-full ${
             isHome ? 'h-[780px] opacity-100' : 'h-[420px] opacity-28 blur-[2px]'
@@ -118,18 +118,20 @@ export default function Layout({
           {/* Left: Minimalist Monogram + Tracked Brand Wordmark */}
           <button
             onClick={() => (onGoHome ? onGoHome() : setActiveTab('dashboard'))}
-            title={onGoHome ? 'Back to PartBridge Landing Page' : 'Overview'}
+            title={onGoHome ? 'Back to Caliber Landing Page' : 'Overview'}
             className="flex items-center gap-3 text-left group cursor-pointer shrink-0"
           >
-            <div className="w-9 h-9 rounded-full bg-[#1D1B18] text-[#F6F3EE] flex items-center justify-center font-bold text-[13px] tracking-tight shadow-md ring-1 ring-white/20">
-              PB
-            </div>
+            <img
+              src="/caliber-mark.svg"
+              alt="Caliber"
+              className="w-9 h-9 rounded-full object-cover shadow-md ring-1 ring-white/20"
+            />
             <div className="hidden sm:block">
               <div className="text-[12px] font-bold tracking-[0.26em] text-[#1D1B18] uppercase leading-none">
-                PartBridge
+                Caliber
               </div>
               <div className="text-[9px] tracking-[0.2em] text-[#6E6254] uppercase mt-1 leading-none">
-                Industrial Network
+                Industrial Sourcing
               </div>
             </div>
           </button>

@@ -13,7 +13,7 @@ export default class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, info) {
     if (typeof console !== 'undefined' && console.error) {
-      console.error('PartBridge ErrorBoundary caught:', error, info);
+      console.error('Caliber ErrorBoundary caught:', error, info);
     }
   }
 

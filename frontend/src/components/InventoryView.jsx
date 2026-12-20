@@ -89,7 +89,7 @@ export default function InventoryView({ inventory, globalSearch, onRefresh }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'partbridge-inventory-template.csv';
+    a.download = 'caliber-inventory-template.csv';
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -342,7 +342,7 @@ export default function InventoryView({ inventory, globalSearch, onRefresh }) {
       {qrItem && (
         <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xs w-full p-5 text-center space-y-3">
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-400">PartBridge Rack Label</div>
+            <div className="text-xs font-bold uppercase tracking-wider text-slate-400">Caliber Rack Label</div>
             <div className="w-32 h-32 mx-auto rounded-xl bg-slate-900 text-white flex flex-col items-center justify-center p-3">
               <QrCode className="w-20 h-20" />
               <span className="text-[9px] font-mono mt-1">{qrItem.bin_location}</span>

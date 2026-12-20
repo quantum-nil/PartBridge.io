@@ -149,7 +149,7 @@ export default function LandingPage({
         {/* Background Hero Studio Image */}
         <img
           src="/luxury-industrial-hero.jpg"
-          alt="PartBridge industrial precision studio"
+          alt="Caliber industrial precision studio"
           onError={(e) => { e.currentTarget.style.display = 'none'; }}
           className="absolute inset-x-0 top-0 w-full h-[860px] object-cover object-center opacity-75 pointer-events-none select-none"
         />
@@ -161,15 +161,17 @@ export default function LandingPage({
         {/* TOP FLOATING HEADER */}
         <header className="relative z-30 px-5 sm:px-8 lg:px-12 pt-6 pb-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 shrink-0">
-            <div className="w-10 h-10 rounded-full bg-[#1D1B18] text-[#F6F3EE] flex items-center justify-center font-bold text-[13px] tracking-tight shadow-md ring-1 ring-white/25">
-              PB
-            </div>
+            <img
+              src="/caliber-mark.svg"
+              alt="Caliber"
+              className="w-10 h-10 rounded-full object-cover shadow-md ring-1 ring-white/25"
+            />
             <div>
               <div className="text-[12px] font-bold tracking-[0.28em] text-[#1D1B18] uppercase leading-none">
-                PartBridge
+                Caliber
               </div>
               <div className="text-[9px] tracking-[0.22em] text-[#6E6254] uppercase mt-1 leading-none">
-                Industrial Network
+                Industrial Sourcing
               </div>
             </div>
           </div>
@@ -420,8 +422,8 @@ export default function LandingPage({
         {/* FOOTER */}
         <footer className="relative z-20 px-5 sm:px-8 lg:px-12 py-6 border-t border-[#1D1B18]/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#6E6254]">
           <div className="flex items-center gap-2.5">
-            <span className="w-6 h-6 rounded-full bg-[#1D1B18] text-[#F6F3EE] text-[9px] font-bold flex items-center justify-center">PB</span>
-            <span className="font-bold tracking-[0.18em] uppercase text-[#1D1B18]">PartBridge.io</span>
+            <img src="/caliber-mark.svg" alt="Caliber" className="w-6 h-6 rounded-full object-cover" />
+            <span className="font-bold tracking-[0.18em] uppercase text-[#1D1B18]">Caliber</span>
             <span className="hidden sm:inline">· Simulated Nagpur MIDC Cluster</span>
           </div>
           <div className="flex items-center gap-4">

@@ -33,7 +33,7 @@ export default function MatchResultsView({
     if (!selectedRequest || !matchData) return;
     const report = {
       generated_at: new Date().toISOString(),
-      platform: 'PartBridge.io',
+      platform: 'Caliber',
       safety_disclaimer: 'AI assists discovery only. Engineering compatibility requires verified specifications and qualified human approval.',
       request: {
         id: selectedRequest.id,
@@ -56,7 +56,7 @@ export default function MatchResultsView({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `partbridge-match-report-${selectedRequest.id}.json`;
+    a.download = `caliber-match-report-${selectedRequest.id}.json`;
     a.click();
     URL.revokeObjectURL(url);
   }
