@@ -457,3 +457,20 @@ def get_inventory_freshness_report():
         "fresh_or_recent_pct": round(((buckets["fresh_0_2d"] + buckets["recent_3_7d"]) / total) * 100, 1),
         "stale_items": stale_items,
     }
+
+
+@router.get("/api/geo/distances")
+def get_cluster_distance_matrix():
+    """Feature 68: Haversine distance matrix (km) between all configured industrial clusters."""
+    from main import CLUSTER_COORDS
+    from matching import haversine_km
+
+    names = sorted(CLUSTER_COORDS.keys())
+    matrix: dict[str, dict[str, float]] = {}
+    for a in names:
+        lat1, lon1 = CLUSTER_COORDS[a]
+        matrix[a] = {}
+        for b in names:
+            lat2, lon2 = CLUSTER_COORDS[b]
+            matrix[a][b] = 0.0 if a == b else haversine_km(lat1, lon1, lat2, lon2)
+    return {"clusters": names, "unit": "km", "matrix": matrix}
