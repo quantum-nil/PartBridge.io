@@ -98,6 +98,14 @@ const TYPE_META = {
   shipment: { label: 'Shipment', Icon: Truck, cls: 'bg-[#24211D]/10 text-[#1D1B18]' },
 };
 
+const COMPAT_BADGES = {
+  exact_verified_match: { label: 'Exact MPN', cls: 'bg-[#2F5D4A]/15 text-[#1F4A38] border-[#2F5D4A]/25' },
+  potential_compatible_alternative: { label: 'Alt · Verify', cls: 'bg-[#7D5A3B]/15 text-[#5C4128] border-[#7D5A3B]/30' },
+  similar_unverified: { label: 'Unverified', cls: 'bg-[#1D1B18]/8 text-[#4C453C] border-[#1D1B18]/15' },
+  insufficient_information: { label: 'Specs Needed', cls: 'bg-[#1D1B18]/8 text-[#6E6254] border-[#1D1B18]/15' },
+  incompatible: { label: 'Incompatible', cls: 'bg-[#7A2E2E]/12 text-[#6B2323] border-[#7A2E2E]/25' },
+};
+
 export default function CommandSearch({
   inventory = [],
   requests = [],
@@ -110,6 +118,7 @@ export default function CommandSearch({
   const input = useRef(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [searchMode, setSearchMode] = useState('workspace'); // 'workspace' | 'universal'
   const [typeFilter, setTypeFilter] = useState('all');
   const [remoteData, setRemoteData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -161,7 +170,9 @@ export default function CommandSearch({
     setLoading(true);
     const timer = setTimeout(async () => {
       try {
-        const res = await api.aiSuggest(q, { limit: 24, useAi: false, signal: controller.signal });
+        const res = searchMode === 'universal'
+          ? await api.universalSearch(q, { limit: 20, signal: controller.signal })
+          : await api.aiSuggest(q, { limit: 24, useAi: false, signal: controller.signal });
         if (!controller.signal.aborted) {
           setRemoteData(res);
           setActiveIndex(0);
@@ -177,7 +188,7 @@ export default function CommandSearch({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [q, open]);
+  }, [q, open, searchMode]);
 
   // Trigger Gemini AI semantic boost on demand or softly when sparse
   async function runGeminiBoost(targetQuery = q) {
@@ -215,6 +226,16 @@ export default function CommandSearch({
   const filtered = typeFilter === 'all' ? allResults : allResults.filter((r) => r.type === typeFilter);
 
   function executeItem(item) {
+    if (q && api.recordSearchFeedback) {
+      api.recordSearchFeedback({
+        query_text: q,
+        returned_ids: allResults.slice(0, 15).map((r) => String(r.part_id || r.entity_id || r.id)),
+        selected_id: String(item.part_id || item.entity_id || item.id),
+        compatibility_verdict: item.compatibility?.verdict || null,
+        latency_ms: remoteData?.latency_ms ?? null,
+        source: searchMode === 'universal' ? 'universal_search' : 'command_search',
+      }).catch(() => {});
+    }
     setOpen(false);
     if (item.type === 'part') {
       setGlobalSearch?.(item.mpn || item.title);
@@ -259,7 +280,22 @@ export default function CommandSearch({
           <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1D1B18]">
             <Sparkles className="w-3.5 h-3.5 text-[#7D5A3B]" />
             <span>AI Smart Search</span>
-            <span className="text-[10px] font-normal text-[#6E6254]">Instant from 1st letter + Gemini</span>
+            <div className="inline-flex rounded-full bg-[#1D1B18]/[0.06] p-0.5 ml-1">
+              <button
+                type="button"
+                onClick={() => setSearchMode('workspace')}
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition cursor-pointer ${searchMode === 'workspace' ? 'bg-[#24211D] text-[#F6F3EE]' : 'text-[#6E6254]'}`}
+              >
+                Workspace
+              </button>
+              <button
+                type="button"
+                onClick={() => setSearchMode('universal')}
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition cursor-pointer ${searchMode === 'universal' ? 'bg-[#7D5A3B] text-[#F6F3EE]' : 'text-[#6E6254]'}`}
+              >
+                Universal + Compat
+              </button>
+            </div>
           </div>
           <button
             type="button"
@@ -413,6 +449,14 @@ export default function CommandSearch({
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
+                      {item.compatibility?.verdict && COMPAT_BADGES[item.compatibility.verdict] && (
+                        <span
+                          title={(item.compatibility.conflicts || item.compatibility.reasons || []).join(' · ')}
+                          className={`text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded border ${COMPAT_BADGES[item.compatibility.verdict].cls}`}
+                        >
+                          {COMPAT_BADGES[item.compatibility.verdict].label}
+                        </span>
+                      )}
                       {item.type === 'part' && typeof item.quantity === 'number' && (
                         <span
                           className={`text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums ${

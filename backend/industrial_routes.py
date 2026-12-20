@@ -1678,13 +1678,23 @@ def security_permissions_matrix():
     }
 
 
+def _coerce_attr_value(raw: object) -> object:
+    if raw is None:
+        return None
+    s = str(raw).strip()
+    try:
+        return float(s)
+    except ValueError:
+        return s
+
+
 def _load_universal_docs(conn) -> list[dict]:
     from main import _load_enriched_listings
 
     attr_map: dict[str, dict] = {}
-    for row in conn.execute("SELECT part_id, attribute_name, numeric_value, value_text FROM part_attributes").fetchall():
+    for row in conn.execute("SELECT part_id, attribute_key, value FROM part_attributes").fetchall():
         d = attr_map.setdefault(row["part_id"], {})
-        d[row["attribute_name"]] = row["numeric_value"] if row["numeric_value"] is not None else row["value_text"]
+        d[row["attribute_key"]] = _coerce_attr_value(row["value"])
 
     docs: list[dict] = []
     seen_parts: set[str] = set()
@@ -1781,8 +1791,8 @@ def check_engineering_compatibility(payload: CompatibilityCheckPayload):
         if not part:
             raise HTTPException(status_code=404, detail="Part not found")
         attrs = {}
-        for r in conn.execute("SELECT attribute_name, numeric_value, value_text FROM part_attributes WHERE part_id = ?", (payload.part_id,)).fetchall():
-            attrs[r["attribute_name"]] = r["numeric_value"] if r["numeric_value"] is not None else r["value_text"]
+        for r in conn.execute("SELECT attribute_key, value FROM part_attributes WHERE part_id = ?", (payload.part_id,)).fetchall():
+            attrs[r["attribute_key"]] = _coerce_attr_value(r["value"])
     return {
         "query": payload.query,
         "part": dict(part),
