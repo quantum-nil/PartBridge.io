@@ -620,3 +620,42 @@ def create_task_from_offer(offer_id: str, assignee_name: str = Query(default="Di
         log_audit(conn, "system", "buyer", "industrial_task", task_id, "auto_created_from_offer", {"offer_id": offer_id})
 
     return {"id": task_id, "offer_id": offer_id, "request_id": offer["request_id"], "priority": priority, "due_date": due_date, "status": "todo"}
+
+
+@router.get("/api/inventory/dead-stock")
+def get_dead_stock_inventory(min_age_days: int = Query(default=14, ge=0)):
+    """Feature 72: Flag active inventory listings with zero linked matches/offers older than min_age_days."""
+    from main import _load_enriched_listings
+
+    with db_session() as conn:
+        listings = _load_enriched_listings(conn, include_sold=False)
+        offered_ids = {r[0] for r in conn.execute("SELECT DISTINCT listing_id FROM offers WHERE listing_id IS NOT NULL").fetchall()}
+        matched_ids = {r[0] for r in conn.execute("SELECT DISTINCT listing_id FROM matches WHERE listing_id IS NOT NULL").fetchall()}
+
+    dead = []
+    tied_capital = 0.0
+    for item in listings:
+        lid = item["id"]
+        age = float(item.get("age_days") or 0)
+        if age >= min_age_days and lid not in offered_ids and lid not in matched_ids:
+            val = float(item.get("quantity") or 0) * float(item.get("unit_price") or 0)
+            tied_capital += val
+            dead.append({
+                "id": lid,
+                "mpn": item["mpn"],
+                "canonical_name": item["canonical_name"],
+                "supplier_name": item["supplier_name"],
+                "cluster": item["cluster"],
+                "quantity": int(item.get("quantity") or 0),
+                "unit_price": item.get("unit_price"),
+                "tied_value": round(val, 2),
+                "age_days": age,
+            })
+
+    dead.sort(key=lambda x: (-x["tied_value"], -x["age_days"]))
+    return {
+        "min_age_days": min_age_days,
+        "dead_stock_count": len(dead),
+        "tied_capital_inr": round(tied_capital, 2),
+        "items": dead,
+    }
