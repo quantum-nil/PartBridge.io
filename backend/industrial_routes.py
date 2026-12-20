@@ -506,3 +506,55 @@ def get_downtime_risk_summary():
         "critical_open_tasks": int(crit_tasks),
         "urgent_requests": [dict(r) for r in urgent_reqs],
     }
+
+
+@router.get("/api/offers/compare/{request_id}")
+def compare_offers_for_request(request_id: str):
+    """Feature 70: Side-by-side quote comparison matrix sorted by price, lead time, and reliability."""
+    with db_session() as conn:
+        req = conn.execute(
+            "SELECT id, title, mpn, quantity, urgency, status, delivery_cluster FROM requests WHERE id = ?",
+            (request_id,),
+        ).fetchone()
+        if not req:
+            raise HTTPException(status_code=404, detail="Request not found")
+        rows = conn.execute(
+            """SELECT o.id, o.listing_id, o.supplier_org_id, o.quantity_offered, o.price_optional,
+                      o.currency, o.lead_time_hours, o.status, o.message, o.created_at,
+                      org.legal_name AS supplier_name, org.cluster, org.verification_status,
+                      org.response_reliability, org.median_response_mins,
+                      l.condition, l.warranty_months, l.quantity AS available_qty
+               FROM offers o
+               JOIN organisations org ON o.supplier_org_id = org.id
+               LEFT JOIN inventory_listings l ON o.listing_id = l.id
+               WHERE o.request_id = ?""",
+            (request_id,),
+        ).fetchall()
+
+    matrix = []
+    for r in rows:
+        item = dict(r)
+        unit_price = item.get("price_optional")
+        qty = int(item.get("quantity_offered") or req["quantity"] or 1)
+        item["estimated_total"] = round(float(unit_price) * qty, 2) if unit_price is not None else None
+        item["covers_full_qty"] = int(item.get("quantity_offered") or 0) >= int(req["quantity"] or 1)
+        # Composite value score (lower lead time, higher reliability, lower price rank better)
+        rel = float(item.get("response_reliability") or 0.5)
+        lead = float(item.get("lead_time_hours") or 48)
+        item["value_score"] = round(
+            (rel * 50) + max(0.0, 30 - lead * 0.5) + (20 if item["covers_full_qty"] else 5),
+            1,
+        )
+        matrix.append(item)
+
+    matrix.sort(key=lambda x: (-x["value_score"], x["estimated_total"] if x["estimated_total"] is not None else 1e12, x["lead_time_hours"] or 999))
+    best_price = min((m["estimated_total"] for m in matrix if m["estimated_total"] is not None), default=None)
+    fastest = min((m["lead_time_hours"] for m in matrix if m["lead_time_hours"] is not None), default=None)
+    return {
+        "request": dict(req),
+        "offer_count": len(matrix),
+        "best_estimated_total": best_price,
+        "fastest_lead_time_hours": fastest,
+        "recommended_offer_id": matrix[0]["id"] if matrix else None,
+        "comparison": matrix,
+    }
