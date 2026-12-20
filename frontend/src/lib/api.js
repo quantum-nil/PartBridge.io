@@ -211,6 +211,57 @@ export const api = {
   getAudit: (limit = 40) => request(`/admin/audit?limit=${limit}`),
   runTests: () => request('/admin/run-tests', { method: 'POST' }),
   getIntegrations: () => request('/system/integrations'),
+  getMetricsSummary: () => request('/system/metrics-summary'),
+  getOutbox: (limit = 30) => request(`/admin/outbox?limit=${limit}`),
+  getSecurityPermissions: () => request('/security/permissions'),
+
+  // Enterprise Procurement & RFQ Lifecycle (Prompt 06)
+  getProcurementDashboard: () => request('/procurement/dashboard'),
+  getProcurementRfqs: (limit = 50) => request(`/procurement/rfqs?limit=${limit}`),
+  createProcurementRfq: (payload) =>
+    request('/procurement/rfqs', { method: 'POST', body: JSON.stringify(payload) }),
+  transitionProcurementRfq: (rfqId, payload) =>
+    request(`/procurement/rfqs/${rfqId}/transition`, { method: 'POST', body: JSON.stringify(payload) }),
+  compareProcurementQuotes: (rfqId) => request(`/procurement/rfqs/${rfqId}/compare`),
+
+  // Maintenance & CMMS (Prompt 07)
+  getMaintenanceAssets: () => request('/maintenance/assets'),
+  createMaintenanceAsset: (payload) =>
+    request('/maintenance/assets', { method: 'POST', body: JSON.stringify(payload) }),
+  getMaintenanceWorkOrders: () => request('/maintenance/work-orders'),
+  createMaintenanceWorkOrder: (payload) =>
+    request('/maintenance/work-orders', { method: 'POST', body: JSON.stringify(payload) }),
+  triggerWorkOrderProcurement: (woId) =>
+    request(`/maintenance/work-orders/${woId}/trigger-procurement`, { method: 'POST' }),
+  getMaintenanceAnalytics: () => request('/maintenance/analytics'),
+
+  // Predictive Inventory Intelligence (Prompt 08)
+  getInventoryAbcXyz: () => request('/inventory/abc-xyz'),
+  getInventoryTransfers: () => request('/inventory/transfers'),
+  optimizeInventoryBudget: (budgetInr = 50000, criticality = 'essential') =>
+    request(`/inventory/optimize-budget?budget_inr=${budgetInr}&criticality=${criticality}`, { method: 'POST' }),
+  runInventoryBacktest: (series, minTrain = 4) =>
+    request('/inventory/backtest', { method: 'POST', body: JSON.stringify({ series, min_train: minTrain }) }),
+
+  // Vendor & Spend Intelligence (Prompt 09)
+  getSpendIntelligence: () => request('/spend/intelligence'),
+  getSpendConsolidation: () => request('/spend/consolidation'),
+  getSpendVendorRisks: () => request('/spend/vendor-risks'),
+
+  // Multimodal AI Assistant & Evaluation (Prompt 10)
+  getAiAssistantTools: () => request('/ai/assistant/tools'),
+  askAiAssistant: (payload) =>
+    request('/ai/assistant', { method: 'POST', body: JSON.stringify(payload) }),
+  extractDocumentEvidence: (payload) =>
+    request('/ai/document/extract', { method: 'POST', body: JSON.stringify(payload) }),
+  getAiEvalMetrics: () => request('/ai/evaluation/metrics'),
+
+  // ERP & Accounting Gateway (Prompt 11)
+  getErpConnectors: () => request('/erp/connectors'),
+  getErpLogs: (limit = 30) => request(`/erp/logs?limit=${limit}`),
+  reconcileErp: (payload) =>
+    request('/erp/reconcile', { method: 'POST', body: JSON.stringify(payload) }),
+
   saveAICorrection: (logId, corrections) =>
     request(`/ai/logs/${logId}/correction`, {
       method: 'PATCH',

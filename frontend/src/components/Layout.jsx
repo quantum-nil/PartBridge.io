@@ -9,13 +9,14 @@ import {
 
 // Role-specific navigation so Buyer, Supplier, and Admin each get tailored workflows
 const ROLE_NAV_IDS = {
-  buyer: ['dashboard', 'scanner', 'finder', 'matches', 'requests', 'offers', 'studio'],
-  supplier: ['dashboard', 'requests', 'inventory', 'offers', 'tasks', 'scanner', 'studio'],
-  admin: ['dashboard', 'admin', 'inventory', 'tasks', 'requests', 'offers', 'matches', 'studio'],
+  buyer: ['dashboard', 'enterprise', 'scanner', 'finder', 'matches', 'requests', 'offers', 'studio'],
+  supplier: ['dashboard', 'enterprise', 'requests', 'inventory', 'offers', 'tasks', 'scanner', 'studio'],
+  admin: ['dashboard', 'enterprise', 'admin', 'inventory', 'tasks', 'requests', 'offers', 'matches', 'studio'],
 };
 
 const ALL_NAV_ITEMS = [
   { id: 'dashboard', label: 'Overview', icon: Home },
+  { id: 'enterprise', label: 'Enterprise Hub', icon: ShieldCheck },
   { id: 'studio', label: 'Operations Studio', icon: Sparkles },
   { id: 'scanner', label: 'AI Scan', icon: ScanLine },
   { id: 'finder', label: 'Part Finder', icon: Sparkles },

@@ -1,7 +1,9 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { Suspense, lazy, useEffect, useState, useCallback } from 'react';
 import Layout from './components/Layout';
+import ErrorBoundary from './components/ErrorBoundary';
 import OperationsStudio from './components/OperationsStudio';
 import DashboardView from './components/DashboardView';
+const EnterpriseHubView = lazy(() => import('./components/EnterpriseHubView'));
 import PartFinderView from './components/PartFinderView';
 import MatchResultsView from './components/MatchResultsView';
 import TaskBoardView from './components/TaskBoardView';
@@ -279,6 +281,14 @@ function AppContent({ initialRole = 'buyer', onExitDemo }) {
         onQuickAction={{ refresh: () => { refreshAll(); notify('Live metrics synced'); } }}
       >
         {activeTab === 'studio' && <OperationsStudio role={role} inventory={inventory} requests={requests} offers={offers} tasks={tasks} navigate={setActiveTab} onRefresh={refreshAll} />}
+
+        {activeTab === 'enterprise' && (
+          <ErrorBoundary label="Enterprise Control Tower">
+            <Suspense fallback={<div className="p-8 text-center text-xs text-[#6E6254]">Loading Enterprise Control Tower…</div>}>
+              <EnterpriseHubView role={role} />
+            </Suspense>
+          </ErrorBoundary>
+        )}
 
         {activeTab === 'scanner' && (
           <VisionScannerView
