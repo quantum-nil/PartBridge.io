@@ -268,7 +268,7 @@ export function OffersView({ offers, role, onRefresh }) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {o.status === 'enquiry_sent' && (
+              {o.status === 'enquiry_sent' && (role === 'supplier' || role === 'admin') ? (
                 <>
                   <button onClick={() => handleAction(o.id, 'quoted')} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#24211D] hover:bg-[#7D5A3B] text-[#F6F3EE] text-xs font-bold transition cursor-pointer">
                     <CheckCircle2 className="w-3.5 h-3.5" /> Confirm & Quote
@@ -277,25 +277,49 @@ export function OffersView({ offers, role, onRefresh }) {
                     <XCircle className="w-3.5 h-3.5" /> Reject
                   </button>
                 </>
-              )}
-              {o.status === 'quoted' && (
-                <button onClick={() => handleAction(o.id, 'accepted')} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#24211D] hover:bg-[#7D5A3B] text-[#F6F3EE] text-xs font-bold transition cursor-pointer">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Accept Offer
-                </button>
-              )}
+              ) : o.status === 'enquiry_sent' ? (
+                <span className="px-3 py-1.5 rounded-full bg-white/70 border border-[#1D1B18]/12 text-[11px] font-bold text-[#6E6254]">
+                  Awaiting supplier quote
+                </span>
+              ) : null}
+
+              {o.status === 'quoted' && (role === 'buyer' || role === 'admin') ? (
+                <>
+                  <button onClick={() => handleAction(o.id, 'accepted')} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#24211D] hover:bg-[#7D5A3B] text-[#F6F3EE] text-xs font-bold transition cursor-pointer">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Accept Offer
+                  </button>
+                  <button onClick={() => handleAction(o.id, 'rejected')} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#7A2E2E]/30 text-[#6B2323] hover:bg-[#7A2E2E]/10 text-xs font-bold transition cursor-pointer">
+                    <XCircle className="w-3.5 h-3.5" /> Decline
+                  </button>
+                </>
+              ) : o.status === 'quoted' ? (
+                <span className="px-3 py-1.5 rounded-full bg-white/70 border border-[#1D1B18]/12 text-[11px] font-bold text-[#6E6254]">
+                  Awaiting buyer acceptance
+                </span>
+              ) : null}
+
               {o.status === 'accepted' && (
                 <>
-                  <button onClick={() => handleCreateShipment(o.id)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#24211D] hover:bg-[#7D5A3B] text-[#F6F3EE] text-xs font-bold transition cursor-pointer">
-                    Dispatch Shipment
-                  </button>
-                  <button onClick={() => handleAction(o.id, 'completed')} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#7D5A3B] hover:bg-[#24211D] text-[#F6F3EE] text-xs font-bold transition cursor-pointer">
-                    Mark Fulfilled
-                  </button>
+                  {(role === 'supplier' || role === 'admin') && (
+                    <button onClick={() => handleCreateShipment(o.id)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#24211D] hover:bg-[#7D5A3B] text-[#F6F3EE] text-xs font-bold transition cursor-pointer">
+                      Dispatch Shipment
+                    </button>
+                  )}
+                  {(role === 'buyer' || role === 'admin') && (
+                    <button onClick={() => handleAction(o.id, 'completed')} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#7D5A3B] hover:bg-[#24211D] text-[#F6F3EE] text-xs font-bold transition cursor-pointer">
+                      Mark Fulfilled
+                    </button>
+                  )}
                 </>
               )}
             </div>
           </div>
         ))}
+        {filteredOffers.length === 0 && (
+          <div className="surface-card p-8 text-center text-xs text-[#6E6254]">
+            No enquiries or quotes match this stage filter. Run a match or send an enquiry from AI Scan to start a quote lifecycle.
+          </div>
+        )}
       </div>
 
       {/* Logistics & Shipment Tracking (P2) */}
