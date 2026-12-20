@@ -23,12 +23,12 @@ export default function SellerRequestQueue({ requests, inventory, organisations,
 
   useEffect(() => {
     if (!supplierId && suppliers.length) {
-      const match = !demo && session && suppliers.find((o) =>
+      const match = session && suppliers.find((o) =>
         o.id === session.org_id || o.legal_name === session.org ||
         (o.contact_email && o.contact_email.toLowerCase() === session.email?.toLowerCase()));
-      if (match || demo) setSupplierId((match || suppliers[0]).id);
+      setSupplierId((match || suppliers[0]).id);
     }
-  }, [supplierId, suppliers, demo, session]);
+  }, [supplierId, suppliers, session]);
 
   useEffect(() => {
     let active = true;
@@ -37,10 +37,23 @@ export default function SellerRequestQueue({ requests, inventory, organisations,
     return () => { active = false; };
   }, [api, requests]);
 
+  const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
   function matchingListings(request) {
-    return inventory.filter((l) => l.supplier_org_id === supplierId && Number(l.quantity) > 0 &&
-      ((request.part_id && l.part_id === request.part_id) ||
-       (request.mpn && l.mpn && l.mpn.toLowerCase() === request.mpn.toLowerCase())));
+    const reqMpn = norm(request.mpn);
+    const reqCat = String(request.category || '').toLowerCase();
+    const enquiryListingIds = new Set(
+      (offers || [])
+        .filter((o) => o.request_id === request.id && o.supplier_org_id === supplierId)
+        .map((o) => o.listing_id)
+    );
+    return inventory.filter((l) => {
+      if (l.supplier_org_id !== supplierId || Number(l.quantity) <= 0) return false;
+      if (enquiryListingIds.has(l.id)) return true;
+      if (request.part_id && l.part_id === request.part_id) return true;
+      if (reqMpn && norm(l.mpn) === reqMpn) return true;
+      return Boolean(reqCat && String(l.category || '').toLowerCase() === reqCat && !reqMpn);
+    });
   }
 
   function openReview(request) {
