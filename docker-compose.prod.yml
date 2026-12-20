@@ -1,0 +1,61 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-partbridge}
+      POSTGRES_USER: ${POSTGRES_USER:-partbridge}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./backend/postgres_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-partbridge} -d ${POSTGRES_DB:-partbridge}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-partbridge}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-partbridge}
+      REDIS_URL: redis://redis:6379/0
+      PARTBRIDGE_ENFORCE_AUTH: ${PARTBRIDGE_ENFORCE_AUTH:-true}
+      PARTBRIDGE_JWT_SECRET: ${PARTBRIDGE_JWT_SECRET:?Set PARTBRIDGE_JWT_SECRET (>=32 chars) in .env}
+      PARTBRIDGE_CORS_ORIGINS: ${PARTBRIDGE_CORS_ORIGINS:-http://localhost:8080}
+    env_file:
+      - path: .env
+        required: false
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  pg_data:
+  redis_data:

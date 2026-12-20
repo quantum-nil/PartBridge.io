@@ -2569,3 +2569,31 @@ def api_erp_reconcile(payload: ERPReconcilePayload):
     from erp_gateway import reconcile_po_grn_invoice
 
     return reconcile_po_grn_invoice(**payload.model_dump())
+
+
+@router.get("/api/health/live")
+def api_health_live():
+    """Prompt 14: Kubernetes/Docker liveness probe."""
+    return {"status": "alive", "timestamp": utc_now_iso()}
+
+
+@router.get("/api/health/ready")
+def api_health_ready():
+    """Prompt 14: Readiness probe verifying live database connectivity."""
+    try:
+        with db_session() as conn:
+            conn.execute("SELECT 1").fetchone()
+        return {"status": "ready", "database": "ok", "timestamp": utc_now_iso()}
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Database unavailable: {exc}") from None
+
+
+@router.get("/metrics")
+def api_prometheus_metrics():
+    """Prompt 14: Prometheus text exposition metrics (0.0.4)."""
+    from fastapi.responses import PlainTextResponse
+    from observability import render_prometheus_metrics
+
+    with db_session() as conn:
+        body = render_prometheus_metrics(conn)
+    return PlainTextResponse(content=body, media_type="text/plain; version=0.0.4")
