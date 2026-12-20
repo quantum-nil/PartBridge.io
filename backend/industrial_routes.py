@@ -231,3 +231,40 @@ def get_inventory_valuation():
         "by_cluster": [{"name": k, "value_inr": v} for k, v in sorted(by_cluster.items(), key=lambda x: -x[1])],
         "by_condition": [{"name": k, "value_inr": v} for k, v in sorted(by_condition.items(), key=lambda x: -x[1])],
     }
+
+
+@router.get("/api/tasks/sla-risk")
+def get_task_sla_risk(warning_hours: float = Query(default=24.0, ge=1.0)):
+    """Feature 61: Flag open industrial tasks that are overdue or nearing SLA breach."""
+    from datetime import datetime, timezone
+
+    now = datetime.now(timezone.utc)
+    overdue = []
+    at_risk = []
+    with db_session() as conn:
+        rows = conn.execute(
+            "SELECT id, title, priority, status, assignee_name, plant_cluster, due_date FROM industrial_tasks WHERE status != 'done'"
+        ).fetchall()
+    for r in rows:
+        try:
+            due = datetime.fromisoformat(r["due_date"].replace("Z", "+00:00"))
+            if due.tzinfo is None:
+                due = due.replace(tzinfo=timezone.utc)
+            hrs = round((due - now).total_seconds() / 3600.0, 1)
+        except Exception:
+            continue
+        item = {**dict(r), "hours_remaining": hrs}
+        if hrs < 0:
+            overdue.append(item)
+        elif hrs <= warning_hours:
+            at_risk.append(item)
+
+    overdue.sort(key=lambda x: x["hours_remaining"])
+    at_risk.sort(key=lambda x: x["hours_remaining"])
+    return {
+        "warning_hours": warning_hours,
+        "overdue_count": len(overdue),
+        "at_risk_count": len(at_risk),
+        "overdue": overdue,
+        "at_risk": at_risk,
+    }
