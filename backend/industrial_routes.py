@@ -132,3 +132,39 @@ def bulk_update_request_status(payload: BulkRequestStatusPayload):
             "status": payload.status,
         })
     return {"updated_count": updated, "status": payload.status}
+
+
+@router.get("/api/suppliers/sla")
+def get_supplier_sla_metrics():
+    """Feature 58: Compute SLA compliance, median response latency, and quote win rate per supplier."""
+    with db_session() as conn:
+        orgs = conn.execute(
+            """SELECT id, legal_name, type, verification_status, cluster, response_reliability, median_response_mins
+               FROM organisations WHERE type IN ('supplier_dealer', 'repair_shop')"""
+        ).fetchall()
+        out = []
+        for o in orgs:
+            offers = conn.execute(
+                "SELECT status FROM offers WHERE supplier_org_id = ?", (o["id"],)
+            ).fetchall()
+            total_off = len(offers)
+            accepted = sum(1 for x in offers if x["status"] in ("accepted", "completed"))
+            quoted = sum(1 for x in offers if x["status"] in ("quoted", "accepted", "completed"))
+            sla_tier = (
+                "platinum" if o["median_response_mins"] <= 15 and o["response_reliability"] >= 0.92
+                else ("gold" if o["median_response_mins"] <= 30 and o["response_reliability"] >= 0.85 else "standard")
+            )
+            out.append({
+                "org_id": o["id"],
+                "legal_name": o["legal_name"],
+                "cluster": o["cluster"],
+                "verification_status": o["verification_status"],
+                "median_response_mins": o["median_response_mins"],
+                "response_reliability_pct": round(float(o["response_reliability"]) * 100, 1),
+                "total_offers": total_off,
+                "quote_response_rate_pct": round((quoted / max(1, total_off)) * 100, 1) if total_off else 100.0,
+                "win_rate_pct": round((accepted / max(1, total_off)) * 100, 1) if total_off else 0.0,
+                "sla_tier": sla_tier,
+            })
+    out.sort(key=lambda x: (-x["response_reliability_pct"], x["median_response_mins"]))
+    return {"suppliers": out, "count": len(out)}
