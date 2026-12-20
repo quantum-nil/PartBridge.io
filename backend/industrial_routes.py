@@ -168,3 +168,32 @@ def get_supplier_sla_metrics():
             })
     out.sort(key=lambda x: (-x["response_reliability_pct"], x["median_response_mins"]))
     return {"suppliers": out, "count": len(out)}
+
+
+class ReserveStockPayload(BaseModel):
+    quantity: int = Field(ge=1)
+    note: str = ""
+
+
+@router.post("/api/inventory/{listing_id}/reserve")
+def reserve_inventory_stock(listing_id: str, payload: ReserveStockPayload):
+    """Feature 59: Atomically reserve stock units to prevent double-selling during active enquiries."""
+    now = utc_now_iso()
+    with db_session() as conn:
+        row = conn.execute("SELECT id, quantity, status, notes FROM inventory_listings WHERE id = ?", (listing_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Listing not found")
+        if int(row["quantity"]) < payload.quantity:
+            raise HTTPException(status_code=409, detail=f"Insufficient stock: only {row['quantity']} available")
+        new_qty = int(row["quantity"]) - payload.quantity
+        new_status = "sold_out" if new_qty == 0 else "reserved"
+        note_append = f" [Reserved {payload.quantity}: {payload.note}]" if payload.note else f" [Reserved {payload.quantity} units]"
+        conn.execute(
+            "UPDATE inventory_listings SET quantity = ?, status = ?, notes = ?, updated_at = ? WHERE id = ?",
+            (new_qty, new_status, (row["notes"] or "") + note_append, now, listing_id),
+        )
+        log_audit(conn, "usr-sup-1", "supplier", "inventory_listing", listing_id, "stock_reserved", {
+            "reserved_qty": payload.quantity,
+            "remaining_qty": new_qty,
+        })
+        return {"id": listing_id, "reserved_qty": payload.quantity, "remaining_qty": new_qty, "status": new_status}
