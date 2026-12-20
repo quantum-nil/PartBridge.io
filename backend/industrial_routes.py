@@ -474,3 +474,35 @@ def get_cluster_distance_matrix():
             lat2, lon2 = CLUSTER_COORDS[b]
             matrix[a][b] = 0.0 if a == b else haversine_km(lat1, lon1, lat2, lon2)
     return {"clusters": names, "unit": "km", "matrix": matrix}
+
+
+@router.get("/api/analytics/downtime-risk")
+def get_downtime_risk_summary():
+    """Feature 69: Score open production-stopped/high requests and zero-stock critical parts."""
+    with db_session() as conn:
+        urgent_reqs = conn.execute(
+            "SELECT id, title, mpn, urgency, status, delivery_cluster FROM requests WHERE urgency IN ('production_stopped', 'high') AND status NOT IN ('fulfilled', 'closed')"
+        ).fetchall()
+        zero_stock = conn.execute(
+            """SELECT l.id, p.mpn, p.canonical_name, o.cluster
+               FROM inventory_listings l
+               JOIN parts p ON l.part_id = p.id
+               JOIN organisations o ON l.supplier_org_id = o.id
+               WHERE l.quantity = 0 OR l.status = 'sold_out'"""
+        ).fetchall()
+        crit_tasks = conn.execute(
+            "SELECT COUNT(*) AS c FROM industrial_tasks WHERE priority = 'critical' AND status != 'done'"
+        ).fetchone()["c"]
+
+    stopped = sum(1 for r in urgent_reqs if r["urgency"] == "production_stopped")
+    risk_score = min(100, stopped * 35 + (len(urgent_reqs) - stopped) * 12 + len(zero_stock) * 8 + int(crit_tasks) * 10)
+    level = "critical" if risk_score >= 70 else ("elevated" if risk_score >= 40 else "normal")
+    return {
+        "risk_score": risk_score,
+        "risk_level": level,
+        "production_stopped_count": stopped,
+        "high_urgency_open": len(urgent_reqs),
+        "zero_stock_listings": len(zero_stock),
+        "critical_open_tasks": int(crit_tasks),
+        "urgent_requests": [dict(r) for r in urgent_reqs],
+    }
