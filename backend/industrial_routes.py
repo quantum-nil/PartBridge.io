@@ -2023,3 +2023,119 @@ def record_supplier_verification_check(org_id: str, payload: SupplierVerifyCheck
         )
         log_audit(conn, payload.reviewed_by, "admin", "supplier_verification", vid, payload.status, {"org_id": org_id, "check_type": payload.check_type})
     return {"id": vid, "org_id": org_id, "check_type": payload.check_type, "status": payload.status, "reviewed_at": now}
+
+
+class RFQCreatePayload(BaseModel):
+    buyer_org_id: str
+    created_by: str
+    title: str = Field(..., min_length=2)
+    quantity: int = Field(..., ge=1)
+    mpn: str | None = None
+    category: str | None = None
+    uom: str = "pcs"
+    budget_amount: float | None = Field(default=None, ge=0)
+    currency: str = "INR"
+    delivery_cluster: str | None = None
+    required_by: str | None = None
+    specs: dict = Field(default_factory=dict)
+    idempotency_key: str | None = None
+
+
+@router.post("/api/procurement/rfqs")
+def api_create_rfq(payload: RFQCreatePayload):
+    from procurement_engine import create_rfq
+
+    with db_session() as conn:
+        return create_rfq(conn, **payload.model_dump())
+
+
+@router.get("/api/procurement/rfqs")
+def api_list_rfqs(limit: int = Query(default=50, ge=1, le=200)):
+    from procurement_engine import ensure_procurement_tables
+
+    with db_session() as conn:
+        ensure_procurement_tables(conn)
+        rows = conn.execute("SELECT * FROM rfq_records ORDER BY created_at DESC LIMIT ?", (limit,)).fetchall()
+    return {"count": len(rows), "rfqs": [dict(r) for r in rows]}
+
+
+class RFQTransitionPayload(BaseModel):
+    target_state: str
+    expected_version: int | None = None
+    actor_id: str = "system"
+
+
+@router.post("/api/procurement/rfqs/{rfq_id}/transition")
+def api_transition_rfq(rfq_id: str, payload: RFQTransitionPayload):
+    from procurement_engine import transition_rfq_state
+
+    with db_session() as conn:
+        try:
+            return transition_rfq_state(conn, rfq_id, payload.target_state, payload.expected_version, payload.actor_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+
+
+class RFQQuotePayload(BaseModel):
+    supplier_org_id: str
+    unit_price: float = Field(..., ge=0)
+    quantity: int = Field(..., ge=1)
+    currency: str = "INR"
+    tax_rate_pct: float = Field(default=18.0, ge=0)
+    freight: float = Field(default=0.0, ge=0)
+    handling: float = Field(default=0.0, ge=0)
+    other_costs: float = Field(default=0.0, ge=0)
+    lead_time_hours: int = Field(default=48, ge=1)
+    warranty_months: int = Field(default=12, ge=0)
+    payment_terms: str = "Net 30"
+    valid_until: str | None = None
+    technical_eligible: bool = True
+    compliance_eligible: bool = True
+    idempotency_key: str | None = None
+
+
+@router.post("/api/procurement/rfqs/{rfq_id}/quotations")
+def api_submit_rfq_quotation(rfq_id: str, payload: RFQQuotePayload):
+    from procurement_engine import submit_normalized_quotation
+
+    with db_session() as conn:
+        try:
+            return submit_normalized_quotation(conn, rfq_id=rfq_id, **payload.model_dump())
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+
+
+@router.get("/api/procurement/rfqs/{rfq_id}/compare")
+def api_compare_rfq_quotations(rfq_id: str):
+    from procurement_engine import ensure_procurement_tables, rank_quotations
+
+    with db_session() as conn:
+        ensure_procurement_tables(conn)
+        rows = [dict(r) for r in conn.execute("SELECT * FROM rfq_quotations WHERE rfq_id = ?", (rfq_id,)).fetchall()]
+    return {"rfq_id": rfq_id, **rank_quotations(rows)}
+
+
+class ApprovalDecisionPayload(BaseModel):
+    approver_id: str
+    approver_role: str
+    decision: str = Field(..., pattern="^(approved|rejected)$")
+    reason: str = ""
+
+
+@router.post("/api/procurement/approvals/{approval_id}/decide")
+def api_decide_approval(approval_id: str, payload: ApprovalDecisionPayload):
+    from procurement_engine import decide_approval
+
+    with db_session() as conn:
+        try:
+            return decide_approval(conn, approval_id, payload.approver_id, payload.approver_role, payload.decision, payload.reason)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+
+
+@router.get("/api/procurement/dashboard")
+def api_procurement_dashboard():
+    from procurement_engine import compute_procurement_dashboard
+
+    with db_session() as conn:
+        return compute_procurement_dashboard(conn)

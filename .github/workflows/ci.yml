@@ -34,6 +34,7 @@ jobs:
       - run: python tests/test_security_hardening.py
       - run: python tests/test_industrial_search.py
       - run: python tests/test_supplier_intelligence.py
+      - run: python tests/test_procurement_engine.py
 
   frontend-tests-and-build:
     runs-on: ubuntu-latest
