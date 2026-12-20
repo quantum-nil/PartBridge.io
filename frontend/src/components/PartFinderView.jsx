@@ -43,6 +43,51 @@ export default function PartFinderView({ existingRequests = [], onRequestCreated
   const [listening, setListening] = useState(false);
   const [error, setError] = useState('');
 
+  // Live instant AI typeahead (fires from 1st character: d, g, dee, 62, 620)
+  const [liveQuery, setLiveQuery] = useState('');
+  const [liveField, setLiveField] = useState(''); // 'mpn' | 'text'
+  const [liveSuggestions, setLiveSuggestions] = useState([]);
+  const [liveLoading, setLiveLoading] = useState(false);
+
+  useEffect(() => {
+    const q = liveQuery.trim();
+    if (!q || !liveField) {
+      setLiveSuggestions([]);
+      setLiveLoading(false);
+      return undefined;
+    }
+    const controller = new AbortController();
+    setLiveLoading(true);
+    const t = setTimeout(async () => {
+      try {
+        const res = await api.aiSuggest(q, { limit: 6, useAi: false, signal: controller.signal });
+        if (!controller.signal.aborted) {
+          setLiveSuggestions((res.results || []).filter((r) => r.type === 'part'));
+        }
+      } catch {
+        // Ignore abort errors during rapid typing
+      } finally {
+        if (!controller.signal.aborted) setLiveLoading(false);
+      }
+    }, 60);
+    return () => {
+      clearTimeout(t);
+      controller.abort();
+    };
+  }, [liveQuery, liveField]);
+
+  function applySuggestion(s) {
+    if (s.mpn) setMpn(s.mpn);
+    if (s.category) setCategory(s.category);
+    if (s.title) setTitle(s.title);
+    if (!freeText.trim() || liveField === 'text' || freeText.length < 40) {
+      setFreeText(`${s.manufacturer ? s.manufacturer + ' ' : ''}${s.mpn ? s.mpn + ' ' : ''}${s.title || ''}`.trim());
+    }
+    setLiveQuery('');
+    setLiveField('');
+    setLiveSuggestions([]);
+  }
+
   // Image-Assisted Discovery State
   const [imgFile, setImgFile] = useState(null);
   const [imgHint, setImgHint] = useState('SKF deep groove ball bearing 6205');
@@ -284,9 +329,39 @@ export default function PartFinderView({ existingRequests = [], onRequestCreated
                 <textarea
                   rows={4}
                   value={freeText}
-                  onChange={(e) => setFreeText(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setFreeText(val);
+                    setLiveField('text');
+                    setLiveQuery(val.trim().split(/\s+/).slice(-3).join(' '));
+                  }}
+                  placeholder="Start typing even 1 letter (e.g. d, dee, 620, g) to see live part suggestions..."
                   className="w-full rounded-2xl border border-[#1D1B18]/15 bg-white/80 p-3 text-sm focus:outline-none focus:border-[#7D5A3B]"
                 />
+                {liveField === 'text' && liveQuery.trim() && (liveSuggestions.length > 0 || liveLoading) && (
+                  <div className="mt-1.5 rounded-xl border border-[#7D5A3B]/25 bg-white shadow-sm p-2 space-y-1">
+                    <div className="flex items-center justify-between text-[10px] font-bold text-[#6E6254] px-1">
+                      <span className="inline-flex items-center gap-1"><Sparkles className="w-3 h-3 text-[#7D5A3B]" /> Live matches for &ldquo;{liveQuery.trim()}&rdquo;</span>
+                      <button type="button" onClick={() => { setLiveQuery(''); setLiveSuggestions([]); }} className="hover:text-[#1D1B18] cursor-pointer">Hide</button>
+                    </div>
+                    {liveSuggestions.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => applySuggestion(s)}
+                        className="w-full text-left flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-[#7D5A3B]/10 transition cursor-pointer"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-bold text-[#1D1B18] truncate">{s.title}</div>
+                          <div className="text-[10px] text-[#6E6254] truncate">{s.subtitle}</div>
+                        </div>
+                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[#24211D]/8 text-[#24211D] shrink-0">
+                          {s.quantity > 0 ? `${s.quantity} qty` : s.match_reason}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="mt-2.5 flex items-center justify-between gap-2">
                   <button
                     type="button"
@@ -306,9 +381,39 @@ export default function PartFinderView({ existingRequests = [], onRequestCreated
                   <label className="block text-[11px] font-bold text-[#5C5347] mb-1">Request Title</label>
                   <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Auto-filled from extraction if left blank" className="w-full rounded-xl border border-[#1D1B18]/15 bg-white/80 px-3 py-2 text-xs focus:outline-none focus:border-[#7D5A3B]" />
                 </div>
-                <div>
+                <div className="relative">
                   <label className="block text-[11px] font-bold text-[#5C5347] mb-1">MPN / Part Number</label>
-                  <input value={mpn} onChange={(e) => setMpn(e.target.value)} placeholder="e.g., 6205-2RS" className="w-full rounded-xl border border-[#1D1B18]/15 bg-white/80 px-3 py-2 text-xs font-mono" />
+                  <input
+                    value={mpn}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setMpn(val);
+                      setLiveField('mpn');
+                      setLiveQuery(val);
+                    }}
+                    placeholder="e.g., 62, 620, 6205-2RS"
+                    className="w-full rounded-xl border border-[#1D1B18]/15 bg-white/80 px-3 py-2 text-xs font-mono focus:outline-none focus:border-[#7D5A3B]"
+                  />
+                  {liveField === 'mpn' && liveQuery.trim() && liveSuggestions.length > 0 && (
+                    <div className="absolute z-20 left-0 right-0 mt-1 rounded-xl border border-[#7D5A3B]/25 bg-white shadow-lg p-1.5 space-y-1 max-h-52 overflow-y-auto">
+                      {liveSuggestions.map((s) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => applySuggestion(s)}
+                          className="w-full text-left flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-[#7D5A3B]/10 transition cursor-pointer"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-bold text-[#1D1B18] font-mono truncate">{s.mpn}</div>
+                            <div className="text-[10px] text-[#6E6254] truncate">{s.title}</div>
+                          </div>
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#2F5D4A]/12 text-[#234A3A] shrink-0">
+                            {s.quantity > 0 ? `${s.quantity}` : 'Cat'}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[#5C5347] mb-1">Category</label>

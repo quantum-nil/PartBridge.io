@@ -107,6 +107,12 @@ def test_tasks_admin_and_system_read_routes():
         metrics = ir.get_system_metrics_summary()
         assert metrics["parts_total"] > 0 and metrics["organisations_total"] > 0
 
+        # Feature 84: instant keystroke-by-keystroke AI typeahead
+        for q in ("d", "g", "dee", "62", "620", "deep 620", "bering"):
+            sug = ir.ai_instant_suggest(q=q, limit=10, use_ai=False)
+            assert sug["total"] > 0, f"Expected matches for {q!r}"
+            assert any("6205" in (x.get("mpn") or "") or "6205" in x["title"] for x in sug["results"]) or q == "g"
+
     _with_temp_db(run)
 
 

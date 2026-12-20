@@ -937,3 +937,280 @@ def get_system_metrics_summary():
             "audit_events_total": _count("SELECT COUNT(*) FROM audit_events"),
         }
     return metrics
+
+
+def _fuzzy_subsequence(needle: str, haystack: str) -> bool:
+    """Return True if every char of needle appears in order inside haystack."""
+    it = iter(haystack)
+    return all(ch in it for ch in needle)
+
+
+def _score_search_candidate(
+    raw_q: str,
+    tokens: list[str],
+    mpn: str = "",
+    title: str = "",
+    extra: str = "",
+    aliases: str = "",
+    extra_terms: list[str] | None = None,
+) -> tuple[int, str]:
+    """Multi-tier prefix + word-start + token + fuzzy scorer working from 1 character."""
+    q = raw_q.lower().strip()
+    q_norm = normalize_mpn(q)
+    mpn_l = (mpn or "").lower()
+    mpn_norm = normalize_mpn(mpn)
+    title_l = (title or "").lower()
+    aliases_l = (aliases or "").lower()
+    extra_l = (extra or "").lower()
+    full_blob = f"{mpn_l} {title_l} {aliases_l} {extra_l}"
+    title_words = [w for w in title_l.replace("-", " ").replace("/", " ").split() if w]
+    alias_words = [w for w in aliases_l.replace("-", " ").replace(",", " ").split() if w]
+
+    if not q:
+        return 0, ""
+
+    # 1. Exact MPN match
+    if mpn_norm and q_norm and mpn_norm == q_norm:
+        return 1000, "Exact MPN"
+    # 2. MPN prefix match (e.g. '62', '620', '6205')
+    if mpn_norm and q_norm and mpn_norm.startswith(q_norm):
+        return 860 - min(40, len(mpn_norm) - len(q_norm)), "MPN prefix"
+    if mpn_l and mpn_l.startswith(q):
+        return 850, "MPN prefix"
+    # 3. Title starts with query (e.g. 'd', 'dee', 'deep')
+    if title_l.startswith(q):
+        return 740, "Name starts with"
+    # 4. Any word in title starts with query (e.g. 'g' -> 'Groove', 'b' -> 'Bearing')
+    if any(w.startswith(q) for w in title_words):
+        return 680, "Word prefix"
+    # 5. Substring inside MPN
+    if mpn_l and (q in mpn_l or (q_norm and len(q_norm) >= 2 and q_norm in mpn_norm)):
+        return 640, "MPN contains"
+    # 6. Alias word prefix or substring
+    if any(w.startswith(q) for w in alias_words):
+        return 560, "Alias match"
+    if q in title_l:
+        return 520, "Name match"
+    # 7. Multi-token match (e.g. 'deep 620', 'skf bearing')
+    if len(tokens) > 1:
+        matched = sum(1 for t in tokens if t in full_blob or (normalize_mpn(t) and normalize_mpn(t) in mpn_norm))
+        if matched == len(tokens):
+            return 590 + min(50, matched * 12), "All keywords"
+        if matched > 0:
+            return 280 + matched * 60, f"{matched}/{len(tokens)} keywords"
+    # 8. Extra metadata (manufacturer, category, supplier, bin, cluster, description)
+    extra_words = [w for w in extra_l.replace("-", " ").replace(",", " ").split() if w]
+    if any(w.startswith(q) for w in extra_words):
+        return 420, "Attribute prefix"
+    if q in full_blob:
+        return 340, "Keyword match"
+    # 9. AI-expanded synonyms (when Gemini semantic search is active)
+    if extra_terms:
+        for term in extra_terms:
+            tl = term.lower().strip()
+            if tl and (tl in full_blob or (normalize_mpn(tl) and normalize_mpn(tl) in mpn_norm)):
+                return 310, f"AI match: {term}"
+    # 10. Lightweight fuzzy subsequence fallback for forgotten middle letters / typos
+    if len(q) >= 3 and len(tokens) == 1:
+        for w in title_words + alias_words:
+            if w.startswith(q[0]) and len(w) <= len(q) + 5 and _fuzzy_subsequence(q, w):
+                return 180, "Fuzzy match"
+        if mpn_norm and mpn_norm.startswith(q_norm[:1]) and _fuzzy_subsequence(q_norm, mpn_norm):
+            return 190, "Fuzzy MPN"
+
+    return 0, ""
+
+
+@router.get("/api/ai/suggest")
+def ai_instant_suggest(
+    q: str = Query(default="", max_length=200),
+    limit: int = Query(default=20, ge=1, le=50),
+    use_ai: bool = Query(default=False),
+):
+    """Feature 84: Instant keystroke-by-keystroke AI typeahead across parts, requests, tasks & suppliers.
+
+    Works from the very first character ('d', 'g', 'dee', '620', '62') and optionally
+    uses Gemini to expand synonyms/intent for natural-language or partial queries.
+    """
+    import json
+    import os
+    from main import _load_enriched_listings
+
+    query = (q or "").strip()
+    if not query:
+        return {
+            "query": "",
+            "total": 0,
+            "ai_used": False,
+            "ai_summary": "",
+            "expanded_terms": [],
+            "counts": {"part": 0, "request": 0, "task": 0, "supplier": 0},
+            "results": [],
+        }
+
+    tokens = [t for t in query.lower().split() if t]
+    expanded_terms: list[str] = []
+    ai_used = False
+    ai_summary = ""
+
+    # Optional Gemini semantic expansion (never blocks instant local search unless requested)
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if use_ai and len(query) >= 2 and gemini_key and gemini_key != "your_gemini_api_key_here":
+        try:
+            from gemini_client import generate_json
+
+            prompt = (
+                "You are an industrial spare-parts search assistant inside PartBridge.io. "
+                "Given a partial or natural-language user query (which may be a prefix like 'dee' or '620' "
+                "or a symptom like 'leaking boiler pump'), return strictly JSON with keys:\n"
+                "- expanded_terms: array of up to 6 short keywords, part families, or MPN prefixes "
+                "that might match in a spare-parts catalog (e.g. ['deep groove', '6205', 'SKF', 'bearing']).\n"
+                "- summary: a concise 1-sentence helpful hint explaining what the user is likely looking for.\n"
+                "Do not invent supplier stock or prices. Query:\n"
+                f"<QUERY>{query}</QUERY>"
+            )
+            ai_data = generate_json(prompt, timeout=6)
+            if isinstance(ai_data, dict):
+                raw_terms = ai_data.get("expanded_terms") or []
+                expanded_terms = [str(t).strip() for t in raw_terms if str(t).strip()][:6]
+                ai_summary = str(ai_data.get("summary") or "").strip()[:220]
+                ai_used = True
+        except Exception:
+            ai_used = False
+
+    candidates: list[dict] = []
+    with db_session() as conn:
+        listings = _load_enriched_listings(conn, include_sold=True)
+        seen_parts: set[str] = set()
+        for item in listings:
+            lid = item["id"]
+            mpn = item.get("mpn") or ""
+            name = item.get("canonical_name") or ""
+            aliases_raw = item.get("aliases_json") or "[]"
+            try:
+                aliases_list = json.loads(aliases_raw) if isinstance(aliases_raw, str) else list(aliases_raw)
+            except Exception:
+                aliases_list = []
+            aliases_str = " ".join(str(a) for a in aliases_list)
+            extra = " ".join([
+                str(item.get("manufacturer") or ""),
+                str(item.get("category") or ""),
+                str(item.get("supplier_name") or ""),
+                str(item.get("cluster") or ""),
+                str(item.get("bin_location") or ""),
+                str(item.get("description") or ""),
+                str(item.get("machine_compatibility") or ""),
+            ])
+            score, reason = _score_search_candidate(query, tokens, mpn=mpn, title=name, extra=extra, aliases=aliases_str, extra_terms=expanded_terms)
+            if score > 0:
+                candidates.append({
+                    "id": f"part-{lid}",
+                    "entity_id": lid,
+                    "type": "part",
+                    "title": name,
+                    "subtitle": f"{item.get('manufacturer') or ''} · {mpn} · {item.get('supplier_name') or ''}".strip(" ·"),
+                    "mpn": mpn,
+                    "category": item.get("category") or "",
+                    "manufacturer": item.get("manufacturer") or "",
+                    "quantity": int(item.get("quantity") or 0),
+                    "unit_price": item.get("unit_price"),
+                    "cluster": item.get("cluster") or "",
+                    "status": item.get("status") or "active",
+                    "score": score + (10 if int(item.get("quantity") or 0) > 0 else 0),
+                    "match_reason": reason,
+                })
+                seen_parts.add(item.get("part_id") or lid)
+
+        # Also include catalog parts without an active listing so users can always find them
+        for p in conn.execute("SELECT id, mpn, canonical_name, manufacturer, category, description, machine_compatibility, aliases_json FROM parts").fetchall():
+            if p["id"] in seen_parts:
+                continue
+            try:
+                al = json.loads(p["aliases_json"] or "[]")
+            except Exception:
+                al = []
+            extra = f"{p['manufacturer'] or ''} {p['category'] or ''} {p['description'] or ''} {p['machine_compatibility'] or ''}"
+            score, reason = _score_search_candidate(query, tokens, mpn=p["mpn"] or "", title=p["canonical_name"] or "", extra=extra, aliases=" ".join(str(x) for x in al), extra_terms=expanded_terms)
+            if score > 0:
+                candidates.append({
+                    "id": f"cat-{p['id']}",
+                    "entity_id": p["id"],
+                    "type": "part",
+                    "title": p["canonical_name"],
+                    "subtitle": f"{p['manufacturer'] or ''} · {p['mpn'] or ''} · Catalog".strip(" ·"),
+                    "mpn": p["mpn"] or "",
+                    "category": p["category"] or "",
+                    "manufacturer": p["manufacturer"] or "",
+                    "quantity": 0,
+                    "unit_price": None,
+                    "cluster": "",
+                    "status": "catalog",
+                    "score": score - 20,
+                    "match_reason": reason,
+                })
+
+        for r in conn.execute("SELECT id, title, mpn, manufacturer, category, free_text, urgency, status, delivery_cluster FROM requests").fetchall():
+            extra = f"{r['manufacturer'] or ''} {r['category'] or ''} {r['free_text'] or ''} {r['delivery_cluster'] or ''}"
+            score, reason = _score_search_candidate(query, tokens, mpn=r["mpn"] or "", title=r["title"] or "", extra=extra, extra_terms=expanded_terms)
+            if score > 0:
+                candidates.append({
+                    "id": f"req-{r['id']}",
+                    "entity_id": r["id"],
+                    "type": "request",
+                    "title": r["title"],
+                    "subtitle": f"Request · {r['mpn'] or 'No MPN'} · {r['status']} · {r['delivery_cluster'] or ''}",
+                    "mpn": r["mpn"] or "",
+                    "category": r["category"] or "",
+                    "status": r["status"],
+                    "urgency": r["urgency"],
+                    "score": score - 40,
+                    "match_reason": reason,
+                })
+
+        for t in conn.execute("SELECT id, title, description, category, priority, status, assignee_name, department, plant_cluster FROM industrial_tasks").fetchall():
+            extra = f"{t['description'] or ''} {t['category'] or ''} {t['assignee_name'] or ''} {t['department'] or ''} {t['plant_cluster'] or ''}"
+            score, reason = _score_search_candidate(query, tokens, title=t["title"] or "", extra=extra, extra_terms=expanded_terms)
+            if score > 0:
+                candidates.append({
+                    "id": f"task-{t['id']}",
+                    "entity_id": t["id"],
+                    "type": "task",
+                    "title": t["title"],
+                    "subtitle": f"Task · {t['assignee_name'] or 'Unassigned'} · {t['status']}",
+                    "status": t["status"],
+                    "priority": t["priority"],
+                    "score": score - 60,
+                    "match_reason": reason,
+                })
+
+        for o in conn.execute("SELECT id, legal_name, type, cluster, verification_status FROM organisations").fetchall():
+            extra = f"{o['type'] or ''} {o['cluster'] or ''} {o['verification_status'] or ''}"
+            score, reason = _score_search_candidate(query, tokens, title=o["legal_name"] or "", extra=extra, extra_terms=expanded_terms)
+            if score > 0:
+                candidates.append({
+                    "id": f"org-{o['id']}",
+                    "entity_id": o["id"],
+                    "type": "supplier",
+                    "title": o["legal_name"],
+                    "subtitle": f"{o['type']} · {o['cluster'] or ''} · {o['verification_status']}",
+                    "status": o["verification_status"],
+                    "score": score - 80,
+                    "match_reason": reason,
+                })
+
+    candidates.sort(key=lambda x: (-x["score"], x["title"].lower()))
+    counts = {
+        "part": sum(1 for c in candidates if c["type"] == "part"),
+        "request": sum(1 for c in candidates if c["type"] == "request"),
+        "task": sum(1 for c in candidates if c["type"] == "task"),
+        "supplier": sum(1 for c in candidates if c["type"] == "supplier"),
+    }
+    return {
+        "query": query,
+        "total": len(candidates),
+        "ai_used": ai_used,
+        "ai_summary": ai_summary,
+        "expanded_terms": expanded_terms,
+        "counts": counts,
+        "results": candidates[:limit],
+    }

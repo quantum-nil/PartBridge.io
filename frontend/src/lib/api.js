@@ -77,6 +77,10 @@ export const api = {
     request('/parse', { method: 'POST', body: JSON.stringify({ free_text, specs }) }),
   visionScan: (payload) => request('/vision-scan', { method: 'POST', body: JSON.stringify(payload) }),
   aiInsight: (kind, data) => request('/ai/insight', { method: 'POST', body: JSON.stringify({ kind, data }) }),
+  aiSuggest: (q, { limit = 18, useAi = false, signal } = {}) => {
+    const qs = new URLSearchParams({ q: q || '', limit: String(limit), use_ai: useAi ? 'true' : 'false' }).toString();
+    return request(`/ai/suggest?${qs}`, { signal });
+  },
   getAILogs: (limit = 30) => request(`/ai/logs?limit=${limit}`),
   ocrExtract: (raw_text) =>
     request('/ocr/extract', { method: 'POST', body: JSON.stringify({ raw_text }) }),
