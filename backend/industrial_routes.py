@@ -817,3 +817,47 @@ def get_supplier_scorecard(org_id: str):
         "composite_score": composite,
         "tier": "gold" if composite >= 80 else ("silver" if composite >= 60 else "standard"),
     }
+
+
+@router.get("/api/analytics/cluster-heatmap")
+def get_cluster_supply_demand_heatmap():
+    """Feature 78: Per-cluster supply vs demand gap ratio comparing active stock units against open requested units."""
+    with db_session() as conn:
+        supply_rows = conn.execute(
+            """SELECT o.cluster, COUNT(l.id) AS active_listings, COALESCE(SUM(l.quantity), 0) AS active_units
+               FROM inventory_listings l
+               JOIN organisations o ON l.supplier_org_id = o.id
+               WHERE l.status = 'active' AND l.quantity > 0
+               GROUP BY o.cluster"""
+        ).fetchall()
+        demand_rows = conn.execute(
+            """SELECT delivery_cluster AS cluster, COUNT(id) AS open_requests, COALESCE(SUM(quantity), 0) AS requested_units
+               FROM requests
+               WHERE status NOT IN ('fulfilled', 'closed')
+               GROUP BY delivery_cluster"""
+        ).fetchall()
+
+    clusters: dict[str, dict] = {}
+    for r in supply_rows:
+        c = r["cluster"] or "Unknown"
+        clusters.setdefault(c, {"cluster": c, "active_listings": 0, "active_units": 0, "open_requests": 0, "requested_units": 0})
+        clusters[c]["active_listings"] = int(r["active_listings"])
+        clusters[c]["active_units"] = int(r["active_units"])
+    for r in demand_rows:
+        c = r["cluster"] or "Unknown"
+        clusters.setdefault(c, {"cluster": c, "active_listings": 0, "active_units": 0, "open_requests": 0, "requested_units": 0})
+        clusters[c]["open_requests"] = int(r["open_requests"])
+        clusters[c]["requested_units"] = int(r["requested_units"])
+
+    items = []
+    for data in clusters.values():
+        req_u = data["requested_units"]
+        sup_u = data["active_units"]
+        ratio = round(sup_u / req_u, 2) if req_u > 0 else (None if sup_u == 0 else float(sup_u))
+        status = "deficit" if sup_u < req_u else ("tight" if req_u > 0 and sup_u < req_u * 2 else "healthy")
+        data["coverage_ratio"] = ratio
+        data["balance_status"] = status
+        items.append(data)
+
+    items.sort(key=lambda x: (0 if x["balance_status"] == "deficit" else (1 if x["balance_status"] == "tight" else 2), x["cluster"]))
+    return {"cluster_count": len(items), "clusters": items}
