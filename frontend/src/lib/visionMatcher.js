@@ -163,8 +163,17 @@ async function tryBackendGeminiScan(imageUrl, scan, onProgress) {
     });
     const data = await scan({ image_base64: base64, mime_type: blob.type || 'image/jpeg' }, onProgress);
     return data || null;
-  } catch {
-    return { configured: false, error: 'The scanner could not reach the backend. Check the app connection.' };
+  } catch (err) {
+    const msg = String(err?.message || '').toLowerCase();
+    let error = 'The scanner could not reach the backend. Use quick-pick parts below or retry.';
+    if (msg.includes('timeout') || msg.includes('abort')) {
+      error = 'Vision scan timed out. Please retry or select parts manually below.';
+    } else if (msg.includes('429') || msg.includes('quota') || msg.includes('rate')) {
+      error = 'Gemini quota/rate limit reached. Wait a moment or add parts manually below.';
+    } else if (msg.includes('503') || msg.includes('unavailable') || msg.includes('model')) {
+      error = 'Gemini Vision model is temporarily unavailable. Use quick-pick parts below.';
+    }
+    return { configured: false, error };
   }
 }
 
