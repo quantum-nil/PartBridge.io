@@ -396,3 +396,35 @@ def bulk_adjust_inventory(payload: BulkStockAdjustPayload):
             results.append({"listing_id": adj.listing_id, "previous_qty": row["quantity"], "new_qty": new_qty, "status": new_status})
         log_audit(conn, "usr-sup-1", "supplier", "inventory_listing", "bulk_adjust", "cycle_count_adjusted", {"count": len(results)})
     return {"adjusted_count": len(results), "results": results}
+
+
+@router.get("/api/tasks/checklist-health")
+def get_task_checklist_health():
+    """Feature 66: Aggregate sub-checklist completion across all open industrial tasks."""
+    import json
+
+    with db_session() as conn:
+        rows = conn.execute("SELECT id, title, status, checklist_json FROM industrial_tasks").fetchall()
+    total_steps = 0
+    done_steps = 0
+    incomplete_tasks = []
+    for r in rows:
+        items = json.loads(r["checklist_json"] or "[]")
+        t_total = len(items)
+        t_done = sum(1 for c in items if c.get("done"))
+        total_steps += t_total
+        done_steps += t_done
+        if r["status"] != "done" and t_total > 0 and t_done < t_total:
+            incomplete_tasks.append({
+                "task_id": r["id"],
+                "title": r["title"],
+                "done_steps": t_done,
+                "total_steps": t_total,
+                "completion_pct": round((t_done / t_total) * 100, 1),
+            })
+    return {
+        "total_steps": total_steps,
+        "completed_steps": done_steps,
+        "overall_pct": round((done_steps / max(1, total_steps)) * 100, 1),
+        "incomplete_open_tasks": incomplete_tasks,
+    }
