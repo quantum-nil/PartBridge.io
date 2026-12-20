@@ -389,7 +389,9 @@ export default function VisionScannerView({
                               Manual
                             </span>
                           ) : (
-                            <span>{part.confidence}% AI conf.</span>
+                            <span title="Uncalibrated model score — verify part compatibility before ordering">
+                              Est. score {part.confidence} (uncalibrated)
+                            </span>
                           )}
                         </div>
                       </div>
