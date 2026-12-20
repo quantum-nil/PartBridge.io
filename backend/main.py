@@ -24,7 +24,8 @@ from pydantic import BaseModel, Field
 
 import config  # noqa: F401 - loads local .env before other modules read os.environ
 from ai_services import extract_with_llm_or_fallback
-from auth import enforce_roles_if_enabled, get_optional_user
+from auth import assert_production_security, enforce_roles_if_enabled, get_optional_user
+from auth_middleware import check_request_auth
 from database import db_session, init_db, log_audit, utc_now_iso
 from enterprise_routes import router as enterprise_router
 from industrial_routes import router as industrial_router
@@ -35,6 +36,7 @@ from seed_enterprise import seed_enterprise_data
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    assert_production_security()
     init_db()
     seed_database(force=False)
     seed_enterprise_data()
@@ -77,7 +79,11 @@ async def rate_limit_middleware(request: Request, call_next):
 
     req_id = request.headers.get("x-request-id") or f"pb-{uuid.uuid4().hex[:10]}"
     t0 = time.perf_counter()
-    response = await call_next(request)
+    try:
+        check_request_auth(request)
+        response = await call_next(request)
+    except HTTPException as exc:
+        response = JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
     elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
     response.headers["X-Request-ID"] = req_id

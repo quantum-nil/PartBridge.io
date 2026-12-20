@@ -21,9 +21,15 @@ REFRESH_TTL_SECONDS = int(os.environ.get("PARTBRIDGE_REFRESH_TTL", str(60 * 60 *
 _DEFAULT_DEV_SECRET = "partbridge-dev-secret-change-in-prod-2026"
 
 
+def get_jwt_secret() -> str:
+    """Resolve current JWT signing secret from environment (falling back to module default)."""
+    return os.environ.get("PARTBRIDGE_JWT_SECRET", JWT_SECRET).strip() or _DEFAULT_DEV_SECRET
+
+
 def is_jwt_secret_safe() -> bool:
     """Return True when a non-default secret of at least 32 characters is configured."""
-    return JWT_SECRET != _DEFAULT_DEV_SECRET and len(JWT_SECRET) >= 32
+    secret = get_jwt_secret()
+    return secret != _DEFAULT_DEV_SECRET and len(secret) >= 32
 
 
 def assert_production_security() -> None:
@@ -69,7 +75,7 @@ def create_access_token(payload: dict[str, Any], ttl_seconds: int = TOKEN_TTL_SE
     h_b64 = _b64url_encode(json.dumps(header, separators=(",", ":")).encode("utf-8"))
     b_b64 = _b64url_encode(json.dumps(body, separators=(",", ":")).encode("utf-8"))
     signing_input = f"{h_b64}.{b_b64}".encode("ascii")
-    sig = hmac.new(JWT_SECRET.encode("utf-8"), signing_input, hashlib.sha256).digest()
+    sig = hmac.new(get_jwt_secret().encode("utf-8"), signing_input, hashlib.sha256).digest()
     return f"{h_b64}.{b_b64}.{_b64url_encode(sig)}"
 
 
@@ -192,7 +198,7 @@ def decode_access_token(token: str) -> dict[str, Any]:
         raise HTTPException(status_code=401, detail="Malformed authentication token")
     h_b64, b_b64, sig_b64 = parts
     signing_input = f"{h_b64}.{b_b64}".encode("ascii")
-    expected_sig = _b64url_encode(hmac.new(JWT_SECRET.encode("utf-8"), signing_input, hashlib.sha256).digest())
+    expected_sig = _b64url_encode(hmac.new(get_jwt_secret().encode("utf-8"), signing_input, hashlib.sha256).digest())
     if not hmac.compare_digest(sig_b64, expected_sig):
         raise HTTPException(status_code=401, detail="Invalid token signature")
     payload = json.loads(_b64url_decode(b_b64).decode("utf-8"))

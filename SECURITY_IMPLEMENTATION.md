@@ -14,7 +14,8 @@
 | **SSRF Protection** | `validate_outbound_url()` blocks loopback, private RFC1918, link-local, metadata hosts, and non-HTTP schemes | `test_malicious_uploads_and_ssrf_guards` |
 | **Malicious Upload Guard** | `validate_upload_safety()` enforces extension allowlist, path traversal rejection, MIME allowlist, size cap (10 MB), PNG/PDF magic bytes | `test_malicious_uploads_and_ssrf_guards` |
 | **Security Headers** | HSTS, CSP, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `X-Request-ID` | Live HTTP verified |
-| **Production Secret Guard** | `assert_production_security()` blocks enforcement mode with the default dev JWT secret | Code & auth module audit |
+| **Production Secret Guard** | `assert_production_security()` called inside FastAPI `lifespan` in `backend/main.py` — refuses startup if `PARTBRIDGE_ENFORCE_AUTH=true` with default or `<32`-char secret | `test_startup_guard_blocks_unsafe_secrets` |
+| **Global Per-Route Auth & RBAC Middleware** | `backend/auth_middleware.py` wired into `main.py` middleware enforcing Bearer JWT + permission mapping across all routes (`main.py`, `enterprise_routes.py`, `industrial_routes.py`) when `PARTBRIDGE_ENFORCE_AUTH=true` | `test_global_auth_guard.py` (**5/5 PASS**) |
 | **Machine-Readable Test Matrix** | `authorization_test_matrix.json` documenting role × permission expectations | Repo root |
 
 ## 2. Honest Open Items (Not Claimed Complete)
