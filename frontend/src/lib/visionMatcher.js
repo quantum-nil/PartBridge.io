@@ -5,12 +5,20 @@ import { api } from './api.js';
 import { PART_LABELS } from './visionLabels.js';
 export { PART_LABELS };
 
-// Buyer's default Nagpur MIDC Industrial Hub coordinates
-export const DEFAULT_BUYER_LOCATION = {
-  label: 'Hingna MIDC Zone, Nagpur',
-  lat: 21.1066,
-  lng: 78.9935,
-};
+// Plant locations buyers can select (P1 #15)
+export const PLANT_LOCATIONS = [
+  { id: 'hingna', label: 'Hingna MIDC Zone, Nagpur', cluster: 'MIDC Hingna', lat: 21.1162, lng: 78.9963 },
+  { id: 'butibori', label: 'Butibori MIDC, Nagpur', cluster: 'MIDC Butibori', lat: 20.9288, lng: 78.9834 },
+  { id: 'pune', label: 'Chakan MIDC, Pune', cluster: 'Pune Chakan MIDC', lat: 18.7606, lng: 73.8636 },
+  { id: 'mumbai', label: 'Thane Industrial Estate, Mumbai', cluster: 'Mumbai Thane Estate', lat: 19.2183, lng: 72.9781 },
+  { id: 'chennai', label: 'Sriperumbudur, Chennai', cluster: 'Chennai Sriperumbudur', lat: 12.9675, lng: 79.9419 },
+  { id: 'ahmedabad', label: 'Sanand GIDC, Ahmedabad', cluster: 'Ahmedabad Sanand GIDC', lat: 22.9922, lng: 72.3812 },
+  { id: 'bengaluru', label: 'Peenya Industrial Area, Bengaluru', cluster: 'Bengaluru Peenya', lat: 13.0285, lng: 77.5197 },
+  { id: 'manesar', label: 'IMT Manesar, Delhi NCR', cluster: 'Delhi NCR Manesar', lat: 28.3596, lng: 76.9355 },
+];
+
+// Buyer's default plant location
+export const DEFAULT_BUYER_LOCATION = PLANT_LOCATIONS[0];
 
 // Verified nearby seller businesses (Nagpur MIDC cluster)
 export const NEARBY_SELLERS = [
@@ -184,59 +192,142 @@ export async function analyzePartImage({ imageUrl, onProgress, scan = api.vision
   };
 }
 
-export function matchSellersForParts({
+function estimateEtaFromDistance(km) {
+  if (km <= 8) return 'Est. 1–2 hrs (road)';
+  if (km <= 25) return 'Est. 2–4 hrs (road)';
+  if (km <= 80) return 'Est. same-day / 4–8 hrs';
+  return 'Est. 1–3 days (freight)';
+}
+
+function listingMatchesPart(inv, part) {
+  const hay = `${inv.title || ''} ${inv.canonical_name || ''} ${inv.mpn || ''} ${inv.category || ''} ${inv.description || ''}`.toLowerCase();
+  const labelKey = String(part.labelId || '').toLowerCase();
+  const partName = String(part.name || '').toLowerCase();
+  const mpn = String(part.mpn || '').trim().toLowerCase();
+  if (mpn.length >= 3 && hay.includes(mpn)) return true;
+  if (labelKey && hay.includes(labelKey)) return true;
+  const tokens = partName.split(/\s+/).filter((t) => t.length >= 4);
+  return tokens.some((t) => hay.includes(t));
+}
+
+// Primary API (P0 #02, #03, P1 #16):
+// Returns { inventoryMatches, specialtySuggestions } with inventory evidence strictly separated.
+export function matchSellersDetailed({
   parts = [],
   backendInventory = [],
   maxRadiusKm = 30,
   buyerLoc = DEFAULT_BUYER_LOCATION,
 }) {
   const activeParts = parts.filter((p) => p.checked !== false);
-  if (activeParts.length === 0) return [];
+  if (activeParts.length === 0) {
+    return { inventoryMatches: [], specialtySuggestions: [] };
+  }
 
-  const sellerResults = NEARBY_SELLERS.map((seller) => {
+  // 1. Group actual inventory-backed suppliers from backendInventory
+  const groups = new Map();
+  for (const inv of backendInventory || []) {
+    const qty = Number(inv.quantity || 0);
+    if (qty <= 0 || inv.status === 'sold_out') continue;
+    const hits = activeParts.filter((p) => listingMatchesPart(inv, p));
+    if (hits.length === 0) continue;
+
+    const orgId = inv.supplier_org_id || inv.supplier_name || 'unknown-supplier';
+    if (!groups.has(orgId)) {
+      const lat = Number(inv.lat ?? buyerLoc.lat);
+      const lng = Number(inv.lon ?? inv.lng ?? buyerLoc.lng);
+      const distanceKm = haversineKm(buyerLoc.lat, buyerLoc.lng, lat, lng);
+      groups.set(orgId, {
+        id: orgId,
+        supplierOrgId: inv.supplier_org_id || null,
+        name: inv.supplier_name || 'Verified Supplier',
+        area: inv.cluster || 'Industrial Cluster',
+        lat,
+        lng,
+        distanceKm,
+        distanceLabel: `${distanceKm} km straight-line`,
+        dispatch: estimateEtaFromDistance(distanceKm),
+        verified: (inv.verification_status || '') === 'verified',
+        verificationStatus: inv.verification_status || 'pending',
+        responseScore: Number(inv.response_reliability ?? 0.85),
+        evidenceType: 'inventory_backed',
+        matchedListings: [],
+        matchedPartIds: new Set(),
+        matchedItemsMap: new Map(),
+      });
+    }
+    const g = groups.get(orgId);
+    g.matchedListings.push({
+      listing_id: inv.id,
+      mpn: inv.mpn,
+      canonical_name: inv.canonical_name || inv.title,
+      quantity: qty,
+      unit_price: inv.unit_price,
+      currency: inv.currency || 'INR',
+      condition: inv.condition || 'new_oem',
+      freshness_status: inv.freshness_status || 'recent',
+    });
+    for (const p of hits) {
+      g.matchedPartIds.add(p.id);
+      g.matchedItemsMap.set(p.id, p);
+    }
+  }
+
+  const inventoryMatches = Array.from(groups.values())
+    .filter((s) => s.distanceKm <= maxRadiusKm)
+    .map((s) => {
+      const matchedItems = Array.from(s.matchedItemsMap.values());
+      const prices = s.matchedListings.map((l) => Number(l.unit_price || 0)).filter((n) => n > 0);
+      const priceTier =
+        prices.length > 0
+          ? prices.length === 1
+            ? `₹${Math.round(prices[0]).toLocaleString()}`
+            : `₹${Math.round(Math.min(...prices)).toLocaleString()} – ₹${Math.round(Math.max(...prices)).toLocaleString()}`
+          : 'Quote on enquiry';
+      const attrMatch = matchedItems.length / activeParts.length;
+      const stockConf = s.matchedListings.some((l) => l.freshness_status === 'fresh' || l.freshness_status === 'recent') ? 0.94 : 0.65;
+      const verScore = s.verified ? 1.0 : 0.5;
+      const proxScore = Math.max(0.1, 1 - s.distanceKm / Math.max(25, maxRadiusKm));
+      const rankScore = Math.round(
+        (0.4 * attrMatch + 0.2 * stockConf + 0.15 * verScore + 0.15 * proxScore + 0.1 * s.responseScore) * 100
+      );
+      return {
+        ...s,
+        matchedItems,
+        priceTier,
+        coverage: `${matchedItems.length}/${activeParts.length}`,
+        primaryListingId: s.matchedListings[0]?.listing_id || null,
+        rankScore,
+      };
+    })
+    .sort((a, b) => b.rankScore - a.rankScore || a.distanceKm - b.distanceKm);
+
+  const inventoryNames = new Set(inventoryMatches.map((s) => s.name.toLowerCase()));
+
+  // 2. Specialty-only directory suggestions (NO confirmed matching inventory!)
+  const specialtySuggestions = NEARBY_SELLERS.map((seller) => {
+    if (inventoryNames.has(seller.name.toLowerCase())) return null;
     const distanceKm = haversineKm(buyerLoc.lat, buyerLoc.lng, seller.lat, seller.lng);
     if (distanceKm > maxRadiusKm) return null;
-
-    // Check which detected parts this seller supplies
-    const matchedItems = activeParts.filter((p) => {
-      const hasSpecialty = seller.specialties.includes(p.labelId);
-      const hasBackendHit = backendInventory.some((inv) => {
-        const sellerName = String(inv.supplier_name || '').toLowerCase();
-        if (sellerName !== seller.name.toLowerCase()) return false;
-        const hay = `${inv.title || ''} ${inv.canonical_name || ''} ${inv.mpn || ''} ${inv.category || ''}`.toLowerCase();
-        const mpn = String(p.mpn || '').trim().toLowerCase();
-        return hay.includes(p.labelId) || (mpn.length > 0 && hay.includes(mpn));
-      });
-      return hasSpecialty || hasBackendHit;
-    });
-
+    const matchedItems = activeParts.filter((p) => seller.specialties.includes(p.labelId));
     if (matchedItems.length === 0) return null;
-
-    // PartBridge Exact 5-Factor Ranking Formula:
-    // 0.40 * attribute_match + 0.20 * stock_confidence + 0.15 * supplier_verification + 0.15 * proximity + 0.10 * response_reliability
-    const attributeMatch = matchedItems.length / activeParts.length;
-    const stockConfidence = seller.verified ? 0.92 : 0.72;
-    const verificationScore = seller.verified ? 1.0 : 0.45;
-    const proximityScore = Math.max(0.15, 1 - distanceKm / Math.max(25, maxRadiusKm));
-    const responseScore = seller.responseScore;
-
-    const rankScore = Math.round(
-      (0.4 * attributeMatch +
-        0.2 * stockConfidence +
-        0.15 * verificationScore +
-        0.15 * proximityScore +
-        0.1 * responseScore) *
-        100
-    );
-
     return {
       ...seller,
       distanceKm,
+      distanceLabel: `${distanceKm} km straight-line`,
+      dispatch: estimateEtaFromDistance(distanceKm),
+      evidenceType: 'specialty_only',
       matchedItems,
+      matchedListings: [],
       coverage: `${matchedItems.length}/${activeParts.length}`,
-      rankScore,
+      rankScore: null,
     };
-  }).filter(Boolean);
+  })
+    .filter(Boolean)
+    .sort((a, b) => a.distanceKm - b.distanceKm);
 
-  return sellerResults.sort((a, b) => b.rankScore - a.rankScore || a.distanceKm - b.distanceKm);
+  return { inventoryMatches, specialtySuggestions };
+}
+
+export function matchSellersForParts(args) {
+  return matchSellersDetailed(args).inventoryMatches;
 }

@@ -283,8 +283,42 @@ function AppContent({ initialRole = 'buyer', onExitDemo }) {
         {activeTab === 'scanner' && (
           <VisionScannerView
             inventory={inventory}
-            onSendEnquiry={(seller, items) => {
-              notify(`RFQ sent to ${seller.name} for ${items.length} part(s)!`);
+            onSendEnquiry={async (seller, items, meta = {}) => {
+              const primary = items[0] || { name: 'Industrial Spare Part', mpn: '', category: '', qty: 1 };
+              const totalQty = items.reduce((s, it) => s + (Number(it.qty) || 1), 0) || 1;
+              const summary = items.map((it) => `${it.name}${it.mpn ? ` (${it.mpn})` : ''} ×${it.qty || 1}`).join(', ');
+              const sessionOrg = (() => {
+                try { return JSON.parse(localStorage.getItem('partbridge_session') || 'null')?.org_id; } catch { return null; }
+              })();
+              const reqPayload = {
+                buyer_org_id: sessionOrg || 'org-buyer-1',
+                title: `Scan RFQ: ${primary.name}${items.length > 1 ? ` +${items.length - 1} more` : ''}`,
+                free_text: `AI Scan enquiry for ${seller.name}: ${summary}`,
+                category: primary.category || '',
+                mpn: primary.mpn || '',
+                quantity: totalQty,
+                urgency: 'high',
+                delivery_cluster: meta?.buyerLoc?.cluster || 'MIDC Hingna',
+                needed_by_hours: 24,
+              };
+              const createdReq = await api.createRequest(reqPayload);
+              let offerCreated = false;
+              if (seller.primaryListingId) {
+                await api.createOffer(createdReq.id, {
+                  listing_id: seller.primaryListingId,
+                  quantity_offered: primary.qty || 1,
+                  lead_time_hours: 24,
+                  message: `Scanner enquiry (${seller.evidenceType === 'inventory_backed' ? 'stock-matched' : 'availability check'}): ${summary}`,
+                });
+                offerCreated = true;
+              }
+              await refreshAll();
+              notify(
+                offerCreated
+                  ? `Request ${createdReq.id} & enquiry saved for ${seller.name}`
+                  : `Availability request ${createdReq.id} saved for ${seller.name}`
+              );
+              return createdReq;
             }}
             onInspect3D={(part) => {
               if (demo) {

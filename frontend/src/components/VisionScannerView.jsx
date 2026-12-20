@@ -7,9 +7,10 @@ import {
 } from 'lucide-react';
 import {
   PART_LABELS,
+  PLANT_LOCATIONS,
   DEFAULT_BUYER_LOCATION,
   analyzePartImage,
-  matchSellersForParts,
+  matchSellersDetailed,
 } from '../lib/visionMatcher';
 import { PartMini3D } from './PartsBreakdown3D';
 
@@ -28,20 +29,29 @@ export default function VisionScannerView({
   const [progress, setProgress] = useState({ pct: 0, text: '' });
   const [engineInfo, setEngineInfo] = useState(null);
   const [ocrCodes, setOcrCodes] = useState([]);
+  const [ocrText, setOcrText] = useState('');
   const [detectedParts, setDetectedParts] = useState([]);
   const [radiusKm, setRadiusKm] = useState(30);
+  const [buyerLocId, setBuyerLocId] = useState(DEFAULT_BUYER_LOCATION.id);
   const [manualInput, setManualInput] = useState('');
   const [sentSellerIds, setSentSellerIds] = useState({});
+  const [sendingSellerId, setSendingSellerId] = useState(null);
+  const [rfqError, setRfqError] = useState('');
 
-  const matchedSellers = useMemo(
+  const buyerLoc = useMemo(
+    () => PLANT_LOCATIONS.find((l) => l.id === buyerLocId) || DEFAULT_BUYER_LOCATION,
+    [buyerLocId]
+  );
+
+  const { inventoryMatches, specialtySuggestions } = useMemo(
     () =>
-      matchSellersForParts({
+      matchSellersDetailed({
         parts: detectedParts,
         backendInventory: inventory,
         maxRadiusKm: radiusKm,
-        buyerLoc: DEFAULT_BUYER_LOCATION,
+        buyerLoc,
       }),
-    [detectedParts, inventory, radiusKm]
+    [detectedParts, inventory, radiusKm, buyerLoc]
   );
 
   async function runScan(url, name, useLiveModel = false) {
@@ -61,6 +71,7 @@ export default function VisionScannerView({
       });
       setDetectedParts(res.detectedParts);
       setOcrCodes(res.ocrCodes || []);
+      setOcrText(res.ocrText || '');
       setEngineInfo({
         engine: res.engine,
         fallbackReason: res.fallbackReason,
@@ -152,9 +163,18 @@ export default function VisionScannerView({
     setManualInput('');
   }
 
-  function handleRFQ(seller) {
-    setSentSellerIds((prev) => ({ ...prev, [seller.id]: true }));
-    onSendEnquiry?.(seller, seller.matchedItems);
+  async function handleRFQ(seller) {
+    if (!onSendEnquiry) return;
+    setSendingSellerId(seller.id);
+    setRfqError('');
+    try {
+      await onSendEnquiry(seller, seller.matchedItems, { buyerLoc });
+      setSentSellerIds((prev) => ({ ...prev, [seller.id]: true }));
+    } catch (err) {
+      setRfqError(err?.message || `Failed to submit enquiry to ${seller.name}. Please try again.`);
+    } finally {
+      setSendingSellerId(null);
+    }
   }
 
   return (
@@ -175,10 +195,22 @@ export default function VisionScannerView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <span className="px-3 py-1.5 rounded-full bg-white/8 border border-white/12 text-[11px] text-[#E6D9C7] flex items-center gap-1.5">
-            <MapPin className="w-3.5 h-3.5 text-[#C7A27C]" />
-            {DEFAULT_BUYER_LOCATION.label}
-          </span>
+          <label className="px-3 py-1.5 rounded-full bg-white/8 border border-white/12 text-[11px] text-[#E6D9C7] flex items-center gap-1.5">
+            <MapPin className="w-3.5 h-3.5 text-[#C7A27C] shrink-0" />
+            <span className="sr-only">Plant location</span>
+            <select
+              aria-label="Select plant location"
+              value={buyerLocId}
+              onChange={(e) => setBuyerLocId(e.target.value)}
+              className="bg-transparent text-[#E6D9C7] text-[11px] focus:outline-none cursor-pointer"
+            >
+              {PLANT_LOCATIONS.map((loc) => (
+                <option key={loc.id} value={loc.id} className="text-[#1D1B18] bg-[#F6F3EE]">
+                  {loc.label}
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             onClick={() => fileInputRef.current?.click()}
             className="bg-[#F6F3EE] text-[#1D1B18] px-4 py-2 rounded-full text-xs font-bold flex items-center gap-2 hover:bg-[#D8CBB8] transition cursor-pointer shadow-lg"
@@ -264,6 +296,14 @@ export default function VisionScannerView({
                     <span>{engineInfo.fallbackReason}</span>
                   </div>
                 )}
+              </div>
+            )}
+            {ocrText && !scanning && (
+              <div className="text-left rounded-xl bg-white/80 border border-[#1D1B18]/10 px-3 py-2 text-[10.5px] text-[#4C443A]">
+                <div className="font-bold uppercase tracking-wider text-[9px] text-[#7D5A3B] mb-0.5">
+                  Extracted OCR Text (Review)
+                </div>
+                <div className="font-mono whitespace-pre-wrap break-words max-h-20 overflow-y-auto">{ocrText}</div>
               </div>
             )}
           </div>
@@ -397,15 +437,15 @@ export default function VisionScannerView({
           </div>
         </div>
 
-        {/* RIGHT: Ranked Nearby Seller Businesses */}
+        {/* RIGHT: Ranked Nearby Seller Businesses (Inventory-backed first, specialty-only separated) */}
         <div className="xl:col-span-7 luxury-glass-strong rounded-[26px] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-[#1D1B18]">
-                Nearby Seller Businesses ({matchedSellers.length})
+                Inventory-Backed Sellers ({inventoryMatches.length})
               </h2>
               <div className="text-[11px] text-[#6E6254]">
-                Ranked via Haversine distance + PartBridge 5-factor formula
+                Matched against live supplier stock · Straight-line distance shown separately from road ETA
               </div>
             </div>
 
@@ -427,90 +467,156 @@ export default function VisionScannerView({
             </div>
           </div>
 
+          {rfqError && (
+            <div className="rounded-xl bg-rose-50 border border-rose-200 text-rose-800 px-3.5 py-2.5 text-xs font-bold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{rfqError}</span>
+            </div>
+          )}
+
           {scanning ? (
             <div className="py-16 flex flex-col items-center justify-center gap-3 text-xs text-[#6E6254]">
               <Loader2 className="w-7 h-7 text-[#7D5A3B] animate-spin" />
-              <span>Scanning image & ranking nearby MIDC sellers...</span>
+              <span>Scanning image & matching live supplier inventory...</span>
             </div>
-          ) : matchedSellers.length === 0 ? (
+          ) : inventoryMatches.length === 0 && specialtySuggestions.length === 0 ? (
             <div className="py-14 px-6 rounded-2xl bg-white/55 border border-[#1D1B18]/8 text-center space-y-1.5">
-              <div className="text-sm font-bold text-[#1D1B18]">No sellers matched yet</div>
+              <div className="text-sm font-bold text-[#1D1B18]">No matching sellers within {radiusKm} km</div>
               <div className="text-xs text-[#6E6254]">
-                Upload a part photo or select a quick sample on the left — or widen the search radius.
+                Upload a part photo or select a part on the left — or widen the search radius.
               </div>
             </div>
           ) : (
-            <div className="space-y-3 max-h-[600px] overflow-y-auto pr-0.5">
-              {matchedSellers.map((seller, idx) => {
-                const sent = !!sentSellerIds[seller.id];
-                return (
-                  <div
-                    key={seller.id}
-                    className="rounded-2xl bg-white/85 border border-[#1D1B18]/10 hover:border-[#7D5A3B]/45 p-4 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm"
-                  >
-                    <div className="space-y-1.5 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="w-6 h-6 rounded-full bg-[#24211D] text-[#F6F3EE] text-[10px] font-bold flex items-center justify-center shrink-0">
-                          {idx + 1}
-                        </span>
-                        <span className="text-sm font-bold text-[#1D1B18]">{seller.name}</span>
-                        {seller.verified && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[9.5px] font-bold">
-                            <ShieldCheck className="w-3 h-3" /> KYB Verified
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#6E6254]">
-                        <span className="flex items-center gap-1"><MapPin className="w-3 h-3 text-[#7D5A3B]" /> {seller.area} · <strong className="text-[#1D1B18]">{seller.distanceKm} km</strong></span>
-                        <span className="flex items-center gap-1"><Clock className="w-3 h-3 text-[#7D5A3B]" /> Dispatch {seller.dispatch}</span>
-                        <span className="flex items-center gap-1"><Phone className="w-3 h-3 text-[#7D5A3B]" /> {seller.phone}</span>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                        {seller.matchedItems.map((it) => (
-                          <span
-                            key={it.id}
-                            className="px-2 py-0.5 rounded-full bg-[#24211D]/7 border border-[#1D1B18]/10 text-[10px] font-bold text-[#1D1B18]"
-                          >
-                            {it.name} ×{it.qty}
-                          </span>
-                        ))}
-                        <span className="text-[10px] text-[#6E6254] ml-1">Est. {seller.priceTier}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold text-[#6E6254]">{seller.coverage} match</span>
-                        <span className="px-3 py-1 rounded-full bg-[#24211D] text-[#D8CBB8] text-xs font-bold tabular-nums">
-                          {seller.rankScore}%
-                        </span>
-                      </div>
-
-                      <button
-                        onClick={() => handleRFQ(seller)}
-                        disabled={sent}
-                        className={`px-4 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
-                          sent
-                            ? 'bg-emerald-800 text-white'
-                            : 'luxury-dark-glass hover:scale-[1.03]'
-                        }`}
+            <div className="space-y-4 max-h-[640px] overflow-y-auto pr-0.5">
+              {inventoryMatches.length === 0 ? (
+                <div className="rounded-2xl bg-amber-50/70 border border-amber-200 p-4 text-xs text-amber-900">
+                  <strong>No confirmed stock listings matched inside {radiusKm} km.</strong> Directory suggestions below carry related categories but have no verified listing evidence yet.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {inventoryMatches.map((seller, idx) => {
+                    const sent = !!sentSellerIds[seller.id];
+                    const sending = sendingSellerId === seller.id;
+                    return (
+                      <div
+                        key={seller.id}
+                        className="rounded-2xl bg-white/85 border border-[#1D1B18]/10 hover:border-[#7D5A3B]/45 p-4 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm"
                       >
-                        {sent ? (
-                          <>
-                            <CheckCircle2 className="w-3.5 h-3.5" /> RFQ Sent
-                          </>
-                        ) : (
-                          <>
-                            <Send className="w-3.5 h-3.5" /> Send Enquiry
-                          </>
-                        )}
-                      </button>
-                    </div>
+                        <div className="space-y-1.5 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="w-6 h-6 rounded-full bg-[#24211D] text-[#F6F3EE] text-[10px] font-bold flex items-center justify-center shrink-0">
+                              {idx + 1}
+                            </span>
+                            <span className="text-sm font-bold text-[#1D1B18]">{seller.name}</span>
+                            <span className="px-2 py-0.5 rounded-full bg-[#24211D]/8 text-[#1D1B18] text-[9.5px] font-bold">
+                              Stock Evidence ({seller.matchedListings.length})
+                            </span>
+                            {seller.verified && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[9.5px] font-bold">
+                                <ShieldCheck className="w-3 h-3" /> KYB Verified
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#6E6254]">
+                            <span className="flex items-center gap-1"><MapPin className="w-3 h-3 text-[#7D5A3B]" /> {seller.area} · <strong className="text-[#1D1B18]">{seller.distanceLabel}</strong></span>
+                            <span className="flex items-center gap-1"><Clock className="w-3 h-3 text-[#7D5A3B]" /> {seller.dispatch}</span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                            {seller.matchedListings.slice(0, 3).map((lst) => (
+                              <span
+                                key={lst.listing_id}
+                                className="px-2 py-0.5 rounded-full bg-[#24211D]/7 border border-[#1D1B18]/10 text-[10px] font-bold text-[#1D1B18]"
+                              >
+                                {lst.mpn} · {lst.quantity} in stock
+                              </span>
+                            ))}
+                            <span className="text-[10px] text-[#6E6254] ml-1">{seller.priceTier}</span>
+                          </div>
+                        </div>
+
+                        <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] font-bold text-[#6E6254]">{seller.coverage} match</span>
+                            <span className="px-3 py-1 rounded-full bg-[#24211D] text-[#D8CBB8] text-xs font-bold tabular-nums">
+                              {seller.rankScore}%
+                            </span>
+                          </div>
+
+                          <button
+                            onClick={() => handleRFQ(seller)}
+                            disabled={sent || sending}
+                            className={`px-4 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-75 ${
+                              sent
+                                ? 'bg-emerald-800 text-white'
+                                : 'luxury-dark-glass hover:scale-[1.03]'
+                            }`}
+                          >
+                            {sending ? (
+                              <>
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" /> Saving...
+                              </>
+                            ) : sent ? (
+                              <>
+                                <CheckCircle2 className="w-3.5 h-3.5" /> RFQ Saved
+                              </>
+                            ) : (
+                              <>
+                                <Send className="w-3.5 h-3.5" /> Send Enquiry
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {specialtySuggestions.length > 0 && (
+                <div className="pt-3 border-t border-[#1D1B18]/10 space-y-2.5">
+                  <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.16em] text-[#7D5A3B]">
+                    <span>Specialty Directory Suggestions (No Confirmed Stock)</span>
+                    <span>{specialtySuggestions.length}</span>
                   </div>
-                );
-              })}
+                  {specialtySuggestions.map((seller) => {
+                    const sent = !!sentSellerIds[seller.id];
+                    const sending = sendingSellerId === seller.id;
+                    return (
+                      <div
+                        key={seller.id}
+                        className="rounded-2xl bg-white/55 border border-dashed border-[#1D1B18]/18 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-bold text-[#1D1B18]">{seller.name}</span>
+                            <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[9px] font-bold">
+                              Specialty Only
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-3 text-[10.5px] text-[#6E6254]">
+                            <span>{seller.area} · {seller.distanceLabel}</span>
+                            <span>{seller.dispatch}</span>
+                            <span className="flex items-center gap-1"><Phone className="w-3 h-3" /> {seller.phone}</span>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => handleRFQ(seller)}
+                          disabled={sent || sending}
+                          className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 shrink-0 cursor-pointer border ${
+                            sent
+                              ? 'bg-emerald-800 text-white border-emerald-900'
+                              : 'bg-white/80 text-[#1D1B18] border-[#1D1B18]/15 hover:bg-white'
+                          }`}
+                        >
+                          {sending ? 'Saving...' : sent ? 'Request Logged' : 'Request Availability'}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>
