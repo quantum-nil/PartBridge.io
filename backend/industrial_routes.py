@@ -2359,3 +2359,65 @@ def api_inventory_transfers(min_surplus: int = Query(default=3, ge=1)):
         listings = _load_enriched_listings(conn, include_sold=True)
     transfers = suggest_inter_warehouse_transfers(listings, min_surplus=min_surplus)
     return {"transfer_count": len(transfers), "suggestions": transfers}
+
+
+@router.get("/api/spend/intelligence")
+def api_spend_intelligence():
+    """Prompt 09: Reconciled spend by supplier, category, site, contract vs maverick & HHI."""
+    from spend_intelligence import compute_spend_intelligence
+
+    with db_session() as conn:
+        return compute_spend_intelligence(conn)
+
+
+@router.get("/api/spend/consolidation")
+def api_spend_consolidation():
+    """Category-level supplier consolidation opportunities requiring human review."""
+    from main import _load_enriched_listings
+    from spend_intelligence import find_consolidation_opportunities
+
+    with db_session() as conn:
+        listings = _load_enriched_listings(conn, include_sold=False)
+    opps = find_consolidation_opportunities(listings)
+    return {"opportunity_count": len(opps), "opportunities": opps}
+
+
+@router.get("/api/spend/vendor-risks")
+def api_spend_vendor_risks():
+    """Explainable rule-based vendor & contract expiry risk monitoring."""
+    from spend_intelligence import compute_vendor_risks
+
+    with db_session() as conn:
+        return compute_vendor_risks(conn)
+
+
+class ContractCreatePayload(BaseModel):
+    org_id: str
+    supplier_org_id: str
+    contract_number: str = Field(..., min_length=2)
+    title: str = Field(..., min_length=2)
+    valid_from: str
+    valid_until: str
+    currency: str = "INR"
+    is_preferred: bool = True
+    items: list[dict] = Field(default_factory=list)
+
+
+@router.post("/api/spend/contracts")
+def api_create_contract(payload: ContractCreatePayload):
+    from spend_intelligence import create_vendor_contract
+
+    with db_session() as conn:
+        return create_vendor_contract(conn, **payload.model_dump())
+
+
+@router.get("/api/spend/contract-variance")
+def api_contract_variance(
+    supplier_org_id: str,
+    mpn: str,
+    quoted_unit_price: float = Query(..., ge=0),
+):
+    from spend_intelligence import check_contract_price_variance
+
+    with db_session() as conn:
+        return check_contract_price_variance(conn, supplier_org_id, mpn, quoted_unit_price)

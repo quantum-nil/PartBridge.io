@@ -37,6 +37,7 @@ jobs:
       - run: python tests/test_procurement_engine.py
       - run: python tests/test_maintenance_engine.py
       - run: python tests/test_inventory_intelligence.py
+      - run: python tests/test_spend_intelligence.py
 
   frontend-tests-and-build:
     runs-on: ubuntu-latest
