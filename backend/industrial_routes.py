@@ -909,3 +909,31 @@ def mark_all_notifications_read(target_role: str | None = Query(default=None)):
         updated = cur.rowcount
         log_audit(conn, "system", target_role or "admin", "notification", "bulk", "mark_all_read", {"updated": updated, "target_role": target_role})
     return {"marked_read": updated, "target_role": target_role or "all"}
+
+
+@router.get("/api/system/metrics-summary")
+def get_system_metrics_summary():
+    """Feature 81: Compact JSON telemetry snapshot across inventory, requests, offers, tasks, and alerts."""
+    with db_session() as conn:
+        def _count(sql: str) -> int:
+            return int(conn.execute(sql).fetchone()[0])
+
+        metrics = {
+            "timestamp": utc_now_iso(),
+            "parts_total": _count("SELECT COUNT(*) FROM parts"),
+            "organisations_total": _count("SELECT COUNT(*) FROM organisations"),
+            "verified_organisations": _count("SELECT COUNT(*) FROM organisations WHERE verification_status = 'verified'"),
+            "listings_active": _count("SELECT COUNT(*) FROM inventory_listings WHERE status = 'active' AND quantity > 0"),
+            "listings_zero_stock": _count("SELECT COUNT(*) FROM inventory_listings WHERE quantity = 0 OR status = 'sold_out'"),
+            "listings_reserved": _count("SELECT COUNT(*) FROM inventory_listings WHERE status = 'reserved'"),
+            "requests_open": _count("SELECT COUNT(*) FROM requests WHERE status NOT IN ('fulfilled', 'closed')"),
+            "requests_production_stopped": _count("SELECT COUNT(*) FROM requests WHERE urgency = 'production_stopped' AND status NOT IN ('fulfilled', 'closed')"),
+            "offers_total": _count("SELECT COUNT(*) FROM offers"),
+            "offers_accepted": _count("SELECT COUNT(*) FROM offers WHERE status = 'accepted'"),
+            "shipments_total": _count("SELECT COUNT(*) FROM shipments"),
+            "tasks_open": _count("SELECT COUNT(*) FROM industrial_tasks WHERE status != 'done'"),
+            "tasks_done": _count("SELECT COUNT(*) FROM industrial_tasks WHERE status = 'done'"),
+            "notifications_unread": _count("SELECT COUNT(*) FROM notifications WHERE is_read = 0"),
+            "audit_events_total": _count("SELECT COUNT(*) FROM audit_events"),
+        }
+    return metrics
