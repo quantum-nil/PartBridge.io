@@ -337,3 +337,32 @@ def get_requests_summary():
         "by_category": by_category,
         "by_cluster": by_cluster,
     }
+
+
+@router.get("/api/parts/lookup")
+def lookup_canonical_parts(q: str = Query(default="", min_length=0), limit: int = Query(default=10, ge=1, le=50)):
+    """Feature 64: Fast MPN, manufacturer, name, and alias autocomplete lookup."""
+    import json
+
+    term = q.strip().lower()
+    with db_session() as conn:
+        rows = conn.execute(
+            "SELECT id, category, canonical_name, manufacturer, mpn, model, aliases_json FROM parts ORDER BY mpn ASC"
+        ).fetchall()
+    matches = []
+    for r in rows:
+        aliases = json.loads(r["aliases_json"] or "[]")
+        hay = f"{r['mpn']} {r['canonical_name']} {r['manufacturer']} {r['category']} {' '.join(aliases)}".lower()
+        if not term or term in hay:
+            matches.append({
+                "id": r["id"],
+                "mpn": r["mpn"],
+                "canonical_name": r["canonical_name"],
+                "manufacturer": r["manufacturer"],
+                "category": r["category"],
+                "model": r["model"],
+                "aliases": aliases,
+            })
+        if len(matches) >= limit:
+            break
+    return {"query": q, "count": len(matches), "items": matches}
