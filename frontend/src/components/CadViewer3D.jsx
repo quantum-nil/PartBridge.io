@@ -670,7 +670,7 @@ export default function CadViewer3D({
       {/* Clean Single-Row Top HUD */}
       <div className="relative z-20 flex items-center justify-between gap-2 px-4 sm:px-5 pt-4">
         <span className="px-3 py-1 rounded-full text-[10px] font-bold tracking-[0.14em] uppercase border border-white/15 bg-white/8 text-[#D8CBB8] whitespace-nowrap truncate max-w-[68%]">
-          WebGL 3D CAD · {part?.mpn || 'PART'}
+          Illustrative 3D · {part?.mpn || 'PART'}
         </span>
 
         <div className="flex items-center gap-1.5 shrink-0">
