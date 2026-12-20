@@ -29,6 +29,7 @@ from auth_middleware import check_request_auth
 from database import db_session, init_db, log_audit, utc_now_iso
 from enterprise_routes import router as enterprise_router
 from industrial_routes import router as industrial_router
+from sso_routes import router as sso_router
 from matching import parse_free_text_request, run_matching_engine
 from seed import seed_database
 from seed_enterprise import seed_enterprise_data
@@ -99,6 +100,7 @@ async def rate_limit_middleware(request: Request, call_next):
 
 app.include_router(enterprise_router)
 app.include_router(industrial_router)
+app.include_router(sso_router)
 
 CLUSTER_COORDS: dict[str, tuple[float, float]] = {
     "MIDC Hingna": (21.1162, 78.9963),

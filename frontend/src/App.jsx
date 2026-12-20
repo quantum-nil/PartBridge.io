@@ -15,6 +15,7 @@ import LandingPage from './components/LandingPage';
 import LoginPage from './components/LoginPage';
 import VisionScannerView from './components/VisionScannerView';
 import { WorkspaceProvider, useWorkspace } from './lib/WorkspaceContext';
+import { setAuthToken } from './lib/api';
 import { CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
 
 function AppContent({ initialRole = 'buyer', onExitDemo }) {
@@ -95,6 +96,34 @@ function AppContent({ initialRole = 'buyer', onExitDemo }) {
   useEffect(() => {
     refreshAll();
   }, [refreshAll]);
+
+  // Consume stateless OIDC SSO callback redirect parameters cleanly
+  useEffect(() => {
+    if (demo) return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const ssoToken = params.get('sso_token');
+      if (!ssoToken) return;
+      const session = {
+        role: params.get('sso_role') || 'buyer',
+        name: params.get('sso_name') || params.get('sso_email') || 'SSO User',
+        email: params.get('sso_email') || '',
+        org_id: params.get('sso_org_id') || 'org-buyer-1',
+        remember: true,
+        sso: true,
+      };
+      setAuthToken(ssoToken);
+      localStorage.setItem('partbridge_session', JSON.stringify(session));
+      setWorkspaceSession(session);
+      setRole(session.role);
+      setView('app');
+      setActiveTab('dashboard');
+      window.history.replaceState({}, document.title, window.location.pathname);
+      notify(`Signed in via Enterprise SSO as ${session.name}`);
+    } catch {
+      /* ignore malformed URL params */
+    }
+  }, [demo, notify]);
 
   const loadMatchesFor = useCallback(async (reqObj) => {
     if (!reqObj) return;
