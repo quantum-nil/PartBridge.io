@@ -1192,6 +1192,42 @@ def run_functional_tests():
     t8_pass = any(o["status"] in ("quoted", "accepted") for o in offers)
     results.append({"id": "T8", "name": "Supplier Response Lifecycle", "passed": t8_pass, "detail": f"Verified {len(offers)} live offers across quoted/accepted states"})
 
+    # Test 9: Incomplete specs downgraded from exact_match
+    t9_req = {"mpn": "6205-2RS", "title": "SKF 6205-2RS", "free_text": "SKF 6205-2RS 25x52x15", "category": "Bearings", "manufacturer": "SKF", "specs_json": json.dumps({"bore_mm": 25, "outer_diameter_mm": 52, "width_mm": 15}), "quantity": 1, "condition_pref": "new_oem", "lat": 21.1162, "lon": 78.9963}
+    t9_listing = {"id": "qa-l9", "part_id": "qa-p9", "canonical_name": "Bearing 6205-2RS", "mpn": "6205-2RS", "model": "6205-2RS", "manufacturer": "SKF", "category": "Bearings", "description": "", "aliases": [], "attributes": {"bore_mm": {"value": 25, "unit": "mm"}}, "supplier_org_id": "org-sup-1", "supplier_name": "QA Sup", "cluster": "MIDC Hingna", "verification_status": "verified", "quantity": 5, "condition": "new_oem", "lat": 21.1162, "lon": 78.9963, "response_reliability": 0.9, "status": "active", "confirmed_at": utc_now_iso()}
+    r9 = run_matching_engine(t9_req, [t9_listing])
+    t9_pass = bool(r9["ranked"]) and r9["ranked"][0]["match_type"] == "requires_engineer_review"
+    results.append({"id": "T9", "name": "Incomplete Spec Exact-Match Guard", "passed": t9_pass, "detail": "Exact MPN with missing OD/width downgraded to requires_engineer_review"})
+
+    # Test 10: Manufacturer mismatch downgraded from exact_match
+    t10_listing = {**t9_listing, "id": "qa-l10", "manufacturer": "NSK", "attributes": {"bore_mm": {"value": 25, "unit": "mm"}, "outer_diameter_mm": {"value": 52, "unit": "mm"}, "width_mm": {"value": 15, "unit": "mm"}}}
+    r10 = run_matching_engine(t9_req, [t10_listing])
+    t10_pass = bool(r10["ranked"]) and r10["ranked"][0]["match_type"] == "possible_alternative"
+    results.append({"id": "T10", "name": "Manufacturer Mismatch Classification", "passed": t10_pass, "detail": "NSK listing for SKF request classified as possible_alternative"})
+
+    # Test 11: Refurbished stock blocked from exact OEM match
+    t11_listing = {**t10_listing, "id": "qa-l11", "manufacturer": "SKF", "condition": "refurbished"}
+    r11 = run_matching_engine(t9_req, [t11_listing])
+    t11_pass = bool(r11["ranked"]) and r11["ranked"][0]["match_type"] == "requires_engineer_review"
+    results.append({"id": "T11", "name": "OEM Condition Guardrail", "passed": t11_pass, "detail": "Refurbished listing blocked from exact_match when new_oem required"})
+
+    # Test 12: Partial stock explicit shortfall
+    t12_req = {**t9_req, "quantity": 10}
+    t12_listing = {**t10_listing, "id": "qa-l12", "manufacturer": "SKF", "quantity": 4}
+    r12 = run_matching_engine(t12_req, [t12_listing])
+    t12_pass = bool(r12["ranked"]) and r12["ranked"][0]["quantity_status"] == "partial_stock" and r12["ranked"][0]["shortfall_quantity"] == 6
+    results.append({"id": "T12", "name": "Partial Stock Shortfall Tracking", "passed": t12_pass, "detail": "Flagged 4/10 available with shortfall_quantity=6"})
+
+    # Test 13: Separated match dimensions present
+    t13_dims = r12["ranked"][0].get("dimensions", {}) if r12["ranked"] else {}
+    t13_pass = all(k in t13_dims for k in ("identity", "compatibility", "condition", "quantity", "freshness", "supplier_confirmation"))
+    results.append({"id": "T13", "name": "Separated Match Dimensions", "passed": t13_pass, "detail": "All 6 evaluation dimensions emitted separately"})
+
+    # Test 14: Health endpoint exposes release identification
+    h_info = health()
+    t14_pass = bool(h_info.get("release_sha")) and bool(h_info.get("version"))
+    results.append({"id": "T14", "name": "Release Identification Exposed", "passed": t14_pass, "detail": f"version={h_info.get('version')} sha={h_info.get('release_sha')}"})
+
     passed = sum(1 for r in results if r["passed"])
     return {"passed": passed, "total": len(results), "score_pct": round(100.0 * passed / len(results), 1), "tests": results}
 
