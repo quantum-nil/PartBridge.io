@@ -1,5 +1,6 @@
 import { useWorkspace } from '../lib/WorkspaceContext';
 import React from 'react';
+import SmartSearchInput from './SmartSearchInput';
 import {
   ClipboardList, MessageSquare, CheckCircle2, XCircle, ArrowRight, Clock, MapPin, Download, Search
 } from 'lucide-react';
@@ -72,15 +73,13 @@ export function RequestsView({ requests, role, onSelectRequest, onRefresh }) {
 
       {/* Filter Bar */}
       <div className="surface-card p-3.5 flex flex-wrap items-center gap-2.5">
-        <div className="relative flex-1 min-w-[200px] max-w-sm">
-          <Search className="w-3.5 h-3.5 text-[#6E6254] absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search request, MPN, cluster, buyer..."
-            className="w-full pl-8 pr-3 py-2 rounded-full border border-[#1D1B18]/12 bg-white/75 text-xs focus:outline-none focus:border-[#7D5A3B]"
-          />
-        </div>
+        <SmartSearchInput
+          value={search}
+          onChange={setSearch}
+          entityType="request"
+          placeholder="Smart search request, MPN, cluster..."
+          className="flex-1 min-w-[220px] max-w-sm"
+        />
         <select
           value={urgencyFilter}
           onChange={(e) => setUrgencyFilter(e.target.value)}
@@ -123,7 +122,7 @@ export function RequestsView({ requests, role, onSelectRequest, onRefresh }) {
                 <p className="text-xs text-[#5C5347] line-clamp-2 leading-relaxed">{r.free_text}</p>
                 {role === 'admin' && reviews.filter((v) => v.request_id === r.id).map((v) => (
                   <div key={v.supplier_org_id} className="rounded-xl bg-white/60 px-3 py-2 text-xs text-[#5C5347]">
-                    <strong>{v.supplier_name}</strong> · {v.status}
+                    <strong>{v.supplier_name}</strong>  {v.status}
                     {v.note && <p>{v.note}</p>}
                   </div>
                 ))}

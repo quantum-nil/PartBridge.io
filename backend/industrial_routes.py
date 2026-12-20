@@ -1198,12 +1198,59 @@ def ai_instant_suggest(
                     "match_reason": reason,
                 })
 
+        for off in conn.execute(
+            """SELECT o.id, o.request_id, o.quantity_offered, o.price_optional, o.currency,
+                      o.lead_time_hours, o.status, o.message,
+                      r.title AS request_title, r.mpn, org.legal_name AS supplier_name
+               FROM offers o
+               JOIN requests r ON o.request_id = r.id
+               JOIN organisations org ON o.supplier_org_id = org.id"""
+        ).fetchall():
+            extra = f"{off['supplier_name'] or ''} {off['message'] or ''} {off['status'] or ''} offer quote"
+            score, reason = _score_search_candidate(query, tokens, mpn=off["mpn"] or "", title=f"Offer: {off['request_title']}", extra=extra, extra_terms=expanded_terms)
+            if score > 0:
+                price_txt = f"₹{off['price_optional']}" if off["price_optional"] is not None else "Quote pending"
+                candidates.append({
+                    "id": f"off-{off['id']}",
+                    "entity_id": off["id"],
+                    "type": "offer",
+                    "title": f"Offer for {off['request_title']}",
+                    "subtitle": f"{off['supplier_name']} · {off['quantity_offered']} qty · {price_txt} · {off['status']}",
+                    "mpn": off["mpn"] or "",
+                    "status": off["status"],
+                    "score": score - 70,
+                    "match_reason": reason,
+                })
+
+        for sh in conn.execute(
+            """SELECT s.id, s.request_id, s.carrier, s.tracking_code, s.status, s.notes,
+                      r.title AS request_title, r.mpn
+               FROM shipments s
+               LEFT JOIN requests r ON s.request_id = r.id"""
+        ).fetchall():
+            extra = f"{sh['carrier'] or ''} {sh['tracking_code'] or ''} {sh['status'] or ''} {sh['notes'] or ''} shipment tracking"
+            score, reason = _score_search_candidate(query, tokens, mpn=sh["mpn"] or sh["tracking_code"] or "", title=f"Shipment {sh['tracking_code'] or sh['id']}", extra=extra, extra_terms=expanded_terms)
+            if score > 0:
+                candidates.append({
+                    "id": f"shp-{sh['id']}",
+                    "entity_id": sh["id"],
+                    "type": "shipment",
+                    "title": f"Shipment {sh['tracking_code'] or sh['id']}",
+                    "subtitle": f"{sh['carrier'] or 'Carrier'} · {sh['status']} · {sh['request_title'] or ''}".strip(" ·"),
+                    "mpn": sh["mpn"] or "",
+                    "status": sh["status"],
+                    "score": score - 75,
+                    "match_reason": reason,
+                })
+
     candidates.sort(key=lambda x: (-x["score"], x["title"].lower()))
     counts = {
         "part": sum(1 for c in candidates if c["type"] == "part"),
         "request": sum(1 for c in candidates if c["type"] == "request"),
         "task": sum(1 for c in candidates if c["type"] == "task"),
         "supplier": sum(1 for c in candidates if c["type"] == "supplier"),
+        "offer": sum(1 for c in candidates if c["type"] == "offer"),
+        "shipment": sum(1 for c in candidates if c["type"] == "shipment"),
     }
     return {
         "query": query,

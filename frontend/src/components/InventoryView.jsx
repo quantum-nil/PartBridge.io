@@ -1,5 +1,6 @@
 import { useWorkspace } from '../lib/WorkspaceContext';
 import React, { useState, useMemo } from 'react';
+import SmartSearchInput from './SmartSearchInput';
 import {
   Package, Plus, UploadCloud, CheckCircle2, AlertTriangle, Search,
   Download, X, QrCode, RefreshCw
@@ -122,15 +123,14 @@ export default function InventoryView({ inventory, globalSearch, onRefresh }) {
       {/* Toolbar */}
       <div className="surface-card p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5 flex-1">
-          <div className="relative flex-1 min-w-[200px] max-w-xs">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search MPN, supplier, bin..."
-              className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-emerald-500"
-            />
-          </div>
+          <SmartSearchInput
+            value={search}
+            onChange={setSearch}
+            entityType="part"
+            placeholder="Smart search: d, g, dee, 620, MPN, bin..."
+            className="flex-1 min-w-[220px] max-w-sm"
+            inputClassName="rounded-xl border-slate-200 bg-white focus:border-emerald-500"
+          />
           <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-bold text-slate-600">
             <option value="">All Categories</option>
             {categories.map((c) => <option key={c} value={c}>{c}</option>)}

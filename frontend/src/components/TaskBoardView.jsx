@@ -1,5 +1,6 @@
 import { useWorkspace } from '../lib/WorkspaceContext';
 import React, { useState, useMemo, useEffect } from 'react';
+import SmartSearchInput from './SmartSearchInput';
 import {
   CheckSquare, Plus, Search, LayoutGrid, List, Trash2, CheckCircle2,
   Clock, Filter, User, Tag, X, Users, Repeat, Download, Zap, MessageSquare, Send, Calendar
@@ -178,10 +179,13 @@ export default function TaskBoardView({ tasks, onRefresh }) {
       {/* Toolbar */}
       <div className="surface-card p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 flex-1">
-          <div className="relative flex-1 min-w-[180px] max-w-xs">
-            <Search className="w-3.5 h-3.5 text-[#6E6254] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search tasks, owners, tags..." className="w-full pl-8 pr-3 py-2 rounded-full border border-[#1D1B18]/12 bg-white/75 text-xs focus:outline-none focus:border-[#7D5A3B]" />
-          </div>
+          <SmartSearchInput
+            value={search}
+            onChange={setSearch}
+            entityType="task"
+            placeholder="Smart search tasks, owners, tags..."
+            className="flex-1 min-w-[200px] max-w-sm"
+          />
           <select value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)} className="px-3 py-2 rounded-full border border-[#1D1B18]/12 text-xs bg-white/75 font-bold text-[#2E2923]">
             <option value="">All Priorities</option>
             <option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>

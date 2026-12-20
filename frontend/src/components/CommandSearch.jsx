@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Sparkles, Search, Loader2, Package, FileText, CheckSquare, Building2, X } from 'lucide-react';
+import { Sparkles, Search, Loader2, Package, FileText, CheckSquare, Building2, Tag, Truck, X } from 'lucide-react';
 import { api } from '../lib/api';
 
 function highlightText(text, query) {
@@ -94,6 +94,8 @@ const TYPE_META = {
   request: { label: 'Request', Icon: FileText, cls: 'bg-[#7D5A3B]/12 text-[#6B4A2E]' },
   task: { label: 'Task', Icon: CheckSquare, cls: 'bg-[#2F5D4A]/12 text-[#234A3A]' },
   supplier: { label: 'Supplier', Icon: Building2, cls: 'bg-[#4C453C]/12 text-[#3A352E]' },
+  offer: { label: 'Offer', Icon: Tag, cls: 'bg-[#7D5A3B]/15 text-[#5C4128]' },
+  shipment: { label: 'Shipment', Icon: Truck, cls: 'bg-[#24211D]/10 text-[#1D1B18]' },
 };
 
 export default function CommandSearch({
@@ -205,6 +207,8 @@ export default function CommandSearch({
       request: allResults.filter((r) => r.type === 'request').length,
       task: allResults.filter((r) => r.type === 'task').length,
       supplier: allResults.filter((r) => r.type === 'supplier').length,
+      offer: allResults.filter((r) => r.type === 'offer').length,
+      shipment: allResults.filter((r) => r.type === 'shipment').length,
     };
   }, [remoteData, q, allResults]);
 
@@ -221,6 +225,8 @@ export default function CommandSearch({
       else navigate?.('requests');
     } else if (item.type === 'task') {
       navigate?.('tasks');
+    } else if (item.type === 'offer' || item.type === 'shipment') {
+      navigate?.('offers');
     } else if (item.type === 'supplier') {
       setGlobalSearch?.(item.title);
       navigate?.('inventory');
@@ -297,6 +303,8 @@ export default function CommandSearch({
               { id: 'part', label: `Parts (${counts.part || 0})` },
               { id: 'request', label: `Requests (${counts.request || 0})` },
               { id: 'task', label: `Tasks (${counts.task || 0})` },
+              { id: 'offer', label: `Offers (${counts.offer || 0})` },
+              { id: 'shipment', label: `Shipments (${counts.shipment || 0})` },
               { id: 'supplier', label: `Suppliers (${counts.supplier || 0})` },
             ].map((tab) => (
               <button
