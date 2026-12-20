@@ -310,3 +310,30 @@ def create_reorder_task_from_listing(listing_id: str, reorder_qty: int = Query(d
         )
         log_audit(conn, "usr-buyer-1", "buyer", "task", tid, "reorder_task_created", {"listing_id": listing_id, "reorder_qty": reorder_qty})
     return {"task_id": tid, "title": title, "priority": prio, "linked_listing_id": listing_id}
+
+
+@router.get("/api/requests/summary")
+def get_requests_summary():
+    """Feature 63: Aggregate buyer request counts by status, urgency, category, and cluster."""
+    with db_session() as conn:
+        rows = conn.execute("SELECT status, urgency, category, delivery_cluster, quantity FROM requests").fetchall()
+    by_status: dict[str, int] = {}
+    by_urgency: dict[str, int] = {}
+    by_category: dict[str, int] = {}
+    by_cluster: dict[str, int] = {}
+    total_qty = 0
+    for r in rows:
+        by_status[r["status"]] = by_status.get(r["status"], 0) + 1
+        by_urgency[r["urgency"]] = by_urgency.get(r["urgency"], 0) + 1
+        cat = r["category"] or "Uncategorized"
+        by_category[cat] = by_category.get(cat, 0) + 1
+        by_cluster[r["delivery_cluster"]] = by_cluster.get(r["delivery_cluster"], 0) + 1
+        total_qty += int(r["quantity"] or 0)
+    return {
+        "total_requests": len(rows),
+        "total_requested_units": total_qty,
+        "by_status": by_status,
+        "by_urgency": by_urgency,
+        "by_category": by_category,
+        "by_cluster": by_cluster,
+    }
