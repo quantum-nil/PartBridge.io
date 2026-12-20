@@ -861,3 +861,35 @@ def get_cluster_supply_demand_heatmap():
 
     items.sort(key=lambda x: (0 if x["balance_status"] == "deficit" else (1 if x["balance_status"] == "tight" else 2), x["cluster"]))
     return {"cluster_count": len(items), "clusters": items}
+
+
+@router.get("/api/admin/data-quality")
+def get_data_quality_audit():
+    """Feature 79: Audit listings, parts, and supplier organisations missing critical data or verification."""
+    with db_session() as conn:
+        missing_price = conn.execute(
+            "SELECT id, part_id, supplier_org_id FROM inventory_listings WHERE unit_price IS NULL OR unit_price <= 0"
+        ).fetchall()
+        missing_bin = conn.execute(
+            "SELECT id, part_id, supplier_org_id FROM inventory_listings WHERE bin_location IS NULL OR TRIM(bin_location) = ''"
+        ).fetchall()
+        missing_mpn = conn.execute(
+            "SELECT id, canonical_name, category FROM parts WHERE mpn IS NULL OR TRIM(mpn) = ''"
+        ).fetchall()
+        unverified_orgs = conn.execute(
+            "SELECT id, legal_name, type, verification_status FROM organisations WHERE verification_status != 'verified'"
+        ).fetchall()
+        total_listings = conn.execute("SELECT COUNT(*) AS c FROM inventory_listings").fetchone()["c"]
+        total_parts = conn.execute("SELECT COUNT(*) AS c FROM parts").fetchone()["c"]
+
+    issues = len(missing_price) + len(missing_bin) + len(missing_mpn) + len(unverified_orgs)
+    denom = max(1, int(total_listings) * 2 + int(total_parts) + 4)
+    score = round(max(0.0, 100.0 - (issues / denom) * 100.0), 1)
+    return {
+        "quality_score": score,
+        "total_issues": issues,
+        "missing_price_listings": [dict(r) for r in missing_price],
+        "missing_bin_listings": [dict(r) for r in missing_bin],
+        "missing_mpn_parts": [dict(r) for r in missing_mpn],
+        "unverified_organisations": [dict(r) for r in unverified_orgs],
+    }
