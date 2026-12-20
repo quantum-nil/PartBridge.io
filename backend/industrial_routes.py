@@ -428,3 +428,32 @@ def get_task_checklist_health():
         "overall_pct": round((done_steps / max(1, total_steps)) * 100, 1),
         "incomplete_open_tasks": incomplete_tasks,
     }
+
+
+@router.get("/api/inventory/freshness-report")
+def get_inventory_freshness_report():
+    """Feature 67: Segment active inventory into freshness aging buckets (<=2d, 3-7d, 8-14d, >14d)."""
+    from main import _load_enriched_listings
+
+    with db_session() as conn:
+        listings = _load_enriched_listings(conn, include_sold=False)
+    buckets = {"fresh_0_2d": 0, "recent_3_7d": 0, "aging_8_14d": 0, "stale_over_14d": 0}
+    stale_items = []
+    for it in listings:
+        st = it.get("freshness_status")
+        if st == "fresh":
+            buckets["fresh_0_2d"] += 1
+        elif st == "recent":
+            buckets["recent_3_7d"] += 1
+        elif st == "aging":
+            buckets["aging_8_14d"] += 1
+        else:
+            buckets["stale_over_14d"] += 1
+            stale_items.append({"id": it["id"], "mpn": it["mpn"], "supplier_name": it["supplier_name"], "age_days": it["age_days"]})
+    total = max(1, len(listings))
+    return {
+        "total_active": len(listings),
+        "buckets": buckets,
+        "fresh_or_recent_pct": round(((buckets["fresh_0_2d"] + buckets["recent_3_7d"]) / total) * 100, 1),
+        "stale_items": stale_items,
+    }
