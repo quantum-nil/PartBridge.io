@@ -42,6 +42,7 @@ jobs:
       - run: python tests/test_erp_gateway.py
       - run: python tests/test_failure_recovery.py
       - run: python tests/test_ttl_cache.py
+      - run: python tests/test_system_integration.py
 
   frontend-tests-and-build:
     runs-on: ubuntu-latest
