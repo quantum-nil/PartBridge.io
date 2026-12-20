@@ -202,10 +202,10 @@ export async function analyzePartImage({ imageUrl, onProgress, scan = api.vision
 }
 
 function estimateEtaFromDistance(km) {
-  if (km <= 8) return 'Est. 1–2 hrs (road)';
-  if (km <= 25) return 'Est. 2–4 hrs (road)';
-  if (km <= 80) return 'Est. same-day / 4–8 hrs';
-  return 'Est. 1–3 days (freight)';
+  if (km <= 8) return 'Est. 1–2 hrs (unconfirmed until quoted)';
+  if (km <= 25) return 'Est. 2–4 hrs (unconfirmed until quoted)';
+  if (km <= 80) return 'Est. 4–8 hrs (unconfirmed until quoted)';
+  return 'Est. 1–3 days freight (unconfirmed until quoted)';
 }
 
 function listingMatchesPart(inv, part) {
