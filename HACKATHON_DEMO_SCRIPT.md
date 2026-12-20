@@ -17,6 +17,10 @@
 - **Show:** Switch role Buyer → Supplier (`Confirm & Quote`) → Buyer (`Accept Offer`) → Admin (`Admin QA`).
 - **Say:** *"Each role sees only its own actions — supplier quotes, buyer accepts, and admin oversees verification, audit events, and our 14-point automated QA benchmark."*
 
+## Fallback If External AI (Gemini) Is Unavailable
+- If the backend returns quota/timeout/unavailable status, `AI Scan` displays a clear inline message instead of fabricated guesses.
+- Use the **Quick-Pick Real Parts** grid to add `Bearing`, `Bolt`, `Gear`, etc. (labeled `Manual`), edit MPN inline if needed, and proceed directly through **Inventory-Backed Sellers → Send Enquiry → Matches → Quotes → Admin QA**.
+
 ## 1:25–1:40 · Close (Trust & Verification)
-- **Point to:** Footer release badge (`PartBridge v1.0.0 · <sha>`) and `Synthetic Demo Data` / `Live Workspace` provenance pill.
-- **Say:** *"Deployed with a release-verified FastAPI + Neon Postgres backend, real Three.js illustrative 3D models, and 50+ passing automated tests."*
+- **Point to:** Footer release badge (`UI <sha> · API v1.0.0 (<sha>)`) and `Synthetic Demo Data` / `Live Workspace` provenance pill.
+- **Say:** *"Deployed with release-verified FastAPI + Neon Postgres endpoints, illustrative Three.js 3D models, and 63+ passing automated backend tests."*
