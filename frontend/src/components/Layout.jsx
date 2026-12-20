@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { api } from '../lib/api';
 import CommandSearch from './CommandSearch';
 import {
   Home, Sparkles, GitCompare, CheckSquare, Package,
@@ -49,6 +50,19 @@ export default function Layout({
   const [searchOpen, setSearchOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [releaseInfo, setReleaseInfo] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    if (demo) {
+      setReleaseInfo({ version: '1.0.0', release_sha: 'demo-local' });
+      return undefined;
+    }
+    api.health().then((h) => {
+      if (active && h) setReleaseInfo(h);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [demo]);
 
   const currentUser = ROLES.find((r) => r.id === role) || ROLES[0];
   const visibleIds = demo ? ALL_NAV_ITEMS.map((item) => item.id) : (ROLE_NAV_IDS[role] || ROLE_NAV_IDS.buyer);
@@ -351,6 +365,20 @@ export default function Layout({
             <div key={activeTab} className="view-enter">
               {children}
             </div>
+
+            <footer className="mt-8 pt-3 border-t border-[#1D1B18]/10 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#6E6254]">
+              <span className="flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded-full bg-white/70 border border-[#1D1B18]/10 font-bold uppercase tracking-wider text-[#1D1B18]">
+                  {demo ? 'Synthetic Demo Data' : 'Live Workspace'}
+                </span>
+                <span>Discovery assists engineers — compatibility requires human approval.</span>
+              </span>
+              {releaseInfo && (
+                <span className="font-mono text-[#5C5246]">
+                  PartBridge v{releaseInfo.version || '1.0.0'} · {releaseInfo.release_sha || 'dev'}
+                </span>
+              )}
+            </footer>
           </main>
         </div>
       </div>
