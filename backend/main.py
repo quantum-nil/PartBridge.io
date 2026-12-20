@@ -101,6 +101,12 @@ CLUSTER_COORDS: dict[str, tuple[float, float]] = {
     "Kalmeshwar MIDC": (21.2368, 78.9182),
     "Kamptee Road": (21.1892, 79.1315),
     "Sitabuldi": (21.1458, 79.0882),
+    "Pune Chakan MIDC": (18.7606, 73.8636),
+    "Mumbai Thane Estate": (19.2183, 72.9781),
+    "Chennai Sriperumbudur": (12.9675, 79.9419),
+    "Ahmedabad Sanand GIDC": (22.9922, 72.3812),
+    "Bengaluru Peenya": (13.0285, 77.5197),
+    "Delhi NCR Manesar": (28.3596, 76.9355),
 }
 
 
@@ -338,7 +344,32 @@ def _hydrate_task(r) -> dict[str, Any]:
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "service": "PartBridge API", "timestamp": utc_now_iso()}
+    import os
+    import subprocess
+    release_sha = (
+        os.environ.get("RENDER_GIT_COMMIT")
+        or os.environ.get("GIT_COMMIT")
+        or os.environ.get("RELEASE_SHA")
+        or ""
+    )[:12]
+    if not release_sha:
+        try:
+            release_sha = subprocess.check_output(
+                ["git", "rev-parse", "--short", "HEAD"],
+                stderr=subprocess.DEVNULL,
+                text=True,
+                timeout=2,
+            ).strip()
+        except Exception:
+            release_sha = "unknown"
+    return {
+        "status": "ok",
+        "service": "PartBridge API",
+        "version": app.version,
+        "release_sha": release_sha,
+        "environment": os.environ.get("PARTBRIDGE_ENV", "development"),
+        "timestamp": utc_now_iso(),
+    }
 
 
 @app.get("/api/organisations")
@@ -672,7 +703,10 @@ def get_request_detail(request_id: str):
 
 
 @app.post("/api/requests")
-def create_request(payload: RequestCreate):
+def create_request(
+    payload: RequestCreate,
+    user: dict[str, Any] | None = Depends(get_optional_user),
+):
     now = utc_now_iso()
     rid = f"req-{uuid.uuid4().hex[:6]}"
     lat, lon = CLUSTER_COORDS.get(payload.delivery_cluster, (21.1162, 78.9963))
@@ -694,18 +728,32 @@ def create_request(payload: RequestCreate):
     final_urg = payload.urgency or extracted["fields"].get("urgency", {}).get("value", "medium")
 
     with db_session() as conn:
+        # Derive buyer_org_id and created_by from authenticated user when available (P0 #06)
+        buyer_org_id = payload.buyer_org_id
+        created_by = "usr-buyer-1"
+        actor_role = "buyer"
+        if user:
+            created_by = user.get("sub") or user.get("id") or created_by
+            actor_role = user.get("role") or actor_role
+            if actor_role == "buyer" and user.get("org_id"):
+                buyer_org_id = user["org_id"]
+
+        org_row = conn.execute("SELECT id, legal_name, type FROM organisations WHERE id = ?", (buyer_org_id,)).fetchone()
+        if not org_row:
+            raise HTTPException(status_code=400, detail=f"Invalid buyer_org_id: {buyer_org_id}")
+
         conn.execute(
             """INSERT INTO requests
             (id, buyer_org_id, created_by, part_id, title, category, mpn, manufacturer, free_text, specs_json, extracted_json, missing_fields_json, quantity, urgency, condition_pref, delivery_cluster, lat, lon, needed_by, status, created_at, updated_at)
-            VALUES (?, ?, 'usr-buyer-1', NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)""",
+            VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)""",
             (
-                rid, payload.buyer_org_id, payload.title, final_cat, final_mpn, final_mfg,
+                rid, buyer_org_id, created_by, payload.title, final_cat, final_mpn, final_mfg,
                 payload.free_text, json.dumps(payload.specs), json.dumps(extracted),
                 json.dumps(extracted["missing_critical_fields"]), payload.quantity,
                 final_urg, payload.condition_pref, payload.delivery_cluster, lat, lon, needed_by, now, now,
             ),
         )
-        log_audit(conn, "usr-buyer-1", "buyer", "request", rid, "request_created", {"mpn": final_mpn, "urgency": final_urg})
+        log_audit(conn, created_by, actor_role, "request", rid, "request_created", {"mpn": final_mpn, "urgency": final_urg, "buyer_org_id": buyer_org_id})
 
         # Automatically create a linked industrial to-do task if urgent / production stopped
         if final_urg in ("production_stopped", "high"):
