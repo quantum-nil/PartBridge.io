@@ -1513,3 +1513,137 @@ def get_outbox_events(limit: int = Query(default=30, ge=1, le=100)):
         "dead_letter": sum(1 for x in items if x["status"] == "dead_letter"),
         "events": items,
     }
+
+
+class StockMovementPayload(BaseModel):
+    listing_id: str
+    movement_type: str = Field(..., pattern="^(receipt|issue|adjustment|reservation|release|transfer_in|transfer_out|return)$")
+    qty_delta: int
+    reason: str = ""
+    reference_type: str | None = None
+    reference_id: str | None = None
+    idempotency_key: str | None = None
+
+
+@router.post("/api/inventory/movements")
+def post_stock_movement(payload: StockMovementPayload):
+    """Apply an atomic, negative-stock-preventing, idempotent stock movement."""
+    from data_modernization import record_stock_movement
+
+    with db_session() as conn:
+        try:
+            res = record_stock_movement(
+                conn,
+                listing_id=payload.listing_id,
+                movement_type=payload.movement_type,
+                qty_delta=payload.qty_delta,
+                reason=payload.reason,
+                reference_type=payload.reference_type,
+                reference_id=payload.reference_id,
+                idempotency_key=payload.idempotency_key,
+            )
+            log_audit(conn, "system", "supplier", "stock_movement", res["id"], payload.movement_type, {"qty_delta": payload.qty_delta, "listing_id": payload.listing_id})
+            return res
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+
+
+@router.get("/api/inventory/movements")
+def list_stock_movements(listing_id: str | None = Query(default=None), limit: int = Query(default=50, ge=1, le=200)):
+    from data_modernization import apply_enterprise_schema_upgrade
+
+    with db_session() as conn:
+        apply_enterprise_schema_upgrade(conn)
+        if listing_id:
+            rows = conn.execute(
+                "SELECT * FROM stock_movements WHERE listing_id = ? ORDER BY created_at DESC LIMIT ?",
+                (listing_id, limit),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM stock_movements ORDER BY created_at DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+    return {"count": len(rows), "movements": [dict(r) for r in rows]}
+
+
+class PurchaseOrderPayload(BaseModel):
+    buyer_org_id: str
+    supplier_org_id: str
+    po_number: str = Field(..., min_length=2)
+    total_amount: float = Field(..., ge=0)
+    currency: str = "INR"
+    request_id: str | None = None
+    offer_id: str | None = None
+    idempotency_key: str | None = None
+
+
+@router.post("/api/purchase-orders")
+def post_purchase_order(payload: PurchaseOrderPayload):
+    """Create a tenant-unique, idempotent Purchase Order."""
+    from data_modernization import create_purchase_order
+
+    with db_session() as conn:
+        try:
+            po = create_purchase_order(
+                conn,
+                buyer_org_id=payload.buyer_org_id,
+                supplier_org_id=payload.supplier_org_id,
+                po_number=payload.po_number,
+                total_amount=payload.total_amount,
+                currency=payload.currency,
+                request_id=payload.request_id,
+                offer_id=payload.offer_id,
+                idempotency_key=payload.idempotency_key,
+            )
+            log_audit(conn, "system", "buyer", "purchase_order", po["id"], "created", {"po_number": payload.po_number, "total_amount": payload.total_amount})
+            return po
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+
+
+@router.get("/api/purchase-orders")
+def list_purchase_orders(limit: int = Query(default=50, ge=1, le=200)):
+    from data_modernization import apply_enterprise_schema_upgrade
+
+    with db_session() as conn:
+        apply_enterprise_schema_upgrade(conn)
+        rows = conn.execute(
+            "SELECT * FROM purchase_orders ORDER BY created_at DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+    return {"count": len(rows), "purchase_orders": [dict(r) for r in rows]}
+
+
+class CatalogImportPayload(BaseModel):
+    content: str = Field(..., min_length=1)
+    fmt: str = Field(default="csv", pattern="^(csv|json)$")
+    column_map: dict[str, str] = Field(default_factory=dict)
+
+
+@router.post("/api/catalog/import/preview")
+def preview_catalog_import(payload: CatalogImportPayload):
+    """Preview, validate, normalize, and detect duplicates for a CSV/JSON catalog import."""
+    from data_modernization import parse_import_payload, validate_and_import_parts
+
+    try:
+        rows = parse_import_payload(payload.content, fmt=payload.fmt)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid {payload.fmt} payload: {exc}") from None
+    with db_session() as conn:
+        return validate_and_import_parts(conn, rows, column_map=payload.column_map, dry_run=True)
+
+
+@router.post("/api/catalog/import/commit")
+def commit_catalog_import(payload: CatalogImportPayload):
+    """Validate and commit valid catalog rows with safe partial rejection."""
+    from data_modernization import parse_import_payload, validate_and_import_parts
+
+    try:
+        rows = parse_import_payload(payload.content, fmt=payload.fmt)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid {payload.fmt} payload: {exc}") from None
+    with db_session() as conn:
+        res = validate_and_import_parts(conn, rows, column_map=payload.column_map, dry_run=False)
+        log_audit(conn, "system", "admin", "catalog_import", "batch", "committed", {"imported": res["imported_count"], "duplicates": res["duplicate_count"], "errors": res["error_count"]})
+        return res
