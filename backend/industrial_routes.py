@@ -2139,3 +2139,120 @@ def api_procurement_dashboard():
 
     with db_session() as conn:
         return compute_procurement_dashboard(conn)
+
+
+class AssetCreatePayload(BaseModel):
+    org_id: str
+    asset_code: str = Field(..., min_length=1)
+    name: str = Field(..., min_length=2)
+    site: str = "MIDC Hingna"
+    department: str = "Production"
+    category: str = "machinery"
+    manufacturer: str | None = None
+    model: str | None = None
+    serial_number: str | None = None
+    criticality: str = Field(default="essential", pattern="^(vital|essential|desirable)$")
+    parent_asset_id: str | None = None
+
+
+@router.post("/api/maintenance/assets")
+def api_create_asset(payload: AssetCreatePayload):
+    from maintenance_engine import create_asset
+
+    with db_session() as conn:
+        return create_asset(conn, **payload.model_dump())
+
+
+@router.get("/api/maintenance/assets")
+def api_list_assets(limit: int = Query(default=100, ge=1, le=500)):
+    from maintenance_engine import ensure_maintenance_tables
+
+    with db_session() as conn:
+        ensure_maintenance_tables(conn)
+        rows = conn.execute("SELECT * FROM cmms_assets ORDER BY created_at DESC LIMIT ?", (limit,)).fetchall()
+    return {"count": len(rows), "assets": [dict(r) for r in rows]}
+
+
+class AssetPartLinkPayload(BaseModel):
+    part_id: str
+    mpn: str | None = None
+    required_qty: int = Field(default=1, ge=1)
+    approval_status: str = Field(default="oem_approved", pattern="^(oem_approved|approved_alternative)$")
+    replacement_interval_days: int | None = None
+    notes: str = ""
+
+
+@router.post("/api/maintenance/assets/{asset_id}/parts")
+def api_link_asset_part(asset_id: str, payload: AssetPartLinkPayload):
+    from maintenance_engine import link_approved_part_to_asset
+
+    with db_session() as conn:
+        return link_approved_part_to_asset(conn, asset_id=asset_id, **payload.model_dump())
+
+
+class WorkOrderCreatePayload(BaseModel):
+    org_id: str
+    asset_id: str
+    title: str = Field(..., min_length=2)
+    wo_type: str = Field(default="corrective", pattern="^(preventive|corrective|inspection|emergency|scheduled)$")
+    priority: str = Field(default="medium", pattern="^(critical|high|medium|low)$")
+    assigned_to: str | None = None
+    failure_code: str | None = None
+    required_part_id: str | None = None
+    required_qty: int = Field(default=0, ge=0)
+
+
+@router.post("/api/maintenance/work-orders")
+def api_create_work_order(payload: WorkOrderCreatePayload):
+    from maintenance_engine import create_work_order
+
+    with db_session() as conn:
+        try:
+            return create_work_order(conn, **payload.model_dump())
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+
+
+@router.get("/api/maintenance/work-orders")
+def api_list_work_orders(limit: int = Query(default=100, ge=1, le=500)):
+    from maintenance_engine import ensure_maintenance_tables
+
+    with db_session() as conn:
+        ensure_maintenance_tables(conn)
+        rows = conn.execute("SELECT * FROM cmms_work_orders ORDER BY created_at DESC LIMIT ?", (limit,)).fetchall()
+    return {"count": len(rows), "work_orders": [dict(r) for r in rows]}
+
+
+@router.post("/api/maintenance/work-orders/{work_order_id}/trigger-procurement")
+def api_trigger_wo_procurement(work_order_id: str):
+    from maintenance_engine import trigger_work_order_procurement
+
+    with db_session() as conn:
+        try:
+            return trigger_work_order_procurement(conn, work_order_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+
+
+class WorkOrderCompletePayload(BaseModel):
+    downtime_minutes: int = Field(default=0, ge=0)
+    repair_minutes: int = Field(default=0, ge=0)
+
+
+@router.post("/api/maintenance/work-orders/{work_order_id}/complete")
+def api_complete_work_order(work_order_id: str, payload: WorkOrderCompletePayload):
+    from maintenance_engine import complete_work_order
+
+    with db_session() as conn:
+        try:
+            return complete_work_order(conn, work_order_id, payload.downtime_minutes, payload.repair_minutes)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+
+
+@router.get("/api/maintenance/analytics")
+def api_maintenance_analytics():
+    from maintenance_engine import compute_maintenance_analytics
+
+    with db_session() as conn:
+        return compute_maintenance_analytics(conn)
