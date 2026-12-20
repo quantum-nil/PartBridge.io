@@ -18,7 +18,27 @@ const OCR_SAMPLE = `SKF 6204-2RS deep groove ball bearing qty 12 Rs 320
 Timken 30205 tapered roller bearing qty 6 INR 950
 Grundfos mechanical seal 28mm qty 3 Rs 6200`;
 
-const CLUSTERS = ['MIDC Hingna', 'MIDC Butibori', 'Wadi Estate', 'Kalmeshwar MIDC', 'Kamptee Road', 'Sitabuldi'];
+const CLUSTERS = [
+  'MIDC Hingna', 'MIDC Butibori', 'Wadi Estate', 'Kalmeshwar MIDC', 'Kamptee Road', 'Sitabuldi',
+  'Pune Chakan MIDC', 'Mumbai Thane Estate', 'Chennai Sriperumbudur', 'Ahmedabad Sanand GIDC',
+  'Bengaluru Peenya', 'Delhi NCR Manesar',
+];
+
+function _simTokens(text = '') {
+  const stop = new Set(['need', 'urgently', 'today', 'line', 'from', 'with', 'that', 'this', 'have', 'looking', 'for', 'and', 'the', 'pcs']);
+  return new Set(
+    String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(/\s+/).filter((t) => t.length >= 3 && !stop.has(t))
+  );
+}
+
+function descriptionSimilarity(a, b) {
+  const sa = _simTokens(a);
+  const sb = _simTokens(b);
+  if (!sa.size || !sb.size) return 0;
+  let inter = 0;
+  for (const t of sa) if (sb.has(t)) inter += 1;
+  return inter / (sa.size + sb.size - inter);
+}
 
 export default function PartFinderView({ existingRequests = [], onRequestCreatedAndMatch }) {
   const { api, session } = useWorkspace();
@@ -153,17 +173,19 @@ export default function PartFinderView({ existingRequests = [], onRequestCreated
       return;
     }
 
-    // Duplicate detection guardrail before creating urgent/new requests
+    // Duplicate detection guardrail (MPN, title, OR similar description Jaccard >= 0.55)
     const normMpn = (mpn || '').trim().toLowerCase();
     const normTitle = (title.trim() || freeText.slice(0, 52)).trim().toLowerCase();
     const duplicate = (existingRequests || []).find((r) => {
       const rMpn = (r.mpn || '').trim().toLowerCase();
       const rTitle = (r.title || '').trim().toLowerCase();
-      return (normMpn && rMpn === normMpn) || (normTitle.length >= 8 && rTitle === normTitle);
+      if (normMpn && rMpn === normMpn) return true;
+      if (normTitle.length >= 8 && rTitle === normTitle) return true;
+      return descriptionSimilarity(freeText, `${r.title || ''} ${r.free_text || ''}`) >= 0.55;
     });
     if (duplicate) {
       const proceed = window.confirm(
-        `Possible duplicate detected:\n"${duplicate.title}" (${duplicate.mpn || 'No MPN'}) is already in the queue.\n\nCreate a new request anyway?`
+        `Possible duplicate detected:\n"${duplicate.title}" (${duplicate.mpn || 'No MPN'}) — ${duplicate.status || 'open'} is already in the queue.\n\nCreate a new request anyway?`
       );
       if (!proceed) return;
     }
@@ -174,6 +196,7 @@ export default function PartFinderView({ existingRequests = [], onRequestCreated
       const specs = {};
       if (boreMm) specs.bore_mm = Number(boreMm);
       const req = await api.createRequest({
+        buyer_org_id: session?.org_id || 'org-buyer-1',
         title: title.trim() || freeText.slice(0, 52),
         free_text: freeText,
         category,
