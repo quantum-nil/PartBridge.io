@@ -18,6 +18,12 @@ npm run preview
 
 The generated static site is in `frontend/dist`. Vite's development proxy is available during development. For a separately hosted API, set `VITE_API_BASE_URL` to its public URL including `/api` before building the frontend.
 
+## Google-only sign-in
+
+The Caliber sign-in flow uses Google OpenID Connect through the backend. Configure the backend Render service with `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (or the existing `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` names), set `OIDC_ISSUER_URL=https://accounts.google.com`, and set `OIDC_REDIRECT_URI` to the exact backend callback URL ending in `/api/auth/sso/callback`. Set `OIDC_FRONTEND_URL` to `https://caliber-com.onrender.com`, `PARTBRIDGE_REQUIRE_GOOGLE_SSO=true`, and `PARTBRIDGE_ENFORCE_AUTH=true`. Add the frontend origin to `PARTBRIDGE_CORS_ORIGINS`.
+
+In the Google OAuth client, register the exact backend callback URL as an authorized redirect URI. Build the frontend with `VITE_API_BASE_URL` set to the backend public URL ending in `/api`. Password login, password registration, and demo role entry are disabled when Google-only auth is enabled. If credentials are missing, Google sign-in stays unavailable and the backend rejects password login and registration.
+
 ## Backend
 
 From the repository root, install and start the API.
@@ -38,7 +44,7 @@ The existing Docker Compose setup is intended for local development and runs the
 
 ## Demo preview
 
-Demo Sign In opens a standalone workspace with bundled synthetic records. Its search and task changes are local to the open preview and are discarded when it closes. Photo detection runs in the browser after downloading model assets. The demo does not use the live inventory API or send photos to Gemini.
+The repository includes a standalone synthetic workspace for development and product demonstrations. Google-only production sign-in disables demo role entry so every deployed workspace session comes from Google SSO.
 
 ## Release checks
 

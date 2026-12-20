@@ -45,6 +45,7 @@ from integrations import (
     verify_razorpay_signature,
     verify_stripe_signature,
 )
+from sso_routes import is_google_sso_required
 
 router = APIRouter()
 
@@ -139,6 +140,8 @@ class BillingUpgradePayload(BaseModel):
 
 @router.post("/api/auth/login")
 def login(payload: LoginPayload):
+    if is_google_sso_required():
+        raise HTTPException(status_code=403, detail="Password sign-in is disabled. Continue with Google SSO.")
     with db_session() as conn:
         user = conn.execute(
             """SELECT u.*, o.legal_name AS organisation_name, o.cluster, o.verification_status
@@ -164,6 +167,8 @@ def login(payload: LoginPayload):
 
 @router.post("/api/auth/register")
 def register(payload: RegisterPayload):
+    if is_google_sso_required():
+        raise HTTPException(status_code=403, detail="Password registration is disabled. Continue with Google SSO.")
     if payload.role not in ("buyer", "supplier", "admin"):
         raise HTTPException(status_code=400, detail="Role must be buyer, supplier, or admin")
     uid = f"usr-{uuid.uuid4().hex[:7]}"

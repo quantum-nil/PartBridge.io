@@ -7,7 +7,7 @@ are configured in the environment. Never exposes OIDC_CLIENT_SECRET.
 
 from __future__ import annotations
 
-import base64
+import hmac
 import json
 import os
 import urllib.error
@@ -26,9 +26,9 @@ router = APIRouter(prefix="/api/auth/sso", tags=["sso"])
 
 
 def _oidc_config() -> dict[str, str]:
-    client_id = os.environ.get("OIDC_CLIENT_ID", "").strip()
-    client_secret = os.environ.get("OIDC_CLIENT_SECRET", "").strip()
-    issuer_url = os.environ.get("OIDC_ISSUER_URL", "").strip().rstrip("/")
+    client_id = os.environ.get("GOOGLE_CLIENT_ID", "").strip() or os.environ.get("OIDC_CLIENT_ID", "").strip()
+    client_secret = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip() or os.environ.get("OIDC_CLIENT_SECRET", "").strip()
+    issuer_url = (os.environ.get("OIDC_ISSUER_URL", "").strip() or "https://accounts.google.com").rstrip("/")
     redirect_uri = os.environ.get("OIDC_REDIRECT_URI", "").strip()
     frontend_url = os.environ.get("OIDC_FRONTEND_URL", "").strip().rstrip("/")
     if not frontend_url:
@@ -44,7 +44,21 @@ def _oidc_config() -> dict[str, str]:
 
 
 def _is_configured(cfg: dict[str, str]) -> bool:
-    return bool(cfg["client_id"] and cfg["client_secret"] and cfg["issuer_url"])
+    return bool(
+        cfg["client_id"]
+        and cfg["client_secret"]
+        and cfg["issuer_url"].lower() in {"https://accounts.google.com", "accounts.google.com"}
+    )
+
+
+def is_google_sso_required() -> bool:
+    """Fail closed when Google-only auth is requested or Google credentials exist."""
+    required = os.environ.get("PARTBRIDGE_REQUIRE_GOOGLE_SSO", "").strip().lower() in {"1", "true", "yes", "on"}
+    credentials_present = bool(
+        (os.environ.get("GOOGLE_CLIENT_ID", "").strip() or os.environ.get("OIDC_CLIENT_ID", "").strip())
+        or (os.environ.get("GOOGLE_CLIENT_SECRET", "").strip() or os.environ.get("OIDC_CLIENT_SECRET", "").strip())
+    )
+    return required or credentials_present
 
 
 def _fetch_json(url: str, data: bytes | None = None, headers: dict[str, str] | None = None) -> dict[str, Any]:
@@ -58,24 +72,14 @@ def _discover_oidc(issuer_url: str) -> dict[str, Any]:
     return _fetch_json(discovery_url)
 
 
-def _decode_jwt_payload_unverified(token: str) -> dict[str, Any]:
-    parts = (token or "").split(".")
-    if len(parts) < 2:
-        return {}
-    padded = parts[1] + "=" * ((4 - len(parts[1]) % 4) % 4)
-    try:
-        return json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
-    except Exception:
-        return {}
-
-
 @router.get("/status")
 def sso_status():
     cfg = _oidc_config()
     configured = _is_configured(cfg)
     return {
         "configured": configured,
-        "provider": "oidc" if configured else "local_jwt",
+        "required": is_google_sso_required(),
+        "provider": "google" if configured else None,
         "issuer_url": cfg["issuer_url"] if configured else None,
     }
 
@@ -86,7 +90,7 @@ def sso_login(request: Request):
     if not _is_configured(cfg):
         raise HTTPException(
             status_code=503,
-            detail="Enterprise SSO is not configured. Set OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, and OIDC_ISSUER_URL.",
+            detail="Google sign-in is not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in the backend service.",
         )
 
     redirect_uri = cfg["redirect_uri"] or f"{str(request.base_url).rstrip('/')}/api/auth/sso/callback"
@@ -96,11 +100,13 @@ def sso_login(request: Request):
         raise HTTPException(status_code=502, detail=f"OIDC discovery failed: {exc}")
 
     auth_endpoint = meta.get("authorization_endpoint")
+    if meta.get("issuer", "").rstrip("/").lower() not in {"https://accounts.google.com", "accounts.google.com"}:
+        raise HTTPException(status_code=502, detail="The configured identity provider is not Google.")
     if not auth_endpoint:
         raise HTTPException(status_code=502, detail="OIDC provider metadata missing authorization_endpoint.")
 
     state_token = create_access_token(
-        {"purpose": "oidc_state", "redirect_uri": redirect_uri, "nonce": uuid.uuid4().hex},
+        {"purpose": "google_sso_state", "redirect_uri": redirect_uri},
         ttl_seconds=600,
     )
     params = urllib.parse.urlencode({
@@ -110,11 +116,22 @@ def sso_login(request: Request):
         "scope": "openid email profile",
         "state": state_token,
     })
-    return RedirectResponse(url=f"{auth_endpoint}?{params}", status_code=302)
+    response = RedirectResponse(url=f"{auth_endpoint}?{params}", status_code=302)
+    response.set_cookie(
+        "caliber_google_sso_state",
+        state_token,
+        max_age=600,
+        httponly=True,
+        secure=str(request.url.scheme).lower() == "https",
+        samesite="lax",
+        path="/api/auth/sso/callback",
+    )
+    return response
 
 
 @router.get("/callback")
 def sso_callback(
+    request: Request,
     code: str = Query(default=""),
     state: str = Query(default=""),
     error: str = Query(default=""),
@@ -127,11 +144,15 @@ def sso_callback(
     if not code or not state:
         raise HTTPException(status_code=400, detail="Missing code or state parameter.")
 
+    state_cookie = request.cookies.get("caliber_google_sso_state", "")
+    if not state_cookie or not hmac.compare_digest(state_cookie, state):
+        raise HTTPException(status_code=400, detail="Google sign-in state did not match this browser session.")
+
     try:
         state_payload = decode_access_token(state)
     except HTTPException:
         raise HTTPException(status_code=400, detail="Invalid or expired SSO state parameter.")
-    if state_payload.get("purpose") != "oidc_state":
+    if state_payload.get("purpose") != "google_sso_state":
         raise HTTPException(status_code=400, detail="Invalid SSO state purpose.")
 
     redirect_uri = state_payload.get("redirect_uri") or cfg["redirect_uri"]
@@ -162,8 +183,6 @@ def sso_callback(
                 userinfo_endpoint,
                 headers={"Authorization": f"Bearer {access_tok}"},
             )
-        if not profile.get("email") and tokens.get("id_token"):
-            profile = {**profile, **_decode_jwt_payload_unverified(tokens["id_token"])}
     except HTTPException:
         raise
     except (urllib.error.URLError, json.JSONDecodeError, Exception) as exc:
@@ -172,6 +191,9 @@ def sso_callback(
     email = str(profile.get("email") or "").strip().lower()
     if not email:
         raise HTTPException(status_code=400, detail="OIDC profile did not include an email address.")
+    email_verified = profile.get("email_verified", profile.get("verified_email", False))
+    if email_verified is not True and str(email_verified).lower() != "true":
+        raise HTTPException(status_code=403, detail="A Google-verified email address is required.")
     full_name = str(profile.get("name") or email.split("@")[0]).strip()
 
     with db_session() as conn:
@@ -201,11 +223,13 @@ def sso_callback(
         "org_id": user.get("organisation_id") or "org-buyer-1",
     })
 
-    query = urllib.parse.urlencode({
+    fragment = urllib.parse.urlencode({
         "sso_token": jwt_token,
         "sso_email": user["email"],
         "sso_name": user["name"],
         "sso_role": user["role"],
         "sso_org_id": user.get("organisation_id") or "org-buyer-1",
     })
-    return RedirectResponse(url=f"{cfg['frontend_url']}/?{query}", status_code=302)
+    response = RedirectResponse(url=f"{cfg['frontend_url']}/#{fragment}", status_code=302)
+    response.delete_cookie("caliber_google_sso_state", path="/api/auth/sso/callback")
+    return response

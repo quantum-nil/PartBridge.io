@@ -1,4 +1,9 @@
-const API_BASE = import.meta.env?.VITE_API_BASE_URL || '/api';
+const API_BASE = import.meta.env?.VITE_API_BASE_URL ||
+  (import.meta.env?.DEV ? '/api' : 'https://partbridge-io.onrender.com/api');
+
+export function getGoogleSsoLoginUrl() {
+  return `${API_BASE}/auth/sso/login`;
+}
 
 export function getAuthToken() {
   try { return localStorage.getItem('pb_token') || ''; } catch { return ''; }
@@ -42,6 +47,7 @@ export const api = {
   register: (payload) =>
     request('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
   me: () => request('/auth/me'),
+  googleSsoStatus: (options = {}) => request('/auth/sso/status', options),
 
   getOrganisations: () => request('/organisations'),
   verifyOrganisation: (id, verification_status) =>

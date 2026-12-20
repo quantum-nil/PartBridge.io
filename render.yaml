@@ -7,6 +7,20 @@ services:
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: PARTBRIDGE_CORS_ORIGINS
-        value: https://partbridge.vercel.app,http://localhost:5173
+        value: https://caliber-com.onrender.com,https://partbridge-frontend.onrender.com,https://partbridge.vercel.app,http://localhost:5173
+      - key: PARTBRIDGE_ENFORCE_AUTH
+        value: "true"
+      - key: PARTBRIDGE_REQUIRE_GOOGLE_SSO
+        value: "true"
       - key: PARTBRIDGE_JWT_SECRET
         generateValue: true
+      - key: OIDC_CLIENT_ID
+        sync: false
+      - key: OIDC_CLIENT_SECRET
+        sync: false
+      - key: OIDC_ISSUER_URL
+        value: https://accounts.google.com
+      - key: OIDC_REDIRECT_URI
+        value: https://partbridge-io.onrender.com/api/auth/sso/callback
+      - key: OIDC_FRONTEND_URL
+        value: https://caliber-com.onrender.com

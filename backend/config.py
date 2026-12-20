@@ -69,7 +69,10 @@ def get_settings() -> dict[str, Any]:
         "zoho_configured": bool(os.environ.get("ZOHO_CLIENT_ID", "").strip() and os.environ.get("ZOHO_CLIENT_SECRET", "").strip()),
         "tally_configured": bool(os.environ.get("TALLY_HOST", "").strip()),
         "netsuite_configured": bool(os.environ.get("NETSUITE_ACCOUNT_ID", "").strip() and os.environ.get("NETSUITE_TOKEN_ID", "").strip()),
-        "sso_configured": bool(os.environ.get("OIDC_CLIENT_ID", "").strip() and os.environ.get("OIDC_ISSUER_URL", "").strip()),
+        "sso_configured": bool(
+            (os.environ.get("GOOGLE_CLIENT_ID", "").strip() or os.environ.get("OIDC_CLIENT_ID", "").strip())
+            and (os.environ.get("GOOGLE_CLIENT_SECRET", "").strip() or os.environ.get("OIDC_CLIENT_SECRET", "").strip())
+        ),
         "sentry_configured": bool(os.environ.get("SENTRY_DSN", "").strip()),
         "otlp_configured": bool(os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT", "").strip()),
     }
@@ -139,8 +142,8 @@ def get_integration_readiness() -> dict[str, Any]:
         },
         "enterprise_sso": {
             "status": "configured" if s["sso_configured"] else "awaiting_env",
-            "provider": "oidc" if s["sso_configured"] else "local_jwt",
-            "env_keys": ["OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET", "OIDC_ISSUER_URL"],
+            "provider": "google" if s["sso_configured"] else None,
+            "env_keys": ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET", "OIDC_ISSUER_URL"],
         },
         "observability": {
             "status": "configured" if (s["sentry_configured"] or s["otlp_configured"]) else "prometheus_local",

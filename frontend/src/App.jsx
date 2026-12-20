@@ -20,30 +20,32 @@ import { CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
 
 function AppContent({ initialRole = 'buyer', onExitDemo }) {
   const { api, demo } = useWorkspace();
+  const [savedSession] = useState(() => {
+    if (demo) return null;
+    try {
+      const saved = JSON.parse(localStorage.getItem('partbridge_session') || 'null');
+      const token = localStorage.getItem('pb_token');
+      if (saved?.sso === true && token) return saved;
+      localStorage.removeItem('partbridge_session');
+      localStorage.removeItem('pb_token');
+    } catch {
+      try {
+        localStorage.removeItem('partbridge_session');
+        localStorage.removeItem('pb_token');
+      } catch {}
+    }
+    return null;
+  });
   const [view, setView] = useState(() => {
     if (demo) return 'app';
-    try {
-      const saved = localStorage.getItem('partbridge_session');
-      return saved ? 'app' : 'landing';
-    } catch {
-      return 'landing';
-    }
+    return savedSession ? 'app' : 'landing';
   });
-  const [loginMode, setLoginMode] = useState('signin');
-  const [demoRole, setDemoRole] = useState('buyer');
   const [activeTab, setActiveTab] = useState('dashboard');
   const [role, setRole] = useState(() => {
     if (demo) return initialRole;
-    try {
-      const saved = JSON.parse(localStorage.getItem('partbridge_session') || 'null');
-      return saved?.role || 'buyer';
-    } catch {
-      return 'buyer';
-    }
+    return savedSession?.role || 'buyer';
   });
-  const [workspaceSession, setWorkspaceSession] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('partbridge_session') || 'null'); } catch { return null; }
-  });
+  const [workspaceSession, setWorkspaceSession] = useState(savedSession);
   const [globalSearch, setGlobalSearch] = useState('');
   const [selected3DPart, setSelected3DPart] = useState(null);
 
@@ -94,14 +96,30 @@ function AppContent({ initialRole = 'buyer', onExitDemo }) {
   }, [notify, api]);
 
   useEffect(() => {
-    refreshAll();
-  }, [refreshAll]);
+    if (view === 'app') refreshAll();
+    else setInitialLoading(false);
+  }, [refreshAll, view]);
+
+  useEffect(() => {
+    if (demo || view !== 'app' || !workspaceSession?.sso) return;
+    let active = true;
+    api.me().catch(() => {
+      if (!active) return;
+      try {
+        localStorage.removeItem('partbridge_session');
+        localStorage.removeItem('pb_token');
+      } catch {}
+      setWorkspaceSession(null);
+      setView('login');
+    });
+    return () => { active = false; };
+  }, [api, demo, view, workspaceSession?.sso]);
 
   // Consume stateless OIDC SSO callback redirect parameters cleanly
   useEffect(() => {
     if (demo) return;
     try {
-      const params = new URLSearchParams(window.location.search);
+      const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
       const ssoToken = params.get('sso_token');
       if (!ssoToken) return;
       const session = {
@@ -119,7 +137,7 @@ function AppContent({ initialRole = 'buyer', onExitDemo }) {
       setView('app');
       setActiveTab('dashboard');
       window.history.replaceState({}, document.title, window.location.pathname);
-      notify(`Signed in via Enterprise SSO as ${session.name}`);
+      notify(`Signed in with Google as ${session.name}`);
     } catch {
       /* ignore malformed URL params */
     }
@@ -183,37 +201,16 @@ function AppContent({ initialRole = 'buyer', onExitDemo }) {
     );
   }
 
-  function handleLoginSuccess(session) {
-    setWorkspaceSession(session);
-    setRole(session.role || 'buyer');
-    if (session.remember) {
-      try {
-        localStorage.setItem('partbridge_session', JSON.stringify(session));
-      } catch {}
-    }
-    setView('app');
-    setActiveTab('dashboard');
-    notify(`Signed in as ${session.name} (${(session.role || 'buyer').toUpperCase()})`);
-  }
-
-  function handleQuickEnterRole(targetRole) {
-    setDemoRole(targetRole);
-    setView('demo');
+  function handleQuickEnterRole() {
+    setView('login');
   }
 
   function handleOpenScanner() {
-    setRole('buyer');
-    setView('app');
-    setActiveTab('scanner');
-    notify('AI Vision Part Scanner ready — upload any part photo!');
+    setView('login');
   }
 
-  function handleSourcePartFrom3D(part) {
-    setGlobalSearch(part?.mpn || '');
-    setRole('buyer');
-    setView('app');
-    setActiveTab('inventory');
-    notify(`Filtering inventory for ${part?.mpn || 'component'}`);
+  function handleSourcePartFrom3D() {
+    setView('login');
   }
 
   function handleSignOut() {
@@ -223,6 +220,7 @@ function AppContent({ initialRole = 'buyer', onExitDemo }) {
     }
     try {
       localStorage.removeItem('partbridge_session');
+      localStorage.removeItem('pb_token');
     } catch {}
     setView('login');
     notify('Signed out of workspace');
@@ -241,24 +239,13 @@ function AppContent({ initialRole = 'buyer', onExitDemo }) {
     </div>
   );
 
-  if (view === 'demo') {
-    return (
-      <WorkspaceProvider demo>
-        <AppContent initialRole={demoRole} onExitDemo={() => setView('login')} />
-      </WorkspaceProvider>
-    );
-  }
-
   if (view === 'landing') {
     return (
       <>
         <LandingPage
           metrics={metrics}
           initial3DPart={selected3DPart}
-          onGoToLogin={(m = 'signin') => {
-            setLoginMode(m);
-            setView('login');
-          }}
+          onGoToLogin={() => setView('login')}
           onQuickEnterRole={handleQuickEnterRole}
           onOpenScanner={handleOpenScanner}
           onSourcePart={handleSourcePartFrom3D}
@@ -272,10 +259,7 @@ function AppContent({ initialRole = 'buyer', onExitDemo }) {
     return (
       <>
         <LoginPage
-          initialMode={loginMode}
           onBackHome={() => setView('landing')}
-          onLoginSuccess={handleLoginSuccess}
-          onDemoSignIn={handleQuickEnterRole}
         />
         {toastEl}
       </>
