@@ -12,7 +12,7 @@ const CSV_SAMPLE = `mpn,canonical_name,category,manufacturer,quantity,unit_price
 30205,Tapered Roller Bearing 30205,Bearings,Timken,6,940,new_oem,R2-A08`;
 
 export default function InventoryView({ inventory, globalSearch, onRefresh }) {
-  const { api } = useWorkspace();
+  const { api, session, demo } = useWorkspace();
   const [search, setSearch] = useState(globalSearch || '');
   const [catFilter, setCatFilter] = useState('');
   const [showAdd, setShowAdd] = useState(false);
@@ -74,7 +74,12 @@ export default function InventoryView({ inventory, globalSearch, onRefresh }) {
   }
 
   async function handleCSVImport() {
-    const res = await api.importInventoryCSV(csvText, 'org-sup-1');
+    const supplierOrgId = session?.org_id || (demo ? 'org-sup-1' : '');
+    if (!supplierOrgId) {
+      setCsvResult({ imported: 0, errors: ['Missing supplier organisation. Please sign in with a supplier account before importing CSV stock.'] });
+      return;
+    }
+    const res = await api.importInventoryCSV(csvText, supplierOrgId);
     setCsvResult(res);
     onRefresh();
   }
