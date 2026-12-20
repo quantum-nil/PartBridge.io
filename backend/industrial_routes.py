@@ -600,7 +600,7 @@ def create_task_from_offer(offer_id: str, assignee_name: str = Query(default="Di
                 task_id,
                 f"Dispatch & QA: {offer['request_title']}",
                 f"Auto-generated from offer {offer_id} ({offer['supplier_name']}, lead time {lead_hours}h).",
-                "dispatch",
+                "logistics",
                 priority,
                 "todo",
                 assignee_name,
