@@ -75,6 +75,10 @@ def extract_with_llm_or_fallback(free_text: str, user_specs: dict[str, Any] | No
         baseline["engine"] = "llm_validated_with_fallback"
         baseline["model_version"] = model_version
         baseline["fields"] = merged_fields
+        baseline["overall_confidence"] = round(
+            sum(float(f.get("confidence", 0.0) or 0.0) for f in merged_fields.values()) / max(1, len(merged_fields)),
+            2,
+        ) if merged_fields else 0.0
         baseline["sanitized_input"] = sanitized
         return baseline
     except Exception as exc:

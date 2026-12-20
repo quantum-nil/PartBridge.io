@@ -40,6 +40,13 @@ function descriptionSimilarity(a, b) {
   return inter / (sa.size + sb.size - inter);
 }
 
+function formatPct(raw) {
+  const num = Number(raw);
+  if (!Number.isFinite(num)) return null;
+  const pct = num <= 1 ? num * 100 : num;
+  return `${Math.round(Math.max(0, Math.min(100, pct)))}%`;
+}
+
 export default function PartFinderView({ existingRequests = [], onRequestCreatedAndMatch }) {
   const { api, session, demo } = useWorkspace();
   const [mode, setMode] = useState('text'); // text | image | ocr
@@ -490,9 +497,9 @@ export default function PartFinderView({ existingRequests = [], onRequestCreated
                   <span className="w-5 h-5 rounded-full bg-[#7D5A3B] text-[#F6F3EE] text-[10px] font-bold flex items-center justify-center">2</span>
                   Structured Extraction Preview
                 </h3>
-                {parsed && (
+                {parsed && formatPct(parsed.overall_confidence) && (
                   <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#24211D] text-[#F6F3EE] tabular-nums">
-                    {Math.round(parsed.overall_confidence * 100)}% conf
+                    {formatPct(parsed.overall_confidence)} est.
                   </span>
                 )}
               </div>
@@ -565,7 +572,7 @@ export default function PartFinderView({ existingRequests = [], onRequestCreated
               <div className="space-y-3">
                 <div className="flex items-center justify-between p-3 rounded-xl bg-white/75 border border-white text-xs">
                   <span className="font-bold text-[#1D1B18]">Detected Category: {imgResult.detected_category}</span>
-                  <span className="font-bold text-[#7D5A3B] tabular-nums">{Math.round(imgResult.confidence * 100)}%</span>
+                  <span className="font-bold text-[#7D5A3B] tabular-nums">{formatPct(imgResult.confidence) || '—'}</span>
                 </div>
                 <div className="space-y-2">
                   {imgResult.candidates.map((c) => (
@@ -574,7 +581,7 @@ export default function PartFinderView({ existingRequests = [], onRequestCreated
                         <div className="font-bold text-[#1D1B18]">{c.canonical_name}</div>
                         <div className="text-[10.5px] text-[#6E6254]">{c.mpn} • {c.supplier_name}</div>
                       </div>
-                      <span className="px-2.5 py-1 rounded-full bg-[#24211D] text-[#F6F3EE] text-[10px] font-bold tabular-nums">{Math.round(c.visual_similarity_score * 100)}%</span>
+                      <span className="px-2.5 py-1 rounded-full bg-[#24211D] text-[#F6F3EE] text-[10px] font-bold tabular-nums">{formatPct(c.visual_similarity_score) || '—'}</span>
                     </div>
                   ))}
                 </div>
