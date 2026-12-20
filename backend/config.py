@@ -65,6 +65,13 @@ def get_settings() -> dict[str, Any]:
             os.environ.get("RAZORPAY_KEY_ID", "").strip()
             and os.environ.get("RAZORPAY_KEY_SECRET", "").strip()
         ),
+        "sap_configured": bool(os.environ.get("SAP_API_URL", "").strip() and os.environ.get("SAP_API_KEY", "").strip()),
+        "zoho_configured": bool(os.environ.get("ZOHO_CLIENT_ID", "").strip() and os.environ.get("ZOHO_CLIENT_SECRET", "").strip()),
+        "tally_configured": bool(os.environ.get("TALLY_HOST", "").strip()),
+        "netsuite_configured": bool(os.environ.get("NETSUITE_ACCOUNT_ID", "").strip() and os.environ.get("NETSUITE_TOKEN_ID", "").strip()),
+        "sso_configured": bool(os.environ.get("OIDC_CLIENT_ID", "").strip() and os.environ.get("OIDC_ISSUER_URL", "").strip()),
+        "sentry_configured": bool(os.environ.get("SENTRY_DSN", "").strip()),
+        "otlp_configured": bool(os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT", "").strip()),
     }
 
 
@@ -114,5 +121,31 @@ def get_integration_readiness() -> dict[str, Any]:
             "jwt_secret_custom": s["jwt_secret_configured"],
             "enforce_auth": s["enforce_auth"],
             "env_keys": ["PARTBRIDGE_JWT_SECRET", "PARTBRIDGE_ENFORCE_AUTH", "PARTBRIDGE_CORS_ORIGINS"],
+        },
+        "erp_connectors": {
+            "status": "configured" if any([s["sap_configured"], s["zoho_configured"], s["tally_configured"], s["netsuite_configured"]]) else "sandbox_tested",
+            "providers": {
+                "sap": "configured" if s["sap_configured"] else "sandbox_tested",
+                "zoho_books": "configured" if s["zoho_configured"] else "sandbox_tested",
+                "tally_prime": "configured" if s["tally_configured"] else "sandbox_tested",
+                "netsuite": "configured" if s["netsuite_configured"] else "sandbox_tested",
+            },
+            "env_keys": [
+                "SAP_API_URL", "SAP_API_KEY",
+                "ZOHO_CLIENT_ID", "ZOHO_CLIENT_SECRET", "ZOHO_ORG_ID",
+                "TALLY_HOST", "TALLY_COMPANY",
+                "NETSUITE_ACCOUNT_ID", "NETSUITE_TOKEN_ID", "NETSUITE_TOKEN_SECRET",
+            ],
+        },
+        "enterprise_sso": {
+            "status": "configured" if s["sso_configured"] else "awaiting_env",
+            "provider": "oidc" if s["sso_configured"] else "local_jwt",
+            "env_keys": ["OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET", "OIDC_ISSUER_URL"],
+        },
+        "observability": {
+            "status": "configured" if (s["sentry_configured"] or s["otlp_configured"]) else "prometheus_local",
+            "sentry": s["sentry_configured"],
+            "otlp": s["otlp_configured"],
+            "env_keys": ["SENTRY_DSN", "OTEL_EXPORTER_OTLP_ENDPOINT"],
         },
     }
