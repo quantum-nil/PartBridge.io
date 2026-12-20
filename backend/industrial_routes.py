@@ -366,3 +366,33 @@ def lookup_canonical_parts(q: str = Query(default="", min_length=0), limit: int 
         if len(matches) >= limit:
             break
     return {"query": q, "count": len(matches), "items": matches}
+
+
+class StockAdjustItem(BaseModel):
+    listing_id: str
+    delta: int
+
+
+class BulkStockAdjustPayload(BaseModel):
+    adjustments: list[StockAdjustItem] = Field(min_length=1)
+
+
+@router.post("/api/inventory/bulk-adjust")
+def bulk_adjust_inventory(payload: BulkStockAdjustPayload):
+    """Feature 65: Apply cycle-count stock deltas to multiple listings atomically."""
+    now = utc_now_iso()
+    results = []
+    with db_session() as conn:
+        for adj in payload.adjustments:
+            row = conn.execute("SELECT id, quantity, status FROM inventory_listings WHERE id = ?", (adj.listing_id,)).fetchone()
+            if not row:
+                continue
+            new_qty = max(0, int(row["quantity"]) + adj.delta)
+            new_status = "sold_out" if new_qty == 0 else ("active" if row["status"] == "sold_out" else row["status"])
+            conn.execute(
+                "UPDATE inventory_listings SET quantity = ?, status = ?, confirmed_at = ?, updated_at = ? WHERE id = ?",
+                (new_qty, new_status, now, now, adj.listing_id),
+            )
+            results.append({"listing_id": adj.listing_id, "previous_qty": row["quantity"], "new_qty": new_qty, "status": new_status})
+        log_audit(conn, "usr-sup-1", "supplier", "inventory_listing", "bulk_adjust", "cycle_count_adjusted", {"count": len(results)})
+    return {"adjusted_count": len(results), "results": results}
