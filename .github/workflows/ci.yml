@@ -31,6 +31,7 @@ jobs:
       - run: python tests/test_industrial_routes.py
       - run: python tests/test_enterprise_algorithms.py
       - run: python tests/test_data_modernization.py
+      - run: python tests/test_security_hardening.py
 
   frontend-tests-and-build:
     runs-on: ubuntu-latest

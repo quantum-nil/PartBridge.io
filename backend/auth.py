@@ -26,6 +26,15 @@ def is_jwt_secret_safe() -> bool:
     return JWT_SECRET != _DEFAULT_DEV_SECRET and len(JWT_SECRET) >= 32
 
 
+def assert_production_security() -> None:
+    """Fail fast if strict auth enforcement is enabled with an unsafe default JWT secret."""
+    if is_auth_enforced() and not is_jwt_secret_safe():
+        raise RuntimeError(
+            "Unsafe configuration: PARTBRIDGE_ENFORCE_AUTH=true requires a custom "
+            "PARTBRIDGE_JWT_SECRET of at least 32 characters."
+        )
+
+
 def hash_password(password: str, salt: str | None = None) -> str:
     salt = salt or secrets.token_hex(16)
     dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 120_000)

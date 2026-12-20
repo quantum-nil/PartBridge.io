@@ -1647,3 +1647,32 @@ def commit_catalog_import(payload: CatalogImportPayload):
         res = validate_and_import_parts(conn, rows, column_map=payload.column_map, dry_run=False)
         log_audit(conn, "system", "admin", "catalog_import", "batch", "committed", {"imported": res["imported_count"], "duplicates": res["duplicate_count"], "errors": res["error_count"]})
         return res
+
+
+class LogoutAllPayload(BaseModel):
+    user_id: str = Field(..., min_length=1)
+
+
+@router.post("/api/auth/logout-all")
+def auth_logout_all_devices(payload: LogoutAllPayload):
+    """Revoke every active refresh session for a user (logout from all devices)."""
+    from security_rbac import revoke_all_user_sessions
+
+    with db_session() as conn:
+        revoked = revoke_all_user_sessions(conn, payload.user_id)
+        log_audit(conn, payload.user_id, "user", "auth_session", payload.user_id, "logout_all_devices", {"revoked_count": revoked})
+    return {"user_id": payload.user_id, "revoked_sessions": revoked}
+
+
+@router.get("/api/security/permissions")
+def security_permissions_matrix():
+    """Return the canonical 10-role RBAC permission matrix and security posture summary."""
+    from auth import is_auth_enforced, is_jwt_secret_safe
+    from security_rbac import ALL_PERMISSIONS, get_permission_matrix
+
+    return {
+        "auth_enforced": is_auth_enforced(),
+        "jwt_secret_custom": is_jwt_secret_safe(),
+        "permissions": list(ALL_PERMISSIONS),
+        "roles": get_permission_matrix(),
+    }

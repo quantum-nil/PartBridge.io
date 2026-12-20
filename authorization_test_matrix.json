@@ -1,0 +1,17 @@
+{
+  "framework": "OWASP ASVS Access Control",
+  "version": "1.0",
+  "cases": [
+    { "id": "AUTHZ-01", "actor_role": "procurement_manager", "actor_org": "org-a", "action": "read_rfq", "target_org": "org-b", "expected_status": 403 },
+    { "id": "AUTHZ-02", "actor_role": "supplier_user", "actor_org": "org-sup-1", "action": "read_quotation", "target_org": "org-sup-2", "expected_status": 403 },
+    { "id": "AUTHZ-03", "actor_role": "engineer", "actor_org": "org-a", "action": "approve_po", "target_org": "org-a", "expected_status": 403 },
+    { "id": "AUTHZ-04", "actor_role": "supplier_user", "actor_org": "org-sup-1", "action": "manage_users", "target_org": "org-sup-1", "expected_status": 403 },
+    { "id": "AUTHZ-05", "actor_role": "auditor", "actor_org": "org-a", "action": "manage_inventory", "target_org": "org-a", "expected_status": 403 },
+    { "id": "AUTHZ-06", "actor_role": "engineer", "actor_org": "org-a", "action": "manage_inventory", "target_org": "org-a", "expected_status": 403 },
+    { "id": "AUTHZ-07", "actor_role": "supplier_user", "actor_org": "org-sup-1", "action": "export", "target_org": "org-sup-1", "expected_status": 403 },
+    { "id": "AUTHZ-08", "actor_role": "procurement_manager", "actor_org": "org-a", "action": "approve_po", "target_org": "org-a", "expected_status": 200 },
+    { "id": "AUTHZ-09", "actor_role": "inventory_manager", "actor_org": "org-a", "action": "manage_inventory", "target_org": "org-a", "expected_status": 200 },
+    { "id": "AUTHZ-10", "actor_role": "auditor", "actor_org": "org-a", "action": "export", "target_org": "org-a", "expected_status": 200 },
+    { "id": "AUTHZ-11", "actor_role": "platform_super_admin", "actor_org": "org-plat", "action": "read_rfq", "target_org": "org-b", "expected_status": 200 }
+  ]
+}
