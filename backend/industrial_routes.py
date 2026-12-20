@@ -105,3 +105,30 @@ def clone_request(request_id: str):
         log_audit(conn, "usr-buyer-1", "buyer", "request", new_id, "request_cloned", {"source_id": request_id})
         row = conn.execute("SELECT * FROM requests WHERE id = ?", (new_id,)).fetchone()
         return dict(row)
+
+
+class BulkRequestStatusPayload(BaseModel):
+    request_ids: list[str] = Field(min_length=1)
+    status: str
+
+
+@router.post("/api/requests/bulk-status")
+def bulk_update_request_status(payload: BulkRequestStatusPayload):
+    """Feature 57: Bulk-transition multiple buyer requests in one atomic audited call."""
+    valid = ("open", "matched", "enquired", "progressing", "fulfilled", "closed")
+    if payload.status not in valid:
+        raise HTTPException(status_code=400, detail=f"Status must be one of {valid}")
+    now = utc_now_iso()
+    updated = 0
+    with db_session() as conn:
+        for rid in payload.request_ids:
+            res = conn.execute(
+                "UPDATE requests SET status = ?, updated_at = ? WHERE id = ?",
+                (payload.status, now, rid),
+            )
+            updated += res.rowcount
+        log_audit(conn, "usr-buyer-1", "buyer", "request", "bulk", "request_bulk_status", {
+            "count": updated,
+            "status": payload.status,
+        })
+    return {"updated_count": updated, "status": payload.status}
