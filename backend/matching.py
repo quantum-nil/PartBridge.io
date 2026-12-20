@@ -404,6 +404,13 @@ def run_matching_engine(
         )
         same_cat = bool(req_cat and part_cat and (req_cat == part_cat or req_cat in part_cat or part_cat in req_cat))
         same_mfg = bool(req_mfg and part_mfg and (req_mfg in part_mfg or part_mfg in req_mfg))
+        mfg_mismatch = bool(req_mfg and part_mfg and not same_mfg)
+        part_cond = (item.get("condition") or "new_oem").lower()
+        cond_mismatch = bool(
+            req_cond not in ("", "any")
+            and part_cond != req_cond
+            and (req_cond in ("new_oem", "oem") or part_cond in ("refurbished", "reusable_inspected", "aftermarket"))
+        )
 
         if exact_mpn:
             matched_fields.append(f"MPN exact: {part_mpn}")
@@ -413,6 +420,10 @@ def run_matching_engine(
             matched_fields.append(f"Category: {item.get('category')}")
         if same_mfg:
             matched_fields.append(f"Manufacturer: {item.get('manufacturer')}")
+        elif mfg_mismatch:
+            conflicts.append(
+                f"Manufacturer mismatch: requested {request_row.get('manufacturer') or req_mfg.upper()}, listing is {item.get('manufacturer')}"
+            )
         if overlap:
             matched_fields.append(f"Keywords: {', '.join(sorted(list(overlap))[:5])}")
 
@@ -458,7 +469,14 @@ def run_matching_engine(
 
         # Attribute match score (0..1)
         if exact_mpn:
-            attr_score = 1.0 if not critical_conflict else 0.35
+            if critical_conflict:
+                attr_score = 0.35
+            elif mfg_mismatch or cond_mismatch:
+                attr_score = 0.80
+            elif missing_fields:
+                attr_score = 0.84
+            else:
+                attr_score = 1.0
         elif partial_mpn:
             attr_score = 0.78 if not critical_conflict else 0.30
         else:
@@ -467,8 +485,17 @@ def run_matching_engine(
                 attr_score = 0.5 * attr_score + 0.5 * (attr_hits / attr_checks)
             attr_score = min(0.92, attr_score)
 
-        # Stock confidence (quantity adequacy + freshness)
-        qty_factor = 1.0 if qty_avail >= req_qty else (0.6 if qty_avail > 0 else 0.0)
+        # Stock confidence & explicit quantity status (P0 #10)
+        shortfall_qty = max(0, req_qty - qty_avail)
+        if qty_avail <= 0 or status == "sold_out":
+            quantity_status = "out_of_stock"
+            qty_factor = 0.0
+        elif qty_avail < req_qty:
+            quantity_status = "partial_stock"
+            qty_factor = round(0.35 + 0.45 * (qty_avail / max(1, req_qty)), 3)
+        else:
+            quantity_status = "in_stock_full"
+            qty_factor = 1.0
         stock_conf = round(base_stock_conf * qty_factor, 3)
 
         # Supplier verification score
@@ -481,11 +508,16 @@ def run_matching_engine(
         # Response reliability score
         resp_score = round(float(item.get("response_reliability") or 0.75), 3)
 
-        # Condition note
+        # Condition check (P0 #09)
         cond_bonus = 0.0
-        if req_cond != "any" and item.get("condition") == req_cond:
-            matched_fields.append(f"Condition: {item.get('condition')}")
-            cond_bonus = 0.02
+        if req_cond not in ("", "any"):
+            if part_cond == req_cond:
+                matched_fields.append(f"Condition: {item.get('condition')}")
+                cond_bonus = 0.02
+            elif cond_mismatch:
+                conflicts.append(
+                    f"Condition mismatch: requested {req_cond}, listing is {item.get('condition')}"
+                )
 
         # Exact formula from PartBridge Section 5.4
         rank_score = (
@@ -498,15 +530,19 @@ def run_matching_engine(
         )
         rank_score = round(min(1.0, max(0.0, rank_score)), 4)
 
-        # Determine match classification label
+        # Determine match classification label (P0 #04, #05, #09)
         if stock_blocked or (critical_conflict and not same_cat):
             match_type = "excluded_hard_filter"
         elif critical_conflict:
             match_type = "requires_engineer_review"
-        elif exact_mpn and not missing_fields:
+        elif exact_mpn and not missing_fields and not mfg_mismatch and not cond_mismatch:
             match_type = "exact_match"
-        elif exact_mpn:
-            match_type = "exact_match"
+        elif exact_mpn and missing_fields:
+            match_type = "requires_engineer_review"
+        elif exact_mpn and cond_mismatch and part_cond in ("refurbished", "reusable_inspected"):
+            match_type = "requires_engineer_review"
+        elif exact_mpn and (mfg_mismatch or cond_mismatch):
+            match_type = "possible_alternative"
         elif partial_mpn or (same_cat and attr_score >= 0.45):
             match_type = "possible_alternative"
         else:
@@ -517,20 +553,61 @@ def run_matching_engine(
             warnings.append(f"Stale inventory: last confirmed {int(age_days)} days ago — confirm stock before dispatch")
         elif freshness_label == "aging":
             warnings.append(f"Aging stock data: confirmed {int(age_days)} days ago")
-        if qty_avail > 0 and qty_avail < req_qty:
-            warnings.append(f"Partial quantity: supplier holds {qty_avail} of {req_qty} requested")
+        if quantity_status == "partial_stock":
+            warnings.append(f"Insufficient stock: supplier holds {qty_avail} of {req_qty} requested (shortfall: {shortfall_qty})")
+        if mfg_mismatch:
+            warnings.append(f"Different manufacturer: requested {request_row.get('manufacturer') or req_mfg.upper()}, listing is {item.get('manufacturer')}")
+        if cond_mismatch:
+            warnings.append(f"Condition mismatch: requested {req_cond}, listing is {item.get('condition')} — cannot be treated as exact OEM")
+        if exact_mpn and missing_fields:
+            warnings.append(f"Incomplete specifications: missing {', '.join(missing_fields)} — cannot classify as exact match")
         if ver_status != "verified":
             warnings.append(f"Supplier verification status: {ver_status}")
-        if item.get("condition") in ("refurbished", "reusable_inspected"):
+        if part_cond in ("refurbished", "reusable_inspected"):
             warnings.append("Refurbished / inspected reusable part — verify inspection report")
         if match_type != "exact_match":
             warnings.append("Discovery match only — qualified engineer must approve compatibility")
+
+        # Separate evaluation dimensions (P1 #11)
+        dimensions = {
+            "identity": {
+                "status": "exact_mpn" if exact_mpn else ("partial_mpn" if partial_mpn else "keyword_category"),
+                "manufacturer_match": "match" if same_mfg else ("mismatch" if mfg_mismatch else "unspecified"),
+            },
+            "compatibility": {
+                "status": "conflict" if critical_conflict else ("incomplete" if missing_fields else ("verified_specs" if attr_checks > 0 else "unverified")),
+                "checked": attr_checks,
+                "matched": attr_hits,
+                "missing": len(missing_fields),
+            },
+            "condition": {
+                "required": req_cond,
+                "offered": item.get("condition"),
+                "status": "mismatch" if cond_mismatch else ("match" if req_cond not in ("", "any") else "ok"),
+            },
+            "quantity": {
+                "requested": req_qty,
+                "available": qty_avail,
+                "shortfall": shortfall_qty,
+                "status": quantity_status,
+            },
+            "freshness": {
+                "status": freshness_label,
+                "age_days": age_days,
+                "confirmed_at": item.get("confirmed_at") or item.get("updated_at"),
+            },
+            "supplier_confirmation": {
+                "verification_status": ver_status,
+                "confirmed": freshness_label in ("fresh", "recent") and ver_status == "verified",
+            },
+        }
 
         explanation = {
             "matched_fields": matched_fields,
             "missing_fields": missing_fields,
             "conflicts": conflicts,
             "warnings": warnings,
+            "dimensions": dimensions,
             "formula": "0.40*attr + 0.20*stock + 0.15*verify + 0.15*prox + 0.10*resp",
             "components": {
                 "attribute_match": round(attr_score, 3),
@@ -555,6 +632,9 @@ def run_matching_engine(
             "supplier_cluster": item["cluster"],
             "verification_status": ver_status,
             "quantity": qty_avail,
+            "requested_quantity": req_qty,
+            "shortfall_quantity": shortfall_qty,
+            "quantity_status": quantity_status,
             "unit_price": item.get("unit_price"),
             "currency": item.get("currency", "INR"),
             "condition": item["condition"],
@@ -570,6 +650,7 @@ def run_matching_engine(
             "proximity_score": round(prox_score, 3),
             "response_reliability": round(resp_score, 3),
             "match_type": match_type,
+            "dimensions": dimensions,
             "explanation": explanation,
         }
 
