@@ -73,3 +73,35 @@ def detect_duplicate_requests():
         if len(items) > 1
     ]
     return {"duplicate_groups": len(duplicates), "groups": duplicates}
+
+
+@router.post("/api/requests/{request_id}/clone")
+def clone_request(request_id: str):
+    """Feature 56: Duplicate an existing request for fast repeat procurement."""
+    import uuid
+    from datetime import datetime, timedelta, timezone
+
+    now = utc_now_iso()
+    new_id = f"req-{uuid.uuid4().hex[:6]}"
+    needed_by = (datetime.now(timezone.utc) + timedelta(hours=48)).isoformat()
+    with db_session() as conn:
+        src = conn.execute("SELECT * FROM requests WHERE id = ?", (request_id,)).fetchone()
+        if not src:
+            raise HTTPException(status_code=404, detail="Source request not found")
+        conn.execute(
+            """INSERT INTO requests
+               (id, buyer_org_id, created_by, part_id, title, category, mpn, manufacturer, free_text,
+                specs_json, extracted_json, missing_fields_json, quantity, urgency, condition_pref,
+                delivery_cluster, lat, lon, needed_by, status, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)""",
+            (
+                new_id, src["buyer_org_id"], src["created_by"], src["part_id"],
+                f"[Repeat] {src['title']}", src["category"], src["mpn"], src["manufacturer"],
+                src["free_text"], src["specs_json"], src["extracted_json"], src["missing_fields_json"],
+                src["quantity"], src["urgency"], src["condition_pref"],
+                src["delivery_cluster"], src["lat"], src["lon"], needed_by, now, now,
+            ),
+        )
+        log_audit(conn, "usr-buyer-1", "buyer", "request", new_id, "request_cloned", {"source_id": request_id})
+        row = conn.execute("SELECT * FROM requests WHERE id = ?", (new_id,)).fetchone()
+        return dict(row)
