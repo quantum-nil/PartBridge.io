@@ -893,3 +893,19 @@ def get_data_quality_audit():
         "missing_mpn_parts": [dict(r) for r in missing_mpn],
         "unverified_organisations": [dict(r) for r in unverified_orgs],
     }
+
+
+@router.post("/api/admin/notifications/mark-all-read")
+def mark_all_notifications_read(target_role: str | None = Query(default=None)):
+    """Feature 80: Bulk mark notifications as read (optionally filtered by target_role)."""
+    with db_session() as conn:
+        if target_role:
+            cur = conn.execute(
+                "UPDATE notifications SET is_read = 1 WHERE is_read = 0 AND (target_role = ? OR target_role = 'all')",
+                (target_role,),
+            )
+        else:
+            cur = conn.execute("UPDATE notifications SET is_read = 1 WHERE is_read = 0")
+        updated = cur.rowcount
+        log_audit(conn, "system", target_role or "admin", "notification", "bulk", "mark_all_read", {"updated": updated, "target_role": target_role})
+    return {"marked_read": updated, "target_role": target_role or "all"}
