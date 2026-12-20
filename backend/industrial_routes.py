@@ -2256,3 +2256,106 @@ def api_maintenance_analytics():
 
     with db_session() as conn:
         return compute_maintenance_analytics(conn)
+
+
+@router.get("/api/inventory/abc-xyz")
+def api_inventory_abc_xyz(
+    a_threshold: float = Query(default=0.80, gt=0.1, lt=1.0),
+    b_threshold: float = Query(default=0.95, gt=0.2, lt=1.0),
+):
+    """Prompt 08: ABC-XYZ classification matrix across live inventory listings."""
+    from inventory_intelligence import abc_classify, xyz_classify
+    from main import _load_enriched_listings
+
+    with db_session() as conn:
+        listings = _load_enriched_listings(conn, include_sold=True)
+        req_rows = conn.execute(
+            "SELECT LOWER(COALESCE(mpn,'')) AS mpn_l, COALESCE(SUM(quantity), 0) AS q FROM requests GROUP BY mpn_l"
+        ).fetchall()
+        demand_map = {r["mpn_l"]: float(r["q"]) for r in req_rows if r["mpn_l"]}
+
+    raw_items = []
+    for l in listings:
+        mpn_l = str(l.get("mpn") or "").lower()
+        annual_u = demand_map.get(mpn_l, 0.0) * 12.0 if demand_map.get(mpn_l, 0.0) > 0 else float(l.get("quantity") or 0) * 2.0
+        raw_items.append({
+            "listing_id": l["id"],
+            "mpn": l.get("mpn"),
+            "canonical_name": l.get("canonical_name"),
+            "cluster": l.get("cluster"),
+            "on_hand": int(l.get("quantity") or 0),
+            "annual_usage": annual_u,
+            "unit_cost": float(l.get("unit_price") or 0.0),
+        })
+
+    abc_items = abc_classify(raw_items, a_threshold=a_threshold, b_threshold=b_threshold)
+    matrix: dict[str, int] = {}
+    out = []
+    for it in abc_items:
+        mpn_l = str(it.get("mpn") or "").lower()
+        d = demand_map.get(mpn_l, 0.0)
+        series = [0.0, d, 0.0, 0.0, d * 0.5, 0.0] if d > 0 else [0.0] * 6
+        xyz = xyz_classify(series)
+        cell = f"{it['abc_class']}{xyz['xyz_class']}"
+        matrix[cell] = matrix.get(cell, 0) + 1
+        out.append({**it, **xyz, "matrix_cell": cell})
+
+    return {"total_skus": len(out), "matrix_counts": matrix, "items": out}
+
+
+class BacktestPayload(BaseModel):
+    series: list[float] = Field(..., min_length=1)
+    min_train: int = Field(default=4, ge=2)
+
+
+@router.post("/api/inventory/backtest")
+def api_inventory_backtest(payload: BacktestPayload):
+    """Compare Naive, SES, Croston, SBA, and TSB via rolling-origin backtesting."""
+    from inventory_intelligence import backtest_intermittent_models
+
+    return backtest_intermittent_models(payload.series, min_train=payload.min_train)
+
+
+@router.post("/api/inventory/optimize-budget")
+def api_inventory_optimize_budget(
+    budget_inr: float = Query(default=50000.0, gt=0),
+    criticality: str = Query(default="essential"),
+):
+    """Criticality-weighted replenishment optimization under a fixed budget cap."""
+    from inventory_intelligence import compute_uncertain_rop_and_ss, optimize_budget_replenishment
+    from main import _load_enriched_listings
+
+    with db_session() as conn:
+        listings = _load_enriched_listings(conn, include_sold=True)
+        req_rows = conn.execute(
+            "SELECT LOWER(COALESCE(mpn,'')) AS mpn_l, COALESCE(SUM(quantity), 0) AS q FROM requests GROUP BY mpn_l"
+        ).fetchall()
+        demand_map = {r["mpn_l"]: float(r["q"]) for r in req_rows if r["mpn_l"]}
+
+    cands = []
+    for l in listings:
+        mpn_l = str(l.get("mpn") or "").lower()
+        avg_d = max(0.05, demand_map.get(mpn_l, 0.0) / 30.0)
+        pol = compute_uncertain_rop_and_ss(
+            on_hand=int(l.get("quantity") or 0),
+            mean_daily_demand=avg_d,
+            std_daily_demand=avg_d * 0.45,
+            mean_lead_time_days=5.0,
+            std_lead_time_days=1.2,
+            criticality=criticality,
+            unit_cost=float(l.get("unit_price") or 500.0),
+        )
+        cands.append({"listing_id": l["id"], "mpn": l.get("mpn"), "canonical_name": l.get("canonical_name"), **pol})
+    return optimize_budget_replenishment(cands, budget_inr=budget_inr)
+
+
+@router.get("/api/inventory/transfers")
+def api_inventory_transfers(min_surplus: int = Query(default=3, ge=1)):
+    """Suggest inter-warehouse rebalancing transfers from surplus to deficit clusters."""
+    from inventory_intelligence import suggest_inter_warehouse_transfers
+    from main import _load_enriched_listings
+
+    with db_session() as conn:
+        listings = _load_enriched_listings(conn, include_sold=True)
+    transfers = suggest_inter_warehouse_transfers(listings, min_surplus=min_surplus)
+    return {"transfer_count": len(transfers), "suggestions": transfers}
