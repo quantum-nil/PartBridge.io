@@ -720,3 +720,32 @@ def get_overdue_tasks_digest():
         "critical_count": sum(1 for r in rows if r["priority"] == "critical"),
         "by_assignee": grouped,
     }
+
+
+@router.get("/api/requests/{request_id}/timeline")
+def get_request_lifecycle_timeline(request_id: str):
+    """Feature 75: Unified chronological timeline of a request across matches, offers, shipments, tasks, and audits."""
+    with db_session() as conn:
+        req = conn.execute(
+            "SELECT id, title, mpn, status, urgency, created_at, updated_at FROM requests WHERE id = ?",
+            (request_id,),
+        ).fetchone()
+        if not req:
+            raise HTTPException(status_code=404, detail="Request not found")
+
+        events: list[dict] = [
+            {"type": "request_created", "timestamp": req["created_at"], "title": f"Request opened: {req['title']}", "meta": {"status": req["status"], "urgency": req["urgency"]}},
+        ]
+        for m in conn.execute("SELECT id, listing_id, rank_score, match_type, created_at FROM matches WHERE request_id = ?", (request_id,)).fetchall():
+            events.append({"type": "match_found", "timestamp": m["created_at"], "title": f"Matched listing {m['listing_id']} (score {m['rank_score']})", "meta": dict(m)})
+        for o in conn.execute("SELECT id, supplier_org_id, quantity_offered, price_optional, status, created_at FROM offers WHERE request_id = ?", (request_id,)).fetchall():
+            events.append({"type": "offer", "timestamp": o["created_at"], "title": f"Offer {o['id']} ({o['status']}, qty {o['quantity_offered']})", "meta": dict(o)})
+        for s in conn.execute("SELECT id, carrier, tracking_code, status, eta_hours, created_at FROM shipments WHERE request_id = ?", (request_id,)).fetchall():
+            events.append({"type": "shipment", "timestamp": s["created_at"], "title": f"Shipment {s['tracking_code']} ({s['status']})", "meta": dict(s)})
+        for t in conn.execute("SELECT id, title, status, assignee_name, created_at FROM industrial_tasks WHERE linked_request_id = ?", (request_id,)).fetchall():
+            events.append({"type": "task", "timestamp": t["created_at"], "title": f"Task: {t['title']} ({t['status']})", "meta": dict(t)})
+        for a in conn.execute("SELECT id, actor_role, action, details_json, timestamp FROM audit_events WHERE entity_type = 'request' AND entity_id = ?", (request_id,)).fetchall():
+            events.append({"type": "audit", "timestamp": a["timestamp"], "title": f"Audit: {a['action']} by {a['actor_role']}", "meta": dict(a)})
+
+    events.sort(key=lambda e: e.get("timestamp") or "")
+    return {"request_id": request_id, "event_count": len(events), "timeline": events}
