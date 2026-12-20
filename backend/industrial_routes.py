@@ -659,3 +659,32 @@ def get_dead_stock_inventory(min_age_days: int = Query(default=14, ge=0)):
         "tied_capital_inr": round(tied_capital, 2),
         "items": dead,
     }
+
+
+class BulkTaskAssignPayload(BaseModel):
+    task_ids: list[str] = Field(..., min_length=1)
+    assignee_name: str = Field(..., min_length=1)
+    department: str | None = None
+
+
+@router.post("/api/tasks/bulk-assign")
+def bulk_assign_tasks(payload: BulkTaskAssignPayload):
+    """Feature 73: Atomically reassign multiple industrial tasks to a new owner/department."""
+    now = utc_now_iso()
+    updated = 0
+    with db_session() as conn:
+        for tid in payload.task_ids:
+            if payload.department:
+                cur = conn.execute(
+                    "UPDATE industrial_tasks SET assignee_name = ?, department = ?, updated_at = ? WHERE id = ?",
+                    (payload.assignee_name.strip(), payload.department.strip(), now, tid),
+                )
+            else:
+                cur = conn.execute(
+                    "UPDATE industrial_tasks SET assignee_name = ?, updated_at = ? WHERE id = ?",
+                    (payload.assignee_name.strip(), now, tid),
+                )
+            if cur.rowcount:
+                updated += cur.rowcount
+                log_audit(conn, "system", "admin", "industrial_task", tid, "bulk_assigned", {"assignee_name": payload.assignee_name, "department": payload.department})
+    return {"requested": len(payload.task_ids), "updated": updated, "assignee_name": payload.assignee_name, "department": payload.department}
