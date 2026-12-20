@@ -78,6 +78,8 @@ def test_secure_assistant_blocks_dangerous_and_enforces_rbac():
 def test_ai_evaluation_metrics():
     def run():
         with database.db_session() as conn:
+            mai.ensure_ai_eval_tables(conn)
+            conn.execute("DELETE FROM ai_eval_events")
             mai.record_ai_eval_event(conn, "document_extract", "deterministic_fallback", 2.1, confidence=0.90, human_corrected=False, fallback_triggered=True, source_doc="q1.pdf")
             mai.record_ai_eval_event(conn, "document_extract", "gemini_with_deterministic_guard", 450.0, confidence=0.82, human_corrected=True, fallback_triggered=False, source_doc="q2.pdf")
             m = mai.compute_ai_eval_metrics(conn)

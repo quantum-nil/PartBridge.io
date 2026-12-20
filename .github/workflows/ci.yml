@@ -39,6 +39,7 @@ jobs:
       - run: python tests/test_inventory_intelligence.py
       - run: python tests/test_spend_intelligence.py
       - run: python tests/test_multimodal_ai.py
+      - run: python tests/test_erp_gateway.py
 
   frontend-tests-and-build:
     runs-on: ubuntu-latest

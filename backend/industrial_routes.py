@@ -2510,3 +2510,62 @@ def api_ai_eval_feedback(payload: AIEvalFeedbackPayload):
 
     with db_session() as conn:
         return record_ai_eval_event(conn, **payload.model_dump())
+
+
+@router.get("/api/erp/connectors")
+def api_erp_connectors():
+    """Prompt 11: Safe, secret-free readiness matrix for all 4 ERP/accounting adapters."""
+    from erp_gateway import ADAPTERS
+
+    return {"connectors": [adapter.readiness() for adapter in ADAPTERS.values()]}
+
+
+class ERPSyncPayload(BaseModel):
+    entity_type: str = Field(..., pattern="^(supplier|item|purchase_order)$")
+    canonical: dict
+    idempotency_key: str | None = None
+    existing_external_amount: float | None = None
+
+
+@router.post("/api/erp/sync/{provider}")
+def api_erp_sync(provider: str, payload: ERPSyncPayload):
+    from erp_gateway import sync_canonical_entity
+
+    with db_session() as conn:
+        try:
+            return sync_canonical_entity(
+                conn,
+                provider=provider,
+                entity_type=payload.entity_type,
+                canonical=payload.canonical,
+                idempotency_key=payload.idempotency_key,
+                existing_external_amount=payload.existing_external_amount,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from None
+
+
+@router.get("/api/erp/logs")
+def api_erp_logs(limit: int = Query(default=50, ge=1, le=200)):
+    from erp_gateway import ensure_erp_tables
+
+    with db_session() as conn:
+        ensure_erp_tables(conn)
+        rows = conn.execute("SELECT * FROM erp_sync_logs ORDER BY created_at DESC LIMIT ?", (limit,)).fetchall()
+    return {"count": len(rows), "logs": [dict(r) for r in rows]}
+
+
+class ERPReconcilePayload(BaseModel):
+    po_amount: float = Field(..., ge=0)
+    grn_amount: float = Field(..., ge=0)
+    invoice_amount: float = Field(..., ge=0)
+    tolerance: float = Field(default=0.01, ge=0)
+    currency_po: str = "INR"
+    currency_invoice: str = "INR"
+
+
+@router.post("/api/erp/reconcile")
+def api_erp_reconcile(payload: ERPReconcilePayload):
+    from erp_gateway import reconcile_po_grn_invoice
+
+    return reconcile_po_grn_invoice(**payload.model_dump())
