@@ -306,20 +306,41 @@ function AppContent({ initialRole = 'buyer', onExitDemo }) {
                 needed_by_hours: 24,
               };
               const createdReq = await api.createRequest(reqPayload);
-              let offerCreated = false;
-              if (seller.primaryListingId) {
-                await api.createOffer(createdReq.id, {
-                  listing_id: seller.primaryListingId,
-                  quantity_offered: primary.qty || 1,
-                  lead_time_hours: 24,
-                  message: `Scanner enquiry (${seller.evidenceType === 'inventory_backed' ? 'stock-matched' : 'availability check'}): ${summary}`,
+              const listingsToEnquire = Array.isArray(seller.matchedListings) && seller.matchedListings.length > 0
+                ? seller.matchedListings
+                : (seller.primaryListingId ? [{ listing_id: seller.primaryListingId, mpn: primary.mpn, quantity: primary.qty || 1 }] : []);
+
+              let createdCount = 0;
+              const failures = [];
+              if (listingsToEnquire.length > 0) {
+                const results = await Promise.allSettled(
+                  listingsToEnquire.map((lst) => {
+                    const matchedPart = items.find(
+                      (it) => it.mpn && lst.mpn && it.mpn.toLowerCase() === lst.mpn.toLowerCase()
+                    ) || primary;
+                    return api.createOffer(createdReq.id, {
+                      listing_id: lst.listing_id,
+                      quantity_offered: Math.max(1, Number(matchedPart?.qty) || 1),
+                      lead_time_hours: 24,
+                      message: `Multi-part scanner enquiry (${seller.evidenceType === 'inventory_backed' ? 'stock-matched' : 'availability check'}): ${matchedPart?.name || lst.mpn}`,
+                    });
+                  })
+                );
+                results.forEach((r, i) => {
+                  if (r.status === 'fulfilled') createdCount += 1;
+                  else failures.push(`${listingsToEnquire[i].mpn || listingsToEnquire[i].listing_id}: ${r.reason?.message || 'failed'}`);
                 });
-                offerCreated = true;
               }
+
               await refreshAll();
+              if (failures.length > 0) {
+                const msg = `Request ${createdReq.id} saved, ${createdCount}/${listingsToEnquire.length} enquiries succeeded (${failures.length} failed)`;
+                notify(msg, 'error');
+                throw new Error(`${msg}: ${failures.join('; ')}`);
+              }
               notify(
-                offerCreated
-                  ? `Request ${createdReq.id} & enquiry saved for ${seller.name}`
+                createdCount > 0
+                  ? `Request ${createdReq.id} & ${createdCount} enquir${createdCount === 1 ? 'y' : 'ies'} saved for ${seller.name}`
                   : `Availability request ${createdReq.id} saved for ${seller.name}`
               );
               return createdReq;

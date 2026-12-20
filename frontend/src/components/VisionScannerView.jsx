@@ -37,6 +37,7 @@ export default function VisionScannerView({
   const [sentSellerIds, setSentSellerIds] = useState({});
   const [sendingSellerId, setSendingSellerId] = useState(null);
   const [rfqError, setRfqError] = useState('');
+  const inFlightSellersRef = useRef(new Set());
 
   const buyerLoc = useMemo(
     () => PLANT_LOCATIONS.find((l) => l.id === buyerLocId) || DEFAULT_BUYER_LOCATION,
@@ -164,7 +165,8 @@ export default function VisionScannerView({
   }
 
   async function handleRFQ(seller) {
-    if (!onSendEnquiry) return;
+    if (!onSendEnquiry || inFlightSellersRef.current.has(seller.id) || sentSellerIds[seller.id]) return;
+    inFlightSellersRef.current.add(seller.id);
     setSendingSellerId(seller.id);
     setRfqError('');
     try {
@@ -173,6 +175,7 @@ export default function VisionScannerView({
     } catch (err) {
       setRfqError(err?.message || `Failed to submit enquiry to ${seller.name}. Please try again.`);
     } finally {
+      inFlightSellersRef.current.delete(seller.id);
       setSendingSellerId(null);
     }
   }
