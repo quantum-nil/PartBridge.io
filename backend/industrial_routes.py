@@ -775,3 +775,45 @@ def release_inventory_reservation(listing_id: str, payload: ReleaseReservationPa
         )
         log_audit(conn, "system", "supplier", "inventory_listing", listing_id, "reservation_released", {"previous_status": "reserved", "new_status": new_status, "reason": payload.reason})
     return {"id": listing_id, "previous_status": "reserved", "status": new_status, "updated_at": now}
+
+
+@router.get("/api/suppliers/{org_id}/scorecard")
+def get_supplier_scorecard(org_id: str):
+    """Feature 77: Detailed operational scorecard for a single supplier organisation."""
+    from main import _load_enriched_listings
+
+    with db_session() as conn:
+        org = conn.execute("SELECT * FROM organisations WHERE id = ?", (org_id,)).fetchone()
+        if not org:
+            raise HTTPException(status_code=404, detail="Organisation not found")
+        listings = [l for l in _load_enriched_listings(conn, include_sold=True) if l.get("supplier_org_id") == org_id]
+        offers = conn.execute("SELECT status, lead_time_hours, price_optional FROM offers WHERE supplier_org_id = ?", (org_id,)).fetchall()
+
+    active = [l for l in listings if l.get("status") == "active" and int(l.get("quantity") or 0) > 0]
+    fresh = sum(1 for l in active if float(l.get("age_days") or 99) <= 7)
+    freshness_pct = round((fresh / len(active)) * 100, 1) if active else 0.0
+    total_offers = len(offers)
+    accepted = sum(1 for o in offers if o["status"] == "accepted")
+    leads = [float(o["lead_time_hours"]) for o in offers if o["lead_time_hours"] is not None]
+    avg_lead = round(sum(leads) / len(leads), 1) if leads else None
+    rel = float(org["response_reliability"] or 0.0)
+    verified = org["verification_status"] == "verified"
+    composite = round(min(100.0, rel * 40 + freshness_pct * 0.3 + (20 if verified else 5) + ((accepted / total_offers) * 10 if total_offers else 5)), 1)
+
+    return {
+        "org_id": org_id,
+        "legal_name": org["legal_name"],
+        "cluster": org["cluster"],
+        "verification_status": org["verification_status"],
+        "response_reliability": rel,
+        "median_response_mins": org["median_response_mins"],
+        "total_listings": len(listings),
+        "active_in_stock_listings": len(active),
+        "freshness_7d_pct": freshness_pct,
+        "total_offers": total_offers,
+        "accepted_offers": accepted,
+        "win_rate_pct": round((accepted / total_offers) * 100, 1) if total_offers else 0.0,
+        "avg_lead_time_hours": avg_lead,
+        "composite_score": composite,
+        "tier": "gold" if composite >= 80 else ("silver" if composite >= 60 else "standard"),
+    }
