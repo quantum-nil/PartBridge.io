@@ -688,3 +688,35 @@ def bulk_assign_tasks(payload: BulkTaskAssignPayload):
                 updated += cur.rowcount
                 log_audit(conn, "system", "admin", "industrial_task", tid, "bulk_assigned", {"assignee_name": payload.assignee_name, "department": payload.department})
     return {"requested": len(payload.task_ids), "updated": updated, "assignee_name": payload.assignee_name, "department": payload.department}
+
+
+@router.get("/api/tasks/overdue-digest")
+def get_overdue_tasks_digest():
+    """Feature 74: Compact shift-handoff digest of overdue and critical open tasks grouped by assignee."""
+    from datetime import datetime, timezone
+
+    today = datetime.now(timezone.utc).date().isoformat()
+    with db_session() as conn:
+        rows = conn.execute(
+            """SELECT id, title, priority, status, assignee_name, department, plant_cluster, due_date
+               FROM industrial_tasks
+               WHERE status != 'done'
+                 AND (priority = 'critical' OR (due_date IS NOT NULL AND due_date < ?))
+               ORDER BY due_date ASC, priority DESC""",
+            (today,),
+        ).fetchall()
+
+    grouped: dict[str, list[dict]] = {}
+    for r in rows:
+        item = dict(r)
+        item["is_overdue"] = bool(item.get("due_date") and item["due_date"] < today)
+        owner = item.get("assignee_name") or "Unassigned"
+        grouped.setdefault(owner, []).append(item)
+
+    return {
+        "as_of_date": today,
+        "total_flagged": len(rows),
+        "overdue_count": sum(1 for r in rows if r["due_date"] and r["due_date"] < today),
+        "critical_count": sum(1 for r in rows if r["priority"] == "critical"),
+        "by_assignee": grouped,
+    }
