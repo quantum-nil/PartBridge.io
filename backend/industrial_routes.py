@@ -558,3 +558,65 @@ def compare_offers_for_request(request_id: str):
         "recommended_offer_id": matrix[0]["id"] if matrix else None,
         "comparison": matrix,
     }
+
+
+@router.post("/api/offers/{offer_id}/auto-task")
+def create_task_from_offer(offer_id: str, assignee_name: str = Query(default="Dispatch Lead")):
+    """Feature 71: Create a linked dispatch/QA follow-up task from an offer."""
+    import json
+    import uuid
+    from datetime import datetime, timedelta, timezone
+
+    with db_session() as conn:
+        offer = conn.execute(
+            """SELECT o.*, r.title AS request_title, r.mpn, r.urgency, r.delivery_cluster,
+                      org.legal_name AS supplier_name
+               FROM offers o
+               JOIN requests r ON o.request_id = r.id
+               JOIN organisations org ON o.supplier_org_id = org.id
+               WHERE o.id = ?""",
+            (offer_id,),
+        ).fetchone()
+        if not offer:
+            raise HTTPException(status_code=404, detail="Offer not found")
+
+        task_id = f"task-off-{uuid.uuid4().hex[:8]}"
+        now = utc_now_iso()
+        lead_hours = int(offer["lead_time_hours"] or 24)
+        due_date = (datetime.now(timezone.utc) + timedelta(hours=max(4, lead_hours))).date().isoformat()
+        priority = "critical" if offer["urgency"] == "production_stopped" else ("high" if offer["urgency"] == "high" else "medium")
+        checklist = [
+            {"id": "c1", "text": f"Confirm PO & dispatch slot with {offer['supplier_name']}", "done": False},
+            {"id": "c2", "text": f"Verify quantity ({offer['quantity_offered']} units) and spec/MPN {offer['mpn'] or 'N/A'}", "done": False},
+            {"id": "c3", "text": "Record incoming QA check & GRN on arrival", "done": False},
+        ]
+        conn.execute(
+            """INSERT INTO industrial_tasks
+               (id, title, description, category, priority, status, assignee_name, assignee_role,
+                department, plant_cluster, linked_request_id, linked_listing_id, checklist_json,
+                tags_json, due_date, estimated_mins, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                task_id,
+                f"Dispatch & QA: {offer['request_title']}",
+                f"Auto-generated from offer {offer_id} ({offer['supplier_name']}, lead time {lead_hours}h).",
+                "dispatch",
+                priority,
+                "todo",
+                assignee_name,
+                "buyer",
+                "Procurement & Dispatch",
+                offer["delivery_cluster"] or "MIDC Hingna",
+                offer["request_id"],
+                offer["listing_id"],
+                json.dumps(checklist),
+                json.dumps(["offer-followup", "qa", "auto"]),
+                due_date,
+                45,
+                now,
+                now,
+            ),
+        )
+        log_audit(conn, "system", "buyer", "industrial_task", task_id, "auto_created_from_offer", {"offer_id": offer_id})
+
+    return {"id": task_id, "offer_id": offer_id, "request_id": offer["request_id"], "priority": priority, "due_date": due_date, "status": "todo"}
