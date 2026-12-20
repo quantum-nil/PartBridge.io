@@ -268,3 +268,45 @@ def get_task_sla_risk(warning_hours: float = Query(default=24.0, ge=1.0)):
         "overdue": overdue,
         "at_risk": at_risk,
     }
+
+
+@router.post("/api/inventory/{listing_id}/create-reorder-task")
+def create_reorder_task_from_listing(listing_id: str, reorder_qty: int = Query(default=10, ge=1)):
+    """Feature 62: One-click creation of a procurement task linked to a low-stock listing."""
+    import json
+    import uuid
+    from datetime import datetime, timedelta, timezone
+
+    now = utc_now_iso()
+    due = (datetime.now(timezone.utc) + timedelta(hours=24)).isoformat()
+    tid = f"tsk-{uuid.uuid4().hex[:6]}"
+    with db_session() as conn:
+        row = conn.execute(
+            """SELECT l.id, l.quantity, l.bin_location, p.mpn, p.canonical_name, o.cluster
+               FROM inventory_listings l
+               JOIN parts p ON l.part_id = p.id
+               JOIN organisations o ON l.supplier_org_id = o.id
+               WHERE l.id = ?""",
+            (listing_id,),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Listing not found")
+        prio = "critical" if int(row["quantity"]) == 0 else "high"
+        title = f"Reorder {reorder_qty}× {row['mpn']} ({row['canonical_name'][:32]})"
+        conn.execute(
+            """INSERT INTO industrial_tasks
+               (id, title, description, category, priority, status, assignee_name, assignee_role,
+                department, plant_cluster, linked_listing_id, checklist_json, tags_json, due_date, estimated_mins, created_at, updated_at)
+               VALUES (?, ?, ?, 'procurement', ?, 'todo', 'Arjun Deshmukh', 'buyer',
+                       'Inventory Ops', ?, ?, ?, ?, ?, 25, ?, ?)""",
+            (
+                tid, title,
+                f"Current stock at bin {row['bin_location']} is {row['quantity']}. Trigger replenishment for {reorder_qty} units.",
+                prio, row["cluster"], listing_id,
+                json.dumps([{"id": "c1", "text": "Confirm supplier quote & lead time", "done": False}, {"id": "c2", "text": "Issue PO & update bin ETA", "done": False}]),
+                json.dumps(["reorder", "low-stock", row["mpn"].lower()]),
+                due, now, now,
+            ),
+        )
+        log_audit(conn, "usr-buyer-1", "buyer", "task", tid, "reorder_task_created", {"listing_id": listing_id, "reorder_qty": reorder_qty})
+    return {"task_id": tid, "title": title, "priority": prio, "linked_listing_id": listing_id}
