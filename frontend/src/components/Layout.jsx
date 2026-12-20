@@ -294,13 +294,16 @@ export default function Layout({
                   onClick={() => setActiveTab(item.id)}
                   aria-label={item.label}
                   title={item.label}
-                  className={`w-10 h-10 rounded-full flex items-center justify-center transition cursor-pointer ${
+                  className={`group relative w-10 h-10 rounded-full flex items-center justify-center transition cursor-pointer ${
                     active
                       ? 'bg-[#24211D] text-[#F6F3EE] shadow-md'
                       : 'text-[#4C453C] hover:bg-white/65 hover:text-[#1D1B18]'
                   }`}
                 >
                   <Icon className="w-[17px] h-[17px]" strokeWidth={active ? 2.2 : 1.75} />
+                  <span className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity absolute left-12 z-50 px-2.5 py-1 rounded-full bg-[#24211D] text-[#F6F3EE] text-[10px] font-bold whitespace-nowrap shadow-lg">
+                    {item.label}
+                  </span>
                 </button>
               );
             })}
@@ -319,7 +322,8 @@ export default function Layout({
             {/* Bottom Play/QA Trigger matching reference */}
             <button
               onClick={() => setActiveTab('admin')}
-              title="Run 8-Point QA Suite"
+              aria-label="Run 14-Point QA Suite"
+              title="Run 14-Point QA Suite"
               className="mt-1 flex flex-col items-center gap-1 group cursor-pointer"
             >
               <span className="w-9 h-9 rounded-full bg-white/85 border border-[#1D1B18]/15 flex items-center justify-center text-[#1D1B18] group-hover:bg-[#24211D] group-hover:text-white transition shadow-sm">
