@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import CadViewer3D from './CadViewer3D';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
+const CadViewer3D = lazy(() => import('./CadViewer3D'));
 import { ArrowLeft, ArrowRight, ShieldCheck, CheckCircle2, Sparkles, Loader2 } from 'lucide-react';
 import { api, getGoogleSsoLoginUrl } from '../lib/api';
 
@@ -72,14 +72,14 @@ export default function LoginPage({ onBackHome }) {
             </p>
           </div>
 
-          <CadViewer3D
+          <Suspense fallback={<div className="h-[310px] rounded-2xl bg-white/5 animate-pulse" aria-label="Loading 3D viewer" />}><CadViewer3D
             part={{
               id: 'login-gear', name: 'Helical Spur Gear Stage', mpn: 'GBX-HEL-18T-M3',
               category: 'Gears & Drives', shape: 'gear', color: '#A57B52', accent: '#F0DEC6',
               material: '20MnCr5 Alloy Steel', dims: 'Module 3 · 16 Teeth', match: 97,
             }}
             heightClass="h-[310px] sm:h-[340px]"
-          />
+          /></Suspense>
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#A89A87]">
             <span className="flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-[#C7A27C]" /> Google SSO</span>

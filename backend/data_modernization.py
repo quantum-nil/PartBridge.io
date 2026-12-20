@@ -61,6 +61,17 @@ def apply_enterprise_schema_upgrade(conn: Any) -> dict[str, Any]:
             updated_at TEXT NOT NULL,
             UNIQUE (buyer_org_id, po_number)
         )""",
+        """CREATE TABLE IF NOT EXISTS purchase_order_items (
+            id TEXT PRIMARY KEY,
+            po_id TEXT NOT NULL REFERENCES purchase_orders(id),
+            part_id TEXT,
+            mpn TEXT,
+            description TEXT NOT NULL,
+            quantity INTEGER NOT NULL CHECK (quantity > 0),
+            uom TEXT NOT NULL DEFAULT 'pcs',
+            unit_price REAL NOT NULL CHECK (unit_price >= 0),
+            line_total REAL NOT NULL CHECK (line_total >= 0)
+        )""",
         """CREATE TABLE IF NOT EXISTS assets (
             id TEXT PRIMARY KEY,
             org_id TEXT NOT NULL,
@@ -183,6 +194,7 @@ def create_purchase_order(
     request_id: str | None = None,
     offer_id: str | None = None,
     idempotency_key: str | None = None,
+    items: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Create a tenant-unique, idempotent Purchase Order."""
     apply_enterprise_schema_upgrade(conn)
@@ -206,6 +218,16 @@ def create_purchase_order(
 
     po_id = f"po-{uuid.uuid4().hex[:10]}"
     now = _now_iso()
+    normalized_items = []
+    for item in items or []:
+        quantity = int(item.get("quantity", 0))
+        unit_price = float(item.get("unit_price", -1))
+        description = str(item.get("description", "")).strip()
+        if quantity < 1 or unit_price < 0 or not description:
+            raise ValueError("Each PO line needs a description, positive quantity, and non-negative unit price")
+        normalized_items.append((f"poi-{uuid.uuid4().hex[:10]}", po_id, item.get("part_id"), item.get("mpn"), description, quantity, item.get("uom", "pcs"), unit_price, round(quantity * unit_price, 2)))
+    if normalized_items and abs(sum(row[8] for row in normalized_items) - float(total_amount)) > 0.01:
+        raise ValueError("PO total must equal the sum of its line items")
     status = "pending_approval" if float(total_amount) >= 50000.0 else "draft"
     conn.execute(
         """INSERT INTO purchase_orders
@@ -213,6 +235,12 @@ def create_purchase_order(
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (po_id, po_number.strip(), buyer_org_id, supplier_org_id, request_id, offer_id, currency, round(float(total_amount), 2), status, idempotency_key, now, now),
     )
+    for row in normalized_items:
+        conn.execute(
+            """INSERT INTO purchase_order_items
+               (id, po_id, part_id, mpn, description, quantity, uom, unit_price, line_total)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""", row,
+        )
     return {
         "duplicate_ignored": False,
         "id": po_id,
@@ -223,6 +251,7 @@ def create_purchase_order(
         "currency": currency,
         "status": status,
         "created_at": now,
+        "items": [{"id": row[0], "description": row[4], "quantity": row[5], "uom": row[6], "unit_price": row[7], "line_total": row[8]} for row in normalized_items],
     }
 
 

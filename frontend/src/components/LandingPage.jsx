@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import CadViewer3D from './CadViewer3D';
-import Catalog3DBrowser from './Catalog3DBrowser';
+import React, { lazy, Suspense, useState } from 'react';
+const CadViewer3D = lazy(() => import('./CadViewer3D'));
+const Catalog3DBrowser = lazy(() => import('./Catalog3DBrowser'));
 import { TOTAL_PARTS } from '../data/factoryCatalog';
 import {
   ArrowRight, ArrowUpRight, ShieldCheck, Sparkles, GitCompare,
@@ -293,10 +293,10 @@ export default function LandingPage({
 
             {/* Right Interactive Real WebGL 3D CAD Hero Stage */}
             <div className="lg:col-span-6 space-y-3">
-              <CadViewer3D
+              <Suspense fallback={<div className="h-[320px] rounded-2xl bg-black/10 animate-pulse" aria-label="Loading 3D viewer" />}><CadViewer3D
                 part={heroPart}
                 heightClass="h-[380px] sm:h-[430px]"
-              />
+              /></Suspense>
               <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {HERO_PARTS.map((hp) => {
@@ -343,11 +343,11 @@ export default function LandingPage({
             </p>
           </div>
 
-          <Catalog3DBrowser
+          <Suspense fallback={<div className="h-[440px] rounded-2xl bg-black/10 animate-pulse" aria-label="Loading catalog viewer" />}><Catalog3DBrowser
             initialPart={initial3DPart}
             liveListingCount={metrics?.total_listings ?? 16}
             onSourcePart={(part) => onSourcePart?.(part)}
-          />
+          /></Suspense>
         </section>
 
         {/* 7-STAGE HYBRID MATCHING ENGINE */}

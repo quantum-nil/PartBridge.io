@@ -1576,6 +1576,7 @@ class PurchaseOrderPayload(BaseModel):
     request_id: str | None = None
     offer_id: str | None = None
     idempotency_key: str | None = None
+    items: list[dict] = Field(default_factory=list)
 
 
 @router.post("/api/purchase-orders")
@@ -1595,6 +1596,7 @@ def post_purchase_order(payload: PurchaseOrderPayload):
                 request_id=payload.request_id,
                 offer_id=payload.offer_id,
                 idempotency_key=payload.idempotency_key,
+                items=payload.items,
             )
             log_audit(conn, "system", "buyer", "purchase_order", po["id"], "created", {"po_number": payload.po_number, "total_amount": payload.total_amount})
             return po
@@ -1612,7 +1614,12 @@ def list_purchase_orders(limit: int = Query(default=50, ge=1, le=200)):
             "SELECT * FROM purchase_orders ORDER BY created_at DESC LIMIT ?",
             (limit,),
         ).fetchall()
-    return {"count": len(rows), "purchase_orders": [dict(r) for r in rows]}
+        orders = [dict(r) for r in rows]
+        for order in orders:
+            order["items"] = [dict(item) for item in conn.execute(
+                "SELECT * FROM purchase_order_items WHERE po_id = ? ORDER BY id", (order["id"],)
+            ).fetchall()]
+    return {"count": len(orders), "purchase_orders": orders}
 
 
 class CatalogImportPayload(BaseModel):
@@ -1976,6 +1983,13 @@ class SupplierCertPayload(BaseModel):
     expires_at: str | None = None
 
 
+class SupplierCertUpdatePayload(BaseModel):
+    cert_type: str = Field(..., min_length=2)
+    cert_number: str = ""
+    issuer: str = ""
+    expires_at: str | None = None
+
+
 @router.post("/api/suppliers/{org_id}/certifications")
 def add_supplier_certification(org_id: str, payload: SupplierCertPayload):
     import uuid
@@ -1995,6 +2009,39 @@ def add_supplier_certification(org_id: str, payload: SupplierCertPayload):
         )
         log_audit(conn, "system", "admin", "supplier_certification", cid, "added", {"org_id": org_id, "cert_type": payload.cert_type})
     return {"id": cid, "org_id": org_id, "verification_status": "pending", "created_at": now}
+
+
+@router.get("/api/suppliers/{org_id}/certifications")
+def list_supplier_certifications(org_id: str):
+    from supplier_intelligence import ensure_supplier_intel_tables
+
+    with db_session() as conn:
+        if not conn.execute("SELECT id FROM organisations WHERE id = ?", (org_id,)).fetchone():
+            raise HTTPException(status_code=404, detail="Organisation not found")
+        ensure_supplier_intel_tables(conn)
+        rows = conn.execute(
+            "SELECT * FROM supplier_certifications WHERE org_id = ? ORDER BY created_at DESC", (org_id,)
+        ).fetchall()
+    return {"count": len(rows), "certifications": [dict(row) for row in rows]}
+
+
+@router.patch("/api/suppliers/{org_id}/certifications/{cert_id}")
+def update_supplier_certification(org_id: str, cert_id: str, payload: SupplierCertUpdatePayload):
+    from supplier_intelligence import _now_iso, ensure_supplier_intel_tables
+
+    with db_session() as conn:
+        ensure_supplier_intel_tables(conn)
+        cur = conn.execute(
+            """UPDATE supplier_certifications
+               SET cert_type = ?, cert_number = ?, issuer = ?, expires_at = ?, verification_status = 'pending'
+               WHERE id = ? AND org_id = ?""",
+            (payload.cert_type, payload.cert_number, payload.issuer, payload.expires_at, cert_id, org_id),
+        )
+        if not cur.rowcount:
+            raise HTTPException(status_code=404, detail="Certification not found for this supplier")
+        log_audit(conn, "system", "admin", "supplier_certification", cert_id, "updated", {"org_id": org_id, "updated_at": _now_iso()})
+        row = conn.execute("SELECT * FROM supplier_certifications WHERE id = ?", (cert_id,)).fetchone()
+    return dict(row)
 
 
 class SupplierVerifyCheckPayload(BaseModel):

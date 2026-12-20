@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useRef, useEffect } from 'react';
+import React, { lazy, Suspense, useMemo, useState, useRef, useEffect } from 'react';
 import {
   CATALOG_CATEGORIES,
   CATALOG_STANDARDS,
@@ -8,7 +8,7 @@ import {
   buildAssemblyForPart,
 } from '../data/factoryCatalog';
 import { PartMini3D } from './PartsBreakdown3D';
-import CadViewer3D from './CadViewer3D';
+const CadViewer3D = lazy(() => import('./CadViewer3D'));
 import {
   Search, ChevronLeft, ChevronRight, CheckCircle2,
   X, Database, Filter, Sparkles, Box, ShieldCheck, MapPin, ArrowUpRight
@@ -282,7 +282,7 @@ export default function Catalog3DBrowser({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           {/* Left: Pure Single-Item WebGL 3D CAD Viewport */}
           <div className="lg:col-span-7">
-            <CadViewer3D part={selectedPart} heightClass="h-[440px] sm:h-[520px]" />
+            <Suspense fallback={<div className="h-[440px] rounded-2xl bg-black/10 animate-pulse" aria-label="Loading 3D model" />}><CadViewer3D part={selectedPart} heightClass="h-[440px] sm:h-[520px]" /></Suspense>
           </div>
 
           {/* Right: Clean Spec Card for Selected Item Only */}

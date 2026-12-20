@@ -1,5 +1,5 @@
 const API_BASE = import.meta.env?.VITE_API_BASE_URL ||
-  (import.meta.env?.DEV ? '/api' : 'https://partbridge-io.onrender.com/api');
+  (import.meta.env?.DEV ? '/api' : 'https://caliber-api-3ngj.onrender.com/api');
 
 export function getGoogleSsoLoginUrl() {
   return `${API_BASE}/auth/sso/login`;
@@ -229,6 +229,16 @@ export const api = {
   transitionProcurementRfq: (rfqId, payload) =>
     request(`/procurement/rfqs/${rfqId}/transition`, { method: 'POST', body: JSON.stringify(payload) }),
   compareProcurementQuotes: (rfqId) => request(`/procurement/rfqs/${rfqId}/compare`),
+  submitProcurementQuote: (rfqId, payload) =>
+    request(`/procurement/rfqs/${rfqId}/quotations`, { method: 'POST', body: JSON.stringify(payload) }),
+  getPurchaseOrders: (limit = 50) => request(`/purchase-orders?limit=${limit}`),
+  createPurchaseOrder: (payload) =>
+    request('/purchase-orders', { method: 'POST', body: JSON.stringify(payload) }),
+  getSupplierCertifications: (orgId) => request(`/suppliers/${encodeURIComponent(orgId)}/certifications`),
+  addSupplierCertification: (orgId, payload) =>
+    request(`/suppliers/${encodeURIComponent(orgId)}/certifications`, { method: 'POST', body: JSON.stringify(payload) }),
+  updateSupplierCertification: (orgId, certId, payload) =>
+    request(`/suppliers/${encodeURIComponent(orgId)}/certifications/${encodeURIComponent(certId)}`, { method: 'PATCH', body: JSON.stringify(payload) }),
 
   // Maintenance & CMMS (Prompt 07)
   getMaintenanceAssets: () => request('/maintenance/assets'),

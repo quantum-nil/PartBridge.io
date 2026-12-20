@@ -21,6 +21,6 @@ services:
       - key: OIDC_ISSUER_URL
         value: https://accounts.google.com
       - key: OIDC_REDIRECT_URI
-        value: https://partbridge-io.onrender.com/api/auth/sso/callback
+        value: https://caliber-api-3ngj.onrender.com/api/auth/sso/callback
       - key: OIDC_FRONTEND_URL
         value: https://caliber-com.onrender.com

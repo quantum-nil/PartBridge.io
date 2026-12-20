@@ -3,7 +3,7 @@ import Layout from './components/Layout';
 import ErrorBoundary from './components/ErrorBoundary';
 import OperationsStudio from './components/OperationsStudio';
 import DashboardView from './components/DashboardView';
-const EnterpriseHubView = lazy(() => import('./components/EnterpriseHubView'));
+const EnterpriseHubView = lazy(() => import('./components/EnterpriseHubView.tsx'));
 import PartFinderView from './components/PartFinderView';
 import MatchResultsView from './components/MatchResultsView';
 import TaskBoardView from './components/TaskBoardView';

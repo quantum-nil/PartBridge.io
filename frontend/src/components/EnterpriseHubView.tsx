@@ -17,7 +17,7 @@ const TABS = [
   { id: 'security_ai', label: 'Security & AI', icon: ShieldCheck, roles: ['buyer', 'supplier', 'admin'] },
 ];
 
-function StatusState({ loading, error, onRetry, empty, emptyLabel = 'No records available yet.' }) {
+function StatusState({ loading, error, onRetry, empty, emptyLabel = 'No records available yet.' }: any) {
   if (loading) {
     return (
       <div className="p-8 text-center text-xs text-[#6E6254] flex items-center justify-center gap-2">
@@ -48,19 +48,27 @@ export default function EnterpriseHubView({ role = 'buyer' }) {
   const visibleTabs = TABS.filter((t) => demo || t.roles.includes(role));
   const [tab, setTab] = useState(visibleTabs[0]?.id || 'overview');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [data, setData] = useState({});
+  const [error, setError] = useState<any>('');
+  const [data, setData] = useState<any>({});
 
   // Interactive form state
-  const [rfqForm, setRfqForm] = useState({ title: '', mpn: '6205-2RS', quantity: 4, budget_amount: 16000 });
-  const [budgetCap, setBudgetCap] = useState(50000);
-  const [budgetResult, setBudgetResult] = useState(null);
-  const [assetForm, setAssetForm] = useState({ asset_code: '', name: '', criticality: 'vital' });
-  const [aiQuestion, setAiQuestion] = useState('show spend and maverick concentration');
-  const [aiAnswer, setAiAnswer] = useState(null);
-  const [reconcileForm, setReconcileForm] = useState({ po_amount: 10000, grn_amount: 10000, invoice_amount: 10000 });
-  const [reconcileResult, setReconcileResult] = useState(null);
-  const [toast, setToast] = useState('');
+  const [rfqForm, setRfqForm] = useState<any>({ title: '', mpn: '6205-2RS', quantity: 4, budget_amount: 16000 });
+  const [budgetCap, setBudgetCap] = useState<any>(50000);
+  const [budgetResult, setBudgetResult] = useState<any>(null);
+  const [assetForm, setAssetForm] = useState<any>({ asset_code: '', name: '', criticality: 'vital' });
+  const [aiQuestion, setAiQuestion] = useState<any>('show spend and maverick concentration');
+  const [aiAnswer, setAiAnswer] = useState<any>(null);
+  const [reconcileForm, setReconcileForm] = useState<any>({ po_amount: 10000, grn_amount: 10000, invoice_amount: 10000 });
+  const [reconcileResult, setReconcileResult] = useState<any>(null);
+  const [toast, setToast] = useState<any>('');
+  const [activeRfq, setActiveRfq] = useState<any>('');
+  const [quoteCompare, setQuoteCompare] = useState<any>(null);
+  const [quoteForm, setQuoteForm] = useState<any>({ supplier_org_id: 'org-sup-1', unit_price: 0, quantity: 1, lead_time_hours: 48, warranty_months: 12, valid_until: '' });
+  const [poLines, setPoLines] = useState<any[]>([{ description: '', mpn: '', quantity: 1, unit_price: 0 }]);
+  const [poNumber, setPoNumber] = useState<any>('');
+  const [certOrg, setCertOrg] = useState('org-sup-1');
+  const [certForm, setCertForm] = useState<any>({ cert_type: '', cert_number: '', issuer: '', expires_at: '' });
+  const [editingCertId, setEditingCertId] = useState<any>('');
 
   const flash = (msg) => {
     setToast(msg);
@@ -84,11 +92,11 @@ export default function EnterpriseHubView({ role = 'buyer' }) {
         ]);
         setData({ metrics, procDash, spend, maint });
       } else if (targetTab === 'procurement') {
-        const [procDash, rfqs] = await Promise.all([api.getProcurementDashboard(), api.getProcurementRfqs()]);
-        setData({ procDash, rfqs: rfqs.rfqs || [] });
+        const [procDash, rfqs, orders] = await Promise.all([api.getProcurementDashboard(), api.getProcurementRfqs(), api.getPurchaseOrders()]);
+        setData({ procDash, rfqs: rfqs.rfqs || [], orders: orders.purchase_orders || [] });
       } else if (targetTab === 'suppliers') {
-        const [intel, dups] = await Promise.all([api.getSuppliersIntelligence(), api.getDuplicateSuppliers()]);
-        setData({ intel, dups });
+        const [intel, dups, certs] = await Promise.all([api.getSuppliersIntelligence(), api.getDuplicateSuppliers(), api.getSupplierCertifications(certOrg)]);
+        setData({ intel, dups, certs: certs.certifications || [] });
       } else if (targetTab === 'inventory_intel') {
         const [abc, transfers] = await Promise.all([api.getInventoryAbcXyz(), api.getInventoryTransfers()]);
         setData({ abc, transfers });
@@ -126,7 +134,7 @@ export default function EnterpriseHubView({ role = 'buyer' }) {
     } finally {
       setLoading(false);
     }
-  }, [api, demo]);
+  }, [api, demo, certOrg]);
 
   useEffect(() => {
     loadTab(tab);
@@ -160,6 +168,44 @@ export default function EnterpriseHubView({ role = 'buyer' }) {
     } catch (err) {
       setError(err.message);
     }
+  }
+
+  async function handleCompareRfq(id) {
+    setActiveRfq(id);
+    try { setQuoteCompare(await api.compareProcurementQuotes(id)); }
+    catch (err) { setError(err.message); }
+  }
+
+  async function handleSubmitQuote(e) {
+    e.preventDefault();
+    if (!activeRfq) return;
+    try {
+      await api.submitProcurementQuote(activeRfq, { ...quoteForm, unit_price: Number(quoteForm.unit_price), quantity: Number(quoteForm.quantity), lead_time_hours: Number(quoteForm.lead_time_hours), warranty_months: Number(quoteForm.warranty_months), valid_until: quoteForm.valid_until || null });
+      flash('Normalized supplier quotation submitted.');
+      await handleCompareRfq(activeRfq);
+    } catch (err) { setError(err.message); }
+  }
+
+  async function handleCreatePo(e) {
+    e.preventDefault();
+    const items = poLines.filter((line) => line.description.trim()).map((line) => ({ ...line, quantity: Number(line.quantity), unit_price: Number(line.unit_price) }));
+    if (!poNumber.trim() || !items.length || items.some((item) => item.quantity < 1 || item.unit_price < 0)) return;
+    try {
+      await api.createPurchaseOrder({ buyer_org_id: 'org-buyer-1', supplier_org_id: 'org-sup-1', po_number: poNumber.trim(), items, total_amount: items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0) });
+      setPoNumber(''); setPoLines([{ description: '', mpn: '', quantity: 1, unit_price: 0 }]);
+      flash('Purchase order and line items saved.'); loadTab('procurement');
+    } catch (err) { setError(err.message); }
+  }
+
+  async function handleAddCertification(e) {
+    e.preventDefault();
+    try {
+      const payload = { ...certForm, expires_at: certForm.expires_at || null };
+      if (editingCertId) await api.updateSupplierCertification(certOrg, editingCertId, payload);
+      else await api.addSupplierCertification(certOrg, payload);
+      setCertForm({ cert_type: '', cert_number: '', issuer: '', expires_at: '' });
+      setEditingCertId(''); flash(editingCertId ? 'Certification updated and queued for review.' : 'Certification submitted for review.'); loadTab('suppliers');
+    } catch (err) { setError(err.message); }
   }
 
   async function handleRunBudgetOpt() {
@@ -303,7 +349,8 @@ export default function EnterpriseHubView({ role = 'buyer' }) {
                       <td className="p-3 font-mono">{r.mpn || '—'}</td>
                       <td className="p-3 tabular-nums">{r.quantity}</td>
                       <td className="p-3"><span className="px-2 py-0.5 rounded-full bg-[#7D5A3B]/12 text-[#5C4128] font-bold text-[10px]">{r.state}</span></td>
-                      <td className="p-3">
+                      <td className="p-3 space-x-1">
+                        <button type="button" onClick={() => handleCompareRfq(r.id)} className="px-2.5 py-1 rounded-full border border-[#1D1B18]/15 text-[10px] font-bold cursor-pointer">Compare quotes</button>
                         {r.state === 'DRAFT' && (
                           <button type="button" onClick={() => handleTransitionRfq(r, 'SUBMITTED')} className="px-2.5 py-1 rounded-full bg-[#24211D] text-[#F6F3EE] text-[10px] font-bold cursor-pointer">
                             Submit
@@ -316,6 +363,21 @@ export default function EnterpriseHubView({ role = 'buyer' }) {
               </table>
             </div>
           )}
+          {activeRfq && quoteCompare && (
+            <div className="surface-card p-4 rounded-2xl space-y-3">
+              <div className="flex items-center justify-between"><h3 className="text-xs font-bold uppercase tracking-wider text-[#5C5347]">Quote comparison · {activeRfq}</h3><button type="button" onClick={() => { setActiveRfq(''); setQuoteCompare(null); }} className="text-xs cursor-pointer">Close</button></div>
+              {(quoteCompare.ranked || quoteCompare.quotes || []).length ? <div className="overflow-x-auto"><table className="w-full text-xs"><thead><tr className="text-left"><th className="p-2">Supplier</th><th className="p-2">Landed total</th><th className="p-2">Lead time</th><th className="p-2">Eligibility</th><th className="p-2">Rank</th></tr></thead><tbody>{(quoteCompare.ranked || quoteCompare.quotes || []).map((q, index) => <tr key={q.id} className="border-t border-[#1D1B18]/10"><td className="p-2">{q.supplier_name || q.supplier_org_id}</td><td className="p-2 font-bold">{formatINR(q.total_landed_cost)}</td><td className="p-2">{q.lead_time_hours} h</td><td className="p-2">{q.technical_eligible && q.compliance_eligible ? 'Eligible' : 'Not eligible'}</td><td className="p-2">{index + 1}</td></tr>)}</tbody></table></div> : <p className="text-xs text-[#6E6254]">No supplier quotes have been submitted yet.</p>}
+              {(quoteCompare.disqualified || []).length > 0 && <div className="space-y-1"><h4 className="text-[10px] font-bold uppercase tracking-wider text-[#6B2323]">Disqualified quotes</h4>{quoteCompare.disqualified.map((q) => <div key={q.id} className="rounded-xl bg-[#7A2E2E]/5 border border-[#7A2E2E]/15 px-3 py-2 text-[11px]"><strong>{q.supplier_name || q.supplier_org_id}</strong> · {(q.disqualification_reasons || []).join('; ')}</div>)}</div>}
+              <form onSubmit={handleSubmitQuote} className="grid grid-cols-2 sm:grid-cols-6 gap-2 border-t border-[#1D1B18]/10 pt-3"><input required value={quoteForm.supplier_org_id} onChange={(e) => setQuoteForm({ ...quoteForm, supplier_org_id: e.target.value })} aria-label="Supplier organisation ID" placeholder="Supplier org ID" className="rounded-xl border border-[#1D1B18]/15 bg-white px-2 py-2 text-xs" /><input required type="number" min="0" step="0.01" value={quoteForm.unit_price} onChange={(e) => setQuoteForm({ ...quoteForm, unit_price: e.target.value })} aria-label="Unit price" placeholder="Unit price" className="rounded-xl border border-[#1D1B18]/15 bg-white px-2 py-2 text-xs" /><input required type="number" min="1" value={quoteForm.quantity} onChange={(e) => setQuoteForm({ ...quoteForm, quantity: e.target.value })} aria-label="Quote quantity" placeholder="Quantity" className="rounded-xl border border-[#1D1B18]/15 bg-white px-2 py-2 text-xs" /><input required type="number" min="1" value={quoteForm.lead_time_hours} onChange={(e) => setQuoteForm({ ...quoteForm, lead_time_hours: e.target.value })} aria-label="Lead time in hours" placeholder="Lead hours" className="rounded-xl border border-[#1D1B18]/15 bg-white px-2 py-2 text-xs" /><input type="date" value={quoteForm.valid_until} onChange={(e) => setQuoteForm({ ...quoteForm, valid_until: e.target.value })} aria-label="Quote valid until" className="rounded-xl border border-[#1D1B18]/15 bg-white px-2 py-2 text-xs" /><button type="submit" className="rounded-xl bg-[#24211D] text-[#F6F3EE] text-xs font-bold px-2 py-2 cursor-pointer">Add quote</button></form>
+            </div>
+          )}
+          <form onSubmit={handleCreatePo} className="surface-card p-4 rounded-2xl space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-xs font-bold uppercase tracking-wider text-[#5C5347]">Purchase order line items</h3><button type="button" onClick={() => setPoLines([...poLines, { description: '', mpn: '', quantity: 1, unit_price: 0 }])} className="px-3 py-1.5 rounded-full border border-[#1D1B18]/15 text-xs font-bold cursor-pointer">Add line</button></div>
+            <input required value={poNumber} onChange={(e) => setPoNumber(e.target.value)} placeholder="PO number" className="rounded-xl border border-[#1D1B18]/15 bg-white px-3 py-2 text-xs" />
+            {poLines.map((line, index) => <div key={index} className="grid grid-cols-1 sm:grid-cols-4 gap-2"><input required value={line.description} onChange={(e) => setPoLines(poLines.map((row, i) => i === index ? { ...row, description: e.target.value } : row))} placeholder="Item description" className="rounded-xl border border-[#1D1B18]/15 bg-white px-3 py-2 text-xs" /><input value={line.mpn} onChange={(e) => setPoLines(poLines.map((row, i) => i === index ? { ...row, mpn: e.target.value } : row))} placeholder="MPN" className="rounded-xl border border-[#1D1B18]/15 bg-white px-3 py-2 text-xs font-mono" /><input type="number" min="1" value={line.quantity} onChange={(e) => setPoLines(poLines.map((row, i) => i === index ? { ...row, quantity: e.target.value } : row))} aria-label={`Line ${index + 1} quantity`} className="rounded-xl border border-[#1D1B18]/15 bg-white px-3 py-2 text-xs" /><input type="number" min="0" step="0.01" value={line.unit_price} onChange={(e) => setPoLines(poLines.map((row, i) => i === index ? { ...row, unit_price: e.target.value } : row))} aria-label={`Line ${index + 1} unit price`} className="rounded-xl border border-[#1D1B18]/15 bg-white px-3 py-2 text-xs" /></div>)}
+            <div className="flex flex-wrap justify-between items-center gap-2 text-xs"><span>Total: <strong>{formatINR(poLines.reduce((sum, line) => sum + (Number(line.quantity) || 0) * (Number(line.unit_price) || 0), 0))}</strong></span><button type="submit" className="px-4 py-2 rounded-full bg-[#24211D] text-[#F6F3EE] font-bold cursor-pointer">Create PO</button></div>
+            {(data.orders || []).length > 0 && <div className="text-xs text-[#6E6254]">Recent POs: {data.orders.slice(0, 5).map((po) => `${po.po_number} (${po.items?.length || 0} lines)`).join(' · ')}</div>}
+          </form>
         </div>
       )}
 
@@ -339,6 +401,12 @@ export default function EnterpriseHubView({ role = 'buyer' }) {
               </tbody>
             </table>
           </div>
+          <div className="surface-card p-4 rounded-2xl space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#5C5347]">Supplier certification editor</h3>
+            <div className="flex flex-wrap gap-2 items-center"><label className="text-xs font-bold" htmlFor="cert-org">Supplier</label><select id="cert-org" value={certOrg} onChange={(e) => setCertOrg(e.target.value)} className="rounded-xl border border-[#1D1B18]/15 bg-white px-3 py-2 text-xs">{(data.intel.suppliers || []).map((supplier) => <option key={supplier.org_id} value={supplier.org_id}>{supplier.legal_name}</option>)}</select></div>
+            <form onSubmit={handleAddCertification} className="grid grid-cols-1 sm:grid-cols-5 gap-2"><input required value={certForm.cert_type} onChange={(e) => setCertForm({ ...certForm, cert_type: e.target.value })} placeholder="Certification type" className="rounded-xl border border-[#1D1B18]/15 bg-white px-3 py-2 text-xs" /><input value={certForm.cert_number} onChange={(e) => setCertForm({ ...certForm, cert_number: e.target.value })} placeholder="Certificate number" className="rounded-xl border border-[#1D1B18]/15 bg-white px-3 py-2 text-xs" /><input value={certForm.issuer} onChange={(e) => setCertForm({ ...certForm, issuer: e.target.value })} placeholder="Issuer" className="rounded-xl border border-[#1D1B18]/15 bg-white px-3 py-2 text-xs" /><input type="date" value={certForm.expires_at} onChange={(e) => setCertForm({ ...certForm, expires_at: e.target.value })} aria-label="Certification expiry" className="rounded-xl border border-[#1D1B18]/15 bg-white px-3 py-2 text-xs" /><button type="submit" className="rounded-xl bg-[#24211D] text-[#F6F3EE] text-xs font-bold px-3 py-2 cursor-pointer">Submit cert</button></form>
+            {(data.certs || []).length ? <div className="overflow-x-auto"><table className="w-full text-xs"><thead><tr className="text-left"><th className="p-2">Type</th><th className="p-2">Number</th><th className="p-2">Issuer</th><th className="p-2">Expires</th><th className="p-2">Review</th><th className="p-2">Action</th></tr></thead><tbody>{data.certs.map((cert) => <tr key={cert.id} className="border-t border-[#1D1B18]/10"><td className="p-2 font-bold">{cert.cert_type}</td><td className="p-2">{cert.cert_number || '—'}</td><td className="p-2">{cert.issuer || '—'}</td><td className="p-2">{cert.expires_at || '—'}</td><td className="p-2">{cert.verification_status}</td><td className="p-2"><button type="button" onClick={() => { setEditingCertId(cert.id); setCertForm({ cert_type: cert.cert_type || '', cert_number: cert.cert_number || '', issuer: cert.issuer || '', expires_at: cert.expires_at ? String(cert.expires_at).slice(0, 10) : '' }); }} className="px-2 py-1 rounded-full border border-[#1D1B18]/15 text-[10px] font-bold cursor-pointer">Edit</button></td></tr>)}</tbody></table></div> : <p className="text-xs text-[#6E6254]">No certifications recorded for this supplier.</p>}
+          </div>
         </div>
       )}
 
@@ -347,7 +415,7 @@ export default function EnterpriseHubView({ role = 'buyer' }) {
           <div className="flex flex-wrap gap-2">
             {Object.entries(data.abc.matrix_counts || {}).map(([cell, count]) => (
               <div key={cell} className="surface-card px-4 py-2.5 rounded-2xl text-xs font-bold">
-                {cell}: <span className="text-[#7D5A3B] tabular-nums">{count}</span>
+                {cell}: <span className="text-[#7D5A3B] tabular-nums">{String(count)}</span>
               </div>
             ))}
           </div>
