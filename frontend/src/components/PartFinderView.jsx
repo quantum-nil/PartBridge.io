@@ -41,7 +41,7 @@ function descriptionSimilarity(a, b) {
 }
 
 export default function PartFinderView({ existingRequests = [], onRequestCreatedAndMatch }) {
-  const { api, session } = useWorkspace();
+  const { api, session, demo } = useWorkspace();
   const [mode, setMode] = useState('text'); // text | image | ocr
 
   const [draft] = useState(()=>readRequestDraft(session));
@@ -195,8 +195,14 @@ export default function PartFinderView({ existingRequests = [], onRequestCreated
     try {
       const specs = {};
       if (boreMm) specs.bore_mm = Number(boreMm);
+      const resolvedOrgId = session?.org_id || (demo ? 'org-buyer-1' : '');
+      if (!resolvedOrgId) {
+        setError('Missing buyer organisation. Please sign in with a buyer organisation before creating a request.');
+        setSubmitting(false);
+        return;
+      }
       const req = await api.createRequest({
-        buyer_org_id: session?.org_id || 'org-buyer-1',
+        buyer_org_id: resolvedOrgId,
         title: title.trim() || freeText.slice(0, 52),
         free_text: freeText,
         category,

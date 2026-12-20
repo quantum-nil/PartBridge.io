@@ -290,8 +290,12 @@ function AppContent({ initialRole = 'buyer', onExitDemo }) {
               const sessionOrg = (() => {
                 try { return JSON.parse(localStorage.getItem('partbridge_session') || 'null')?.org_id; } catch { return null; }
               })();
+              const buyerOrgId = sessionOrg || (demo ? 'org-buyer-1' : '');
+              if (!buyerOrgId) {
+                throw new Error('Missing buyer organisation. Please sign in with a buyer organisation before submitting an RFQ.');
+              }
               const reqPayload = {
-                buyer_org_id: sessionOrg || 'org-buyer-1',
+                buyer_org_id: buyerOrgId,
                 title: `Scan RFQ: ${primary.name}${items.length > 1 ? ` +${items.length - 1} more` : ''}`,
                 free_text: `AI Scan enquiry for ${seller.name}: ${summary}`,
                 category: primary.category || '',
