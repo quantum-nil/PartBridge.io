@@ -1,0 +1,40 @@
+{
+  "description": "Labeled industrial OCR & part-parsing evaluation fixtures (text-side evaluation only; real image CNN mAP requires labeled photo dataset).",
+  "cases": [
+    {
+      "id": "VE-01",
+      "ocr_text": "SKF 6205-2RS 25x52x15 mm ITALY",
+      "expected_mpn": "6205-2RS",
+      "expected_category": "Bearings",
+      "expected_bore_mm": 25.0
+    },
+    {
+      "id": "VE-02",
+      "ocr_text": "TIMKEN 30207 tapered roller bearing 35x72x18.25 mm",
+      "expected_mpn": "30207",
+      "expected_category": "Bearings",
+      "expected_bore_mm": 35.0
+    },
+    {
+      "id": "VE-03",
+      "ocr_text": "Siemens 5.5 kW 415V 1450 RPM induction motor",
+      "expected_mpn": "",
+      "expected_category": "Motors & Drives",
+      "expected_bore_mm": null
+    },
+    {
+      "id": "VE-04",
+      "ocr_text": "Grundfos mechanical seal shaft 28mm 25 bar",
+      "expected_mpn": "",
+      "expected_category": "Seals & Gaskets",
+      "expected_bore_mm": null
+    },
+    {
+      "id": "VE-05",
+      "ocr_text": "ABB AF16-30-10 contactor 240V AC",
+      "expected_mpn": "AF16-30-10",
+      "expected_category": "Electrical & Automation",
+      "expected_bore_mm": null
+    }
+  ]
+}
