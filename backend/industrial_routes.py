@@ -749,3 +749,29 @@ def get_request_lifecycle_timeline(request_id: str):
 
     events.sort(key=lambda e: e.get("timestamp") or "")
     return {"request_id": request_id, "event_count": len(events), "timeline": events}
+
+
+class ReleaseReservationPayload(BaseModel):
+    reason: str = Field(default="Reservation cancelled or expired")
+
+
+@router.post("/api/inventory/{listing_id}/release-reservation")
+def release_inventory_reservation(listing_id: str, payload: ReleaseReservationPayload = ReleaseReservationPayload()):
+    """Feature 76: Release a reserved inventory listing back to active status with audit trail."""
+    now = utc_now_iso()
+    with db_session() as conn:
+        row = conn.execute(
+            "SELECT id, quantity, status FROM inventory_listings WHERE id = ?",
+            (listing_id,),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Listing not found")
+        if row["status"] != "reserved":
+            raise HTTPException(status_code=400, detail=f"Listing status is '{row['status']}', not 'reserved'")
+        new_status = "active" if int(row["quantity"] or 0) > 0 else "sold_out"
+        conn.execute(
+            "UPDATE inventory_listings SET status = ?, updated_at = ? WHERE id = ?",
+            (new_status, now, listing_id),
+        )
+        log_audit(conn, "system", "supplier", "inventory_listing", listing_id, "reservation_released", {"previous_status": "reserved", "new_status": new_status, "reason": payload.reason})
+    return {"id": listing_id, "previous_status": "reserved", "status": new_status, "updated_at": now}
