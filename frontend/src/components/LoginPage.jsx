@@ -1,10 +1,17 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 const CadViewer3D = lazy(() => import('./CadViewer3D'));
-import { ArrowLeft, ArrowRight, ShieldCheck, CheckCircle2, Sparkles, Loader2 } from 'lucide-react';
+import { ArrowLeft, ShieldCheck, CheckCircle2, Sparkles, Loader2 } from 'lucide-react';
 import { api, getGoogleSsoLoginUrl } from '../lib/api';
+import GoogleIcon from './GoogleIcon';
 
-export default function LoginPage({ onBackHome }) {
+export default function LoginPage({ onBackHome, onLoginSuccess }) {
+  const [mode, setMode] = useState('login');
   const [ssoReady, setSsoReady] = useState(null);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -25,10 +32,56 @@ export default function LoginPage({ onBackHome }) {
     };
   }, []);
 
+  function switchMode(nextMode) {
+    setMode(nextMode);
+    setError('');
+  }
+
   function startGoogleSignIn() {
     if (!ssoReady) return;
     setError('');
     window.location.assign(getGoogleSsoLoginUrl());
+  }
+
+  async function handleEmailSubmit(e) {
+    e.preventDefault();
+    setError('');
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
+      setError('Please enter your email address and password.');
+      return;
+    }
+    if (mode === 'signup') {
+      if (!name.trim()) {
+        setError('Please enter your full name.');
+        return;
+      }
+      if (password.length < 6) {
+        setError('Password must be at least 6 characters.');
+        return;
+      }
+    }
+    setSubmitting(true);
+    try {
+      const res = mode === 'signup'
+        ? await api.register({ name: name.trim(), email: trimmedEmail, password })
+        : await api.login(trimmedEmail, password);
+      const user = res?.user || {};
+      const session = {
+        access_token: res?.access_token,
+        role: user.role || 'buyer',
+        name: user.name || trimmedEmail,
+        email: user.email || trimmedEmail,
+        org_id: user.organisation_id || 'org-buyer-1',
+        remember: true,
+        sso: false,
+      };
+      onLoginSuccess?.(session);
+    } catch (err) {
+      setError(err?.message || 'Unable to sign in. Please check your credentials.');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
