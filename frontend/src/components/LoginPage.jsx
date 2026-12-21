@@ -135,47 +135,155 @@ export default function LoginPage({ onBackHome, onLoginSuccess }) {
           /></Suspense>
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#A89A87]">
-            <span className="flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-[#C7A27C]" /> Google SSO</span>
-            <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> Verified account required</span>
-            <span>Protected workspace</span>
+            <span className="flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-[#C7A27C]" /> Google SSO &amp; Email Auth</span>
+            <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> Verified workspace</span>
+            <span>Protected session</span>
           </div>
         </div>
 
-        <div className="lg:col-span-6 p-6 sm:p-10 flex flex-col justify-center gap-6 relative z-10 bg-gradient-to-br from-[#F8F5EF]/88 via-[#F1EBE1]/84 to-[#E8E0D4]/80">
-          <div className="flex items-center justify-between gap-3">
-            <div className="inline-flex luxury-nav-pill rounded-full p-1">
-              <span className="px-4 py-1.5 rounded-full text-xs font-bold bg-[#24211D] text-[#F6F3EE] shadow-sm">Google Sign In</span>
-            </div>
-            <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#7D5A3B]">Secure SSO</span>
+        <div className="lg:col-span-6 p-6 sm:p-10 flex flex-col justify-center gap-5 relative z-10 bg-gradient-to-br from-[#F8F5EF]/88 via-[#F1EBE1]/84 to-[#E8E0D4]/80">
+          <div className="grid grid-cols-2 p-1 rounded-full bg-[#1D1B18]/[0.06] border border-[#1D1B18]/10">
+            <button
+              type="button"
+              onClick={() => switchMode('signup')}
+              className={`py-2.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                mode === 'signup'
+                  ? 'bg-[#7D5A3B] text-[#F6F3EE] shadow-sm'
+                  : 'text-[#3A352E] hover:text-[#1D1B18]'
+              }`}
+            >
+              Sign Up
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode('login')}
+              className={`py-2.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                mode === 'login'
+                  ? 'bg-[#7D5A3B] text-[#F6F3EE] shadow-sm'
+                  : 'text-[#3A352E] hover:text-[#1D1B18]'
+              }`}
+            >
+              Login
+            </button>
           </div>
 
-          <div className="space-y-2">
-            <h2 className="text-2xl font-bold text-[#1D1B18]">Sign in to Caliber</h2>
-            <p className="text-xs leading-relaxed text-[#6E6254]">Use Google to verify your identity and continue to your workspace.</p>
+          <div className="space-y-1.5">
+            <h2 className="text-2xl font-bold text-[#1D1B18]">
+              {mode === 'signup' ? 'Create your Caliber account' : 'Welcome back to Caliber'}
+            </h2>
+            <p className="text-xs leading-relaxed text-[#6E6254]">
+              {mode === 'signup'
+                ? 'Sign up to access verified inventory, supplier quotes, and maintenance workflows.'
+                : 'Log in to access verified inventory, supplier quotes, and maintenance workflows.'}
+            </p>
           </div>
-
-          {error && <div role="alert" className="text-[11px] font-bold text-[#7D5A3B] bg-[#7D5A3B]/10 border border-[#7D5A3B]/25 rounded-xl px-3.5 py-2.5">{error}</div>}
 
           <button
             type="button"
             onClick={startGoogleSignIn}
             disabled={ssoReady !== true}
-            className="luxury-dark-glass w-full py-3 pl-5 pr-2 rounded-full flex items-center justify-between text-xs font-bold tracking-wide transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-full py-3 px-4 rounded-full bg-white hover:bg-[#FCFBF9] border border-[#1D1B18]/12 shadow-sm flex items-center justify-center gap-2.5 text-xs font-bold text-[#1D1B18] transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <span className="flex items-center gap-3">
-              {ssoReady === null ? <Loader2 className="w-4 h-4 animate-spin" /> : <span className="w-7 h-7 rounded-full bg-white text-[#4285F4] flex items-center justify-center text-base font-bold">G</span>}
-              {ssoReady === null ? 'Checking Google sign-in...' : ssoReady ? 'Continue with Google' : 'Google sign-in unavailable'}
-            </span>
-            <span className="w-8 h-8 rounded-full bg-[#F6F3EE] text-[#1D1B18] flex items-center justify-center shrink-0">
-              <ArrowRight className="w-4 h-4" />
+            {ssoReady === null ? (
+              <Loader2 className="w-4 h-4 animate-spin text-[#7D5A3B]" />
+            ) : (
+              <GoogleIcon className="w-4 h-4 shrink-0" />
+            )}
+            <span>
+              {ssoReady === null
+                ? 'Checking Google sign-in...'
+                : ssoReady
+                  ? 'Continue with Google'
+                  : 'Google sign-in unavailable'}
             </span>
           </button>
 
-          <p className="text-[11px] leading-relaxed text-[#6E6254]">
-            {ssoReady === false
-              ? 'Google sign-in is not connected. Please contact your workspace administrator.'
-              : 'Only Google verified sign-in can open a workspace. Password and demo access are disabled.'}
-          </p>
+          <div className="flex items-center gap-3 text-[11px] text-[#8E8070]">
+            <span className="h-px flex-1 bg-[#1D1B18]/10" />
+            <span>or continue with email</span>
+            <span className="h-px flex-1 bg-[#1D1B18]/10" />
+          </div>
+
+          {error && (
+            <div role="alert" className="text-[11px] font-bold text-[#7D5A3B] bg-[#7D5A3B]/10 border border-[#7D5A3B]/25 rounded-xl px-3.5 py-2.5">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleEmailSubmit} className="space-y-3.5">
+            {mode === 'signup' && (
+              <div className="space-y-1.5">
+                <label htmlFor="auth-name" className="block text-xs font-semibold text-[#3A352E]">
+                  Full Name
+                </label>
+                <input
+                  id="auth-name"
+                  type="text"
+                  autoComplete="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Your full name"
+                  required
+                  className="w-full px-4 py-2.5 rounded-full bg-white/95 border border-[#1D1B18]/15 text-xs text-[#1D1B18] placeholder-[#8E8070] focus:outline-none focus:ring-2 focus:ring-[#7D5A3B]/35 focus:border-[#7D5A3B]/50 transition"
+                />
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <label htmlFor="auth-email" className="block text-xs font-semibold text-[#3A352E]">
+                Email Address
+              </label>
+              <input
+                id="auth-email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                required
+                className="w-full px-4 py-2.5 rounded-full bg-white/95 border border-[#1D1B18]/15 text-xs text-[#1D1B18] placeholder-[#8E8070] focus:outline-none focus:ring-2 focus:ring-[#7D5A3B]/35 focus:border-[#7D5A3B]/50 transition"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="auth-password" className="block text-xs font-semibold text-[#3A352E]">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  id="auth-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="At least 6 characters"
+                  minLength={6}
+                  required
+                  className="w-full pl-4 pr-16 py-2.5 rounded-full bg-white/95 border border-[#1D1B18]/15 text-xs text-[#1D1B18] placeholder-[#8E8070] focus:outline-none focus:ring-2 focus:ring-[#7D5A3B]/35 focus:border-[#7D5A3B]/50 transition"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1 rounded-full bg-[#1D1B18]/[0.06] hover:bg-[#1D1B18]/[0.12] text-[10px] font-bold text-[#3A352E] transition cursor-pointer"
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full mt-2 py-3 px-4 rounded-full bg-[#7D5A3B] hover:bg-[#6A4B30] text-[#F6F3EE] text-xs font-bold tracking-wide shadow-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>
+                {submitting
+                  ? (mode === 'signup' ? 'Creating account...' : 'Logging in...')
+                  : (mode === 'signup' ? 'Create Account' : 'Log In to Dashboard')}
+              </span>
+            </button>
+          </form>
         </div>
       </div>
     </div>
