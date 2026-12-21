@@ -11,7 +11,7 @@ services:
       - key: PARTBRIDGE_ENFORCE_AUTH
         value: "true"
       - key: PARTBRIDGE_REQUIRE_GOOGLE_SSO
-        value: "true"
+        value: "false"
       - key: PARTBRIDGE_JWT_SECRET
         generateValue: true
       - key: OIDC_CLIENT_ID
