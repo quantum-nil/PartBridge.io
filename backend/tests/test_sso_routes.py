@@ -136,3 +136,37 @@ def test_sso_login_and_callback_provisions_least_privilege_user():
             assert cb_qs["sso_token"][0]
     finally:
         cleanup()
+
+
+def test_google_sso_and_password_auth_coexist_when_not_required():
+    client, cleanup = _make_client()
+    try:
+        with patch.dict(os.environ, {
+            "PARTBRIDGE_REQUIRE_GOOGLE_SSO": "false",
+            "OIDC_CLIENT_ID": "test-client-id",
+            "OIDC_CLIENT_SECRET": "test-secret",
+            "OIDC_ISSUER_URL": "https://accounts.google.com",
+        }):
+            status = client.get("/api/auth/sso/status")
+            assert status.status_code == 200
+            assert status.json()["configured"] is True
+            assert status.json()["required"] is False
+
+            reg = client.post("/api/auth/register", json={
+                "name": "Local User",
+                "email": "local.user@factory.example",
+                "password": "password123",
+            })
+            assert reg.status_code == 200, reg.text
+            assert reg.json()["access_token"]
+            assert reg.json()["user"]["email"] == "local.user@factory.example"
+
+            login = client.post("/api/auth/login", json={
+                "email": "local.user@factory.example",
+                "password": "password123",
+            })
+            assert login.status_code == 200, login.text
+            assert login.json()["access_token"]
+            assert login.json()["user"]["role"] == "buyer"
+    finally:
+        cleanup()
