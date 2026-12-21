@@ -52,13 +52,8 @@ def _is_configured(cfg: dict[str, str]) -> bool:
 
 
 def is_google_sso_required() -> bool:
-    """Fail closed when Google-only auth is requested or Google credentials exist."""
-    required = os.environ.get("PARTBRIDGE_REQUIRE_GOOGLE_SSO", "").strip().lower() in {"1", "true", "yes", "on"}
-    credentials_present = bool(
-        (os.environ.get("GOOGLE_CLIENT_ID", "").strip() or os.environ.get("OIDC_CLIENT_ID", "").strip())
-        or (os.environ.get("GOOGLE_CLIENT_SECRET", "").strip() or os.environ.get("OIDC_CLIENT_SECRET", "").strip())
-    )
-    return required or credentials_present
+    """Return True only when Google-only auth is explicitly enforced via env."""
+    return os.environ.get("PARTBRIDGE_REQUIRE_GOOGLE_SSO", "").strip().lower() in {"1", "true", "yes", "on"}
 
 
 def _fetch_json(url: str, data: bytes | None = None, headers: dict[str, str] | None = None) -> dict[str, Any]:
