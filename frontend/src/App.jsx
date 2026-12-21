@@ -25,7 +25,7 @@ function AppContent({ initialRole = 'buyer', onExitDemo }) {
     try {
       const saved = JSON.parse(localStorage.getItem('partbridge_session') || 'null');
       const token = localStorage.getItem('pb_token');
-      if (saved?.sso === true && token) return saved;
+      if ((saved?.sso === true || saved?.email) && token) return saved;
       localStorage.removeItem('partbridge_session');
       localStorage.removeItem('pb_token');
     } catch {
@@ -101,7 +101,7 @@ function AppContent({ initialRole = 'buyer', onExitDemo }) {
   }, [refreshAll, view]);
 
   useEffect(() => {
-    if (demo || view !== 'app' || !workspaceSession?.sso) return;
+    if (demo || view !== 'app' || !workspaceSession) return;
     let active = true;
     api.me().catch(() => {
       if (!active) return;
@@ -113,7 +113,7 @@ function AppContent({ initialRole = 'buyer', onExitDemo }) {
       setView('login');
     });
     return () => { active = false; };
-  }, [api, demo, view, workspaceSession?.sso]);
+  }, [api, demo, view, workspaceSession]);
 
   // Consume stateless OIDC SSO callback redirect parameters cleanly
   useEffect(() => {
@@ -201,6 +201,22 @@ function AppContent({ initialRole = 'buyer', onExitDemo }) {
     );
   }
 
+  function handleLoginSuccess(session) {
+    setWorkspaceSession(session);
+    setRole(session.role || 'buyer');
+    try {
+      if (session.access_token) localStorage.setItem('pb_token', session.access_token);
+      if (session.remember !== false) {
+        const stored = { ...session };
+        delete stored.access_token;
+        localStorage.setItem('partbridge_session', JSON.stringify(stored));
+      }
+    } catch {}
+    setView('app');
+    setActiveTab('dashboard');
+    notify(`Signed in as ${session.name || session.email}`);
+  }
+
   function handleQuickEnterRole() {
     setView('login');
   }
@@ -260,6 +276,7 @@ function AppContent({ initialRole = 'buyer', onExitDemo }) {
       <>
         <LoginPage
           onBackHome={() => setView('landing')}
+          onLoginSuccess={handleLoginSuccess}
         />
         {toastEl}
       </>
