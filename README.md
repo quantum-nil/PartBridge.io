@@ -1,6 +1,7 @@
 # PartBridge.io
 
 Deployment instructions are available in the [deployment guide](docs/DEPLOYMENT.md).
+Render and Neon PostgreSQL deployment is covered in the [Neon deployment guide](docs/NEON_DEPLOYMENT.md).
 The [production plan](docs/PRODUCTION_PLAN.md) covers hosting, rollout and cost estimates.
 Demo and Gemini setup are covered in the [demo and AI guide](docs/DEMO_AND_AI.md).
 
