@@ -140,7 +140,7 @@ export default function LandingPage({
   };
 
   return (
-    <div className="luxury-backdrop relative overflow-x-hidden p-2.5 sm:p-4 lg:p-6">
+    <div className="luxury-backdrop relative overflow-x-clip p-2.5 sm:p-4 lg:p-6">
       {/* Blurred atmospheric outer hero echo */}
       <img
         src="/luxury-industrial-hero.jpg"
@@ -152,7 +152,7 @@ export default function LandingPage({
       <div className="fixed inset-0 bg-gradient-to-br from-[#EFEAE2]/50 via-[#C8BFB0]/45 to-[#6E6354]/55 pointer-events-none" />
 
       {/* Master Floating Luxury Glass Shell */}
-      <div className="luxury-shell relative z-10 max-w-[1460px] mx-auto rounded-[28px] lg:rounded-[34px] overflow-hidden flex flex-col">
+      <div className="luxury-shell relative z-10 max-w-[1460px] mx-auto rounded-[28px] lg:rounded-[34px] overflow-clip flex flex-col">
         {/* Background Hero Studio Image */}
         <img
           src="/luxury-industrial-hero.jpg"
